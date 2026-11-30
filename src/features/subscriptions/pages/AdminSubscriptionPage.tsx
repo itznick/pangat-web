@@ -11,7 +11,9 @@ import { useConsoleUi } from "@/components/console/useConsoleUi"
 import { cn } from "@/lib/utils"
 import { featureLabel, fmtDate, inr, limitValue, STATUS_META, SUPPORT_WHATSAPP, TONE_CLASS, useBilling } from "../billing"
 import { InvoicePill, Row, StatusPill, UsageMeter } from "../components/BillingParts"
-import type { SubscriptionPlan } from "@/types/domain"
+import type { CheckoutConfig, SubscriptionPlan } from "@/types/domain"
+import { CheckoutDialog } from "../components/CheckoutDialog"
+import { rupees } from "../checkout"
 
 const TABS = [
   { id: "overview", label: "Overview" },
@@ -34,6 +36,15 @@ export function AdminSubscriptionPage() {
   const isOwner = useAuthStore((s) => s.user?.role === "SUPER_OWNER")
   const [busy, setBusy] = React.useState<string | null>(null)
   const [confirmCancel, setConfirmCancel] = React.useState(false)
+  // Online payment is on only when the platform has Razorpay keys; until then plans are "requested" and the Pangat team follows up
+  const [checkoutCfg, setCheckoutCfg] = React.useState<CheckoutConfig | null>(null)
+  const [paying, setPaying] = React.useState<SubscriptionPlan | null>(null)
+  React.useEffect(() => {
+    let alive = true
+    api.subscriptions.checkoutConfig().then((c) => { if (alive) setCheckoutCfg(c) }, () => { if (alive) setCheckoutCfg(null) })
+    return () => { alive = false }
+  }, [])
+  const online = checkoutCfg?.enabled === true
   const cancelling = Boolean(b.details?.subscription?.cancelAtPeriodEnd)
 
   const run = async (key: string, fn: () => Promise<unknown>, ok: string) => {
@@ -50,6 +61,7 @@ export function AdminSubscriptionPage() {
     }
   }
   /** Plan changes are confirmed by the Pangat team: the request lands in their queue and they contact the owner. */
+  const choosePlan = (p: SubscriptionPlan) => (online ? setPaying(p) : void requestPlan(p))
   const requestPlan = (p: SubscriptionPlan) =>
     run(`plan-${p.id}`, () => api.subscriptions.requestChange(p.code, `Owner requested ${p.name}`), `Request sent. The Pangat team will contact you about ${p.name}.`)
   const plan = b.plan
@@ -163,6 +175,17 @@ export function AdminSubscriptionPage() {
                       Renewal is off. You keep full access until {fmtDate(b.periodEnd)}, after which the outlet stops taking new orders.
                     </p>
                   )}
+                  {b.details?.discount && (
+                    <p role="status" className="mt-3 rounded-xl border border-emerald-400/25 bg-emerald-400/[0.07] px-4 py-3 text-[13px] text-emerald-100">
+                      Coupon <span className="font-mono">{b.details.discount.couponCode}</span> is saving you {inr(b.details.discount.listPrice - b.details.discount.discountedPrice, 2)} per payment
+                      {b.details.discount.paymentsRemaining ? ` for ${b.details.discount.paymentsRemaining} more payment${b.details.discount.paymentsRemaining === 1 ? "" : "s"}` : " for as long as you stay"}.
+                    </p>
+                  )}
+                  {b.details?.pendingCheckout && (
+                    <p role="status" className="mt-3 rounded-xl border border-sky-400/25 bg-sky-400/[0.07] px-4 py-3 text-[13px] text-sky-100">
+                      {b.details.pendingCheckout.planName ?? "Your new plan"} is set up and starts on {fmtDate(b.details.pendingCheckout.startAt)} ({rupees(b.details.pendingCheckout.totalPaise)} incl. GST). Nothing is charged before then.
+                    </p>
+                  )}
                   {confirmCancel && (
                     <div role="alertdialog" aria-label="Turn off renewal" className="mt-3 rounded-xl border border-rose-400/25 bg-rose-400/[0.06] p-4">
                       <p className="text-sm text-rose-100">Turn off renewal? You keep access until {fmtDate(b.periodEnd)}. You can switch it back on any time before then.</p>
@@ -181,7 +204,7 @@ export function AdminSubscriptionPage() {
                       Switch to {plan.billingInterval === "YEARLY" ? "monthly" : "yearly"}
                     </button>
                     {isOwner && b.status === "ACTIVE" && (cancelling ? (
-                      <button disabled={busy === "resume"} onClick={() => void run("resume", () => api.subscriptions.resume(), "Great, your plan will keep renewing.")} className="lp-btn lp-btn-ghost !h-10 !px-5 !text-sm">
+                      <button disabled={busy === "resume"} onClick={() => void run("resume", () => api.subscriptions.resume().catch((e) => { if (online && /Plans tab/i.test(errMsg(e))) setTab("plans"); throw e }), "Great, your plan will keep renewing.")} className="lp-btn lp-btn-ghost !h-10 !px-5 !text-sm">
                         {busy === "resume" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Keep my plan"}
                       </button>
                     ) : (
@@ -213,7 +236,7 @@ export function AdminSubscriptionPage() {
                 </section>
 
                 <section className="console-card rounded-2xl px-6 py-2">
-                  <Row label="Payment method"><span className="text-zinc-400">Invoice / UPI transfer</span></Row>
+                  <Row label="Payment method"><span className="text-zinc-400">{b.details?.subscription?.razorpaySubscriptionId ? "Auto-pay via Razorpay" : "Invoice / UPI transfer"}</span></Row>
                   <Row label="GSTIN"><span className={gstin ? "font-mono text-[13px]" : "text-zinc-400"}>{gstin || "Not added"}</span></Row>
                   <Row label="Billing email"><span className="max-w-[170px] truncate text-[13px]">{restaurant.email || "—"}</span></Row>
                   <div className="py-3.5">
@@ -259,7 +282,7 @@ export function AdminSubscriptionPage() {
               ) : (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                   {visiblePlans.map((p) => (
-                    <PlanCard key={p.id} p={p} current={p.id === plan.id} busy={busy === `plan-${p.id}`} canChoose={isOwner} onChoose={() => void requestPlan(p)} />
+                    <PlanCard key={p.id} p={p} current={p.id === plan.id} busy={busy === `plan-${p.id}`} canChoose={isOwner} online={online} onChoose={() => choosePlan(p)} />
                   ))}
                 </div>
               )}
@@ -325,7 +348,7 @@ export function AdminSubscriptionPage() {
                         <tr key={inv.id} className="transition-colors hover:bg-white/[0.02]">
                           <td className="px-5 py-4"><p className="font-mono text-[13px] text-white">{inv.invoiceNumber}</p><p className="mt-0.5 text-xs text-zinc-600">{fmtDate(inv.createdAt)}</p></td>
                           <td className="px-5 py-4 text-zinc-400">{fmtDate(inv.billingPeriodStart, { day: "numeric", month: "short" })} – {fmtDate(inv.billingPeriodEnd)}</td>
-                          <td className="px-5 py-4 text-right tabular-nums text-zinc-300">{inr(inv.baseAmount, 2)}</td>
+                          <td className="px-5 py-4 text-right tabular-nums text-zinc-300">{inr(inv.baseAmount, 2)}{(inv.discountAmountPaise ?? 0) > 0 && <p className="mt-0.5 text-[11px] text-emerald-300">− {rupees(inv.discountAmountPaise)} {inv.couponCode}</p>}</td>
                           <td className="px-5 py-4 text-right tabular-nums text-zinc-500">{inr(inv.taxAmount, 2)}</td>
                           <td className="px-5 py-4 text-right font-medium tabular-nums text-white">{inr(inv.totalAmount, 2)}</td>
                           <td className="px-5 py-4"><InvoicePill status={inv.status} /></td>
@@ -347,11 +370,12 @@ export function AdminSubscriptionPage() {
         </div>
       )}
       </div>
+      {paying && <CheckoutDialog plan={paying} onClose={() => setPaying(null)} onDone={() => b.refresh()} />}
     </PageShell>
   )
 }
 
-function PlanCard({ p, current, onChoose, busy, canChoose }: { p: SubscriptionPlan; current: boolean; onChoose: () => void; busy?: boolean; canChoose?: boolean }) {
+function PlanCard({ p, current, onChoose, busy, canChoose, online }: { p: SubscriptionPlan; current: boolean; onChoose: () => void; busy?: boolean; canChoose?: boolean; online?: boolean }) {
   return (
     <div className={cn("console-card relative flex flex-col rounded-2xl p-6", current && "!border-emerald-400/40")}>
       {current && <span className="absolute right-5 top-5 flex items-center gap-1 rounded-full bg-emerald-400/15 px-2.5 py-0.5 text-xs font-medium text-emerald-300"><Sparkles className="h-3 w-3" /> Current</span>}
@@ -362,8 +386,8 @@ function PlanCard({ p, current, onChoose, busy, canChoose }: { p: SubscriptionPl
         <span className="text-sm font-normal text-zinc-500"> / {p.billingInterval === "YEARLY" ? "year" : "month"}</span>
       </p>
       <p className="mt-0.5 text-xs text-zinc-600">{inr(p.pricing?.totalPayable ?? p.basePrice, 2)} with {p.taxPercentage}% GST</p>
-      <button onClick={onChoose} disabled={current || busy || !canChoose} title={!canChoose ? "Only the owner can request plan changes" : undefined} className={cn("lp-btn mt-6 !h-11 w-full !text-sm", current ? "lp-btn-ghost opacity-60" : "lp-btn-primary")}>
-        {current ? "Your plan" : busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Request this plan"}
+      <button onClick={onChoose} disabled={current || busy || !canChoose} title={!canChoose ? "Only the owner can change the plan" : undefined} className={cn("lp-btn mt-6 !h-11 w-full !text-sm", current ? "lp-btn-ghost opacity-60" : "lp-btn-primary")}>
+        {current ? "Your plan" : busy ? <Loader2 className="h-4 w-4 animate-spin" /> : online ? "Choose this plan" : "Request this plan"}
       </button>
       <ul className="mt-6 space-y-2.5 border-t border-white/[0.07] pt-5 text-sm text-zinc-300">
         <li className="flex gap-2.5"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" strokeWidth={3} />{limitValue(p.maxOutlets)} outlet{p.maxOutlets === 1 ? "" : "s"}, {limitValue(p.maxTablesPerOutlet).toLowerCase()} tables each</li>
