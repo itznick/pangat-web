@@ -41,6 +41,9 @@ export const sa = {
   founding: () => get<{ slotsTotal: number; slotsUsed: number; grants: Row[] }>('/admin/subscriptions/founding'),
   createPlan: (d: any) => post('/subscriptions/admin/plans', d),
   updatePlan: (id: string, d: any) => patch(`/subscriptions/admin/plans/${id}`, d),
+  coupons: () => get<Row[]>('/subscriptions/admin/coupons'),
+  createCoupon: (d: any) => post('/subscriptions/admin/coupons', d),
+  updateCoupon: (id: string, d: any) => patch(`/subscriptions/admin/coupons/${id}`, d),
   subHistory: (id: string) => get(`/admin/restaurants/${id}/subscription-history`),
   subAction: (id: string, action: 'change-plan' | 'extend' | 'cancel' | 'reactivate' | 'trial' | 'assign', body: any) => post(`/admin/restaurants/${id}/subscription/${action}`, body),
 

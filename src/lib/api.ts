@@ -30,6 +30,11 @@ import type {
   InventoryAlerts,
   SubscriptionPlan,
   SubscriptionDetailsResponse,
+  CheckoutConfig,
+  CheckoutQuote,
+  CheckoutSession,
+  CheckoutStatus,
+  RazorpayPaymentResult,
   StaffMember,
   AuditLogEntry,
   SalesReport,
@@ -657,6 +662,13 @@ export const api = {
       apiClient.post('/subscriptions/request-change', { planCode, message }),
     adminOrganization: (orgId: string): Promise<SubscriptionDetailsResponse & { audit: { id: string; action: string; actor: string; reason: string; createdAt: string }[] }> =>
       apiClient.get(`/subscriptions/admin/organizations/${orgId}`),
+    checkoutConfig: (): Promise<CheckoutConfig> => apiClient.get('/subscriptions/checkout/config'),
+    checkoutQuote: (planCode: string, couponCode?: string): Promise<CheckoutQuote> =>
+      apiClient.post('/subscriptions/checkout/quote', { planCode, ...(couponCode ? { couponCode } : {}) }),
+    createCheckout: (planCode: string, couponCode?: string): Promise<CheckoutSession> =>
+      apiClient.post('/subscriptions/checkout', { planCode, ...(couponCode ? { couponCode } : {}) }),
+    verifyCheckout: (r: RazorpayPaymentResult): Promise<CheckoutStatus> => apiClient.post('/subscriptions/checkout/verify', r),
+    checkoutStatus: (id: string): Promise<CheckoutStatus> => apiClient.get(`/subscriptions/checkout/${id}`),
     adminAssign: (orgId: string, data: { planCode: string; months: number; note?: string }): Promise<unknown> =>
       apiClient.post(`/subscriptions/admin/organizations/${orgId}/assign`, data),
   },

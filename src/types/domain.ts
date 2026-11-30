@@ -547,6 +547,8 @@ export interface PlanPricing {
   currency: string
   billingInterval?: BillingInterval
   displaySummary?: string
+  /** Set only while a coupon is in force: the plan's own price, before the discount */
+  listPrice?: number
 }
 
 export interface SubscriptionPlan {
@@ -596,6 +598,9 @@ export interface SubscriptionInvoice {
   razorpayPaymentId?: string | null
   paidAt?: string | null
   invoicePdfUrl?: string | null
+  /** Paise taken off the list price by a coupon (baseAmount is already the discounted, taxable value) */
+  discountAmountPaise?: number
+  couponCode?: string | null
   createdAt: string
 }
 
@@ -671,9 +676,79 @@ export interface Entitlements {
   limits: { maxOutlets: number; maxTablesPerOutlet: number; maxStaffPerOutlet: number }
 }
 
+export interface SubscriptionDiscount {
+  couponCode: string
+  listPrice: number
+  discountedPrice: number
+  /** Discounted payments still to come; null = for as long as the subscription lasts */
+  paymentsRemaining: number | null
+}
+
+/** A plan the owner has already paid for that starts later (end of the trial or of the current paid period). */
+export interface PendingCheckout {
+  checkoutId: string
+  planCode: string | null
+  planName: string | null
+  startAt: string
+  totalPaise: number
+  couponCode: string | null
+}
+
 export interface SubscriptionDetailsResponse {
   subscription: OrganizationSubscription
   plan: SubscriptionPlan
   invoices: SubscriptionInvoice[]
   entitlements?: Entitlements
+  discount?: SubscriptionDiscount | null
+  pendingCheckout?: PendingCheckout | null
+}
+
+export interface CheckoutConfig {
+  enabled: boolean
+  /** Razorpay's public key id (never a secret) */
+  keyId: string | null
+  mode: 'test' | 'live' | null
+}
+
+export interface CheckoutQuote {
+  plan: { id: string; code: string; name: string; billingInterval: BillingInterval }
+  coupon: { code: string; description: string | null; discountType: 'PERCENT' | 'FLAT'; discountValue: number; duration: 'ONCE' | 'REPEATING' | 'FOREVER'; cycles: number | null } | null
+  listBasePaise: number
+  discountPaise: number
+  basePaise: number
+  taxPercentage: number
+  taxPaise: number
+  totalPaise: number
+  isIntraState: boolean
+  /** When the first payment is taken; null = right away */
+  startAt: string | null
+  chargedNow: boolean
+}
+
+export interface CheckoutSession {
+  checkoutId: string
+  keyId: string
+  mode: 'test' | 'live'
+  razorpaySubscriptionId: string
+  name: string
+  description: string
+  amountPaise: number
+  startAt: string | null
+  couponCode: string | null
+}
+
+export interface CheckoutStatus {
+  id: string
+  status: 'CREATED' | 'AUTHENTICATED' | 'ACTIVATED' | 'FAILED' | 'CANCELLED' | 'SUPERSEDED'
+  activated: boolean
+  /** Paid for and waiting for its start date */
+  scheduled: boolean
+  startAt: string | null
+  failureReason: string | null
+}
+
+export interface RazorpayPaymentResult {
+  razorpay_payment_id: string
+  razorpay_subscription_id: string
+  razorpay_signature: string
 }
