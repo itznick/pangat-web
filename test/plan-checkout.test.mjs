@@ -79,6 +79,14 @@ describe('what the screens may send and load', () => {
     assert.doesNotMatch(csp, /script-src[^;]*'unsafe-inline'/)
     assert.match(csp, /object-src 'none'/)
   })
+  it('netlify.toml is valid TOML: no double-quoted value contains an unescaped double quote (this once broke the deploy)', () => {
+    for (const [i, line] of netlify.split('\n').entries()) {
+      const m = line.match(/^\s*[A-Za-z0-9_.-]+\s*=\s*"(.*)"\s*$/)
+      if (!m) continue
+      assert.doesNotMatch(m[1].replace(/\\"/g, ''), /"/, `line ${i + 1}: use a single-quoted TOML string when the value contains double quotes`)
+    }
+    assert.match(netlify, /Permissions-Policy = '[^']*payment=\(self "https:\/\/api\.razorpay\.com"/)
+  })
   it('"Request this plan" is still the fallback while online payment is off, and only the owner can choose a plan', () => {
     assert.match(page, /Request this plan/)
     assert.match(page, /online \? setPaying\(p\) : void requestPlan\(p\)/)
