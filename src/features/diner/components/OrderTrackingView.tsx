@@ -28,6 +28,7 @@ import { getSocket, joinOrderRoom } from "@/lib/socket"
 import type { OrderStatus } from "@/types/domain"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { buildUpiUri, payeeOf } from "../upi"
+import { PayOnlineCard } from "../PayOnlineCard"
 import { QrCodeImage } from "@/components/ui/QrCodeImage"
 
 interface OrderTrackingViewProps {
@@ -94,6 +95,7 @@ export function OrderTrackingView({
                     settledAt: fresh.settledAt || s.order.settledAt,
                     // the order created at checkout has no payee; the server adds it (or null) on every fetch
                     payee: fresh.payee ?? null,
+                    onlinePayment: fresh.onlinePayment ?? { available: false },
                   }
                 : fresh,
             }
@@ -734,6 +736,16 @@ export function OrderTrackingView({
             </button>
             )}
           </div>
+        )}
+
+        {/* Online payment into the restaurant's own Razorpay account: offered while the order is open and unpaid */}
+        {order && order.paymentStatus === "PENDING" && order.orderStatus !== "CANCELLED" && order.onlinePayment?.available && (order.trackingToken || trackingToken) && (
+          <PayOnlineCard
+            orderId={order.id}
+            token={(order.trackingToken || trackingToken) as string}
+            total={Number(order.totalAmount || 0)}
+            onPaid={() => useOrderTrackingStore.setState((s) => (s.order ? { order: { ...s.order, paymentStatus: "PAID", paymentMethod: "ONLINE", onlinePayment: { available: false } } } : s))}
+          />
         )}
 
         {/* Cash on Delivery Outstanding Action Card */}

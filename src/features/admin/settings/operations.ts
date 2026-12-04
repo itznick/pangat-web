@@ -18,7 +18,7 @@ export const DEFAULT_OPS: OutletOperations = {
   enforceHours: false,
   hours: { mon: day(), tue: day(), wed: day(), thu: day(), fri: day(), sat: day(), sun: day() },
   orderTypes: { dineIn: true, takeaway: true, delivery: true },
-  payments: { upi: true, payAtCounter: true, cod: true },
+  payments: { upi: true, payAtCounter: true, cod: true, online: false },
   avgPrepMinutes: 15,
   receiptFooter: "",
   stewardCanSettle: false,

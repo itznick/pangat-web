@@ -31,6 +31,10 @@ import type {
   SubscriptionPlan,
   SubscriptionDetailsResponse,
   CheckoutConfig,
+  PaymentAccountStatus,
+  OnlinePaymentSession,
+  OnlinePaymentResult,
+  OnlinePaymentRow,
   CheckoutQuote,
   CheckoutSession,
   CheckoutStatus,
@@ -478,7 +482,7 @@ export const api = {
     }): Promise<Order> =>
       apiClient.patch(`/orders/${id}/items`, data),
     processRefund: (id: string, data: {
-      refundMethod: 'COUNTER_CASH' | 'GATEWAY_VERIFIED'
+      refundMethod: 'COUNTER_CASH' | 'GATEWAY_VERIFIED' | 'RAZORPAY'
       amount?: number
       reason: string
       idempotencyKey: string
@@ -492,6 +496,19 @@ export const api = {
       data: { rating: number; tags?: string[]; comment?: string; token?: string }
     ): Promise<Order> =>
       apiClient.post(`/orders/${id}/feedback`, data),
+  },
+
+  // A restaurant's own Razorpay account and online payments by its guests
+  payments: {
+    account: (): Promise<PaymentAccountStatus> => apiClient.get('/payments/account'),
+    /** Step 1 of connecting: the Razorpay consent page the owner's browser is sent to */
+    connect: (): Promise<{ authorizeUrl: string; expiresInMinutes: number }> => apiClient.post('/payments/connect'),
+    disconnect: (): Promise<PaymentAccountStatus> => apiClient.delete('/payments/connect'),
+    list: (limit = 50): Promise<OnlinePaymentRow[]> => apiClient.get('/online-payments', { params: { limit } }),
+    // The guest's private tracking token goes in the BODY, never the URL
+    startOnline: (orderId: string, token: string): Promise<OnlinePaymentSession> => apiClient.post('/online-payments/create', { orderId, token }),
+    verifyOnline: (orderId: string, token: string, r: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature?: string }): Promise<OnlinePaymentResult> =>
+      apiClient.post('/online-payments/verify', { orderId, token, ...r }),
   },
 
   // Leads (Public demo inquiries)

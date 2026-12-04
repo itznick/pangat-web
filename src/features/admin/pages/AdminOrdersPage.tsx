@@ -139,7 +139,7 @@ export function AdminOrdersPage() {
   const [refundOrder, setRefundOrder] = useState<Order | null>(null)
   const [refundAmount, setRefundAmount] = useState("")
   const [refundReason, setRefundReason] = useState("")
-  const [refundMethod, setRefundMethod] = useState<'COUNTER_CASH' | 'GATEWAY_VERIFIED'>('COUNTER_CASH')
+  const [refundMethod, setRefundMethod] = useState<'COUNTER_CASH' | 'GATEWAY_VERIFIED' | 'RAZORPAY'>('COUNTER_CASH')
 
   // Archived orders from the API, only while that tab is open. If the API cannot be reached, fall back to what this screen already knows.
   const archivedQuery = useQuery(
@@ -465,7 +465,7 @@ export function AdminOrdersPage() {
                             : "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/25"
                         )}
                       >
-                        {paymentMethod === "UPI_INSTANT" ? "⚡ UPI Instant" : paymentMethod === "COD" ? "🛵 Cash on Delivery (COD)" : "🏢 Pay at Counter"}
+                        {paymentMethod === "UPI_INSTANT" ? "⚡ UPI Instant" : paymentMethod === "ONLINE" ? "💳 Paid online" : paymentMethod === "COD" ? "🛵 Cash on Delivery (COD)" : "🏢 Pay at Counter"}
                       </span>
                     </TableCell>
 
@@ -572,7 +572,7 @@ export function AdminOrdersPage() {
                               const remaining = Math.max(0, Number(order.totalAmount || 0) - Number(order.refundAmount || 0))
                               setRefundAmount(remaining > 0 ? remaining.toString() : "")
                               setRefundReason("")
-                              setRefundMethod("COUNTER_CASH")
+                              setRefundMethod(order.paymentMethod === "ONLINE" ? "RAZORPAY" : "COUNTER_CASH")
                             }}
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-600/15 hover:bg-purple-600/25 text-purple-700 dark:text-purple-300 border border-purple-500/30 text-xs font-semibold transition-colors cursor-pointer"
                             title="Process Refund"
@@ -745,7 +745,7 @@ export function AdminOrdersPage() {
                     <div className="pt-1.5 mt-1 border-t border-zinc-200/50 dark:border-zinc-800/50 flex items-center justify-between text-[11px] text-zinc-500">
                       <span>Method:</span>
                       <span className="font-semibold text-zinc-700 dark:text-zinc-300">
-                        {paymentMethod === "UPI_INSTANT" ? "⚡ UPI Instant" : paymentMethod === "COD" ? "🛵 COD" : "🏢 Counter"}
+                        {paymentMethod === "UPI_INSTANT" ? "⚡ UPI Instant" : paymentMethod === "ONLINE" ? "💳 Online" : paymentMethod === "COD" ? "🛵 COD" : "🏢 Counter"}
                       </span>
                     </div>
                   </div>
@@ -821,7 +821,7 @@ export function AdminOrdersPage() {
                           const remaining = Math.max(0, Number(order.totalAmount || 0) - Number(order.refundAmount || 0))
                           setRefundAmount(remaining > 0 ? remaining.toString() : "")
                           setRefundReason("")
-                          setRefundMethod("COUNTER_CASH")
+                          setRefundMethod(order.paymentMethod === "ONLINE" ? "RAZORPAY" : "COUNTER_CASH")
                         }}
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-purple-600/15 text-purple-700 dark:text-purple-300 border border-purple-500/30 text-xs font-semibold min-h-[36px]"
                       >
@@ -1115,13 +1115,14 @@ export function AdminOrdersPage() {
               <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Refund Settlement Method</label>
               <select
                 value={refundMethod}
-                onChange={(e) => setRefundMethod(e.target.value as 'COUNTER_CASH' | 'GATEWAY_VERIFIED')}
+                onChange={(e) => setRefundMethod(e.target.value as 'COUNTER_CASH' | 'GATEWAY_VERIFIED' | 'RAZORPAY')}
                 className="w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg p-2 text-xs text-zinc-900 dark:text-zinc-200 focus:outline-none"
               >
+                {refundOrder?.paymentMethod === "ONLINE" && <option value="RAZORPAY">Refund to the guest through Razorpay (to the card or UPI they paid with)</option>}
                 <option value="COUNTER_CASH">Cash returned at the counter</option>
                 <option value="GATEWAY_VERIFIED">Returned by UPI or bank transfer (you send it yourself)</option>
               </select>
-              <p className="mt-1 text-[11px] text-zinc-500">Pangat records the refund and issues the credit note. It does not send money: return it to the guest yourself.</p>
+              <p className="mt-1 text-[11px] text-zinc-500">{refundMethod === "RAZORPAY" ? "Pangat sends the money back through your Razorpay account and issues the credit note. Razorpay normally returns it to the guest within 5 to 7 working days." : "Pangat records the refund and issues the credit note. It does not send money: return it to the guest yourself."}</p>
             </div>
             <div>
               <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Refund Reason</label>

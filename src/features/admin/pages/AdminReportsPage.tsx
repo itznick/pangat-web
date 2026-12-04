@@ -20,7 +20,7 @@ const PRESETS = [
   { id: "90d", label: "90 days", days: 89 },
 ] as const
 
-const METHOD: Record<string, string> = { UPI_INSTANT: "UPI", PAY_AT_COUNTER: "Pay at counter", COD: "Cash on delivery", UNKNOWN: "Unknown" }
+const METHOD: Record<string, string> = { UPI_INSTANT: "UPI", ONLINE: "Online (Razorpay)", PAY_AT_COUNTER: "Pay at counter", COD: "Cash on delivery", UNKNOWN: "Unknown" }
 const TYPE: Record<string, string> = { DINE_IN: "Dine-in", TAKEAWAY: "Takeaway", DELIVERY: "Delivery" }
 
 export function AdminReportsPage() {
