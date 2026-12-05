@@ -55,7 +55,8 @@ export interface OutletOperations {
   enforceHours: boolean
   hours: Record<DayKey, DayHours>
   orderTypes: { dineIn: boolean; takeaway: boolean; delivery: boolean }
-  payments: { upi: boolean; payAtCounter: boolean; cod: boolean }
+  /** `online` = guests can pay by card/UPI/netbanking into the restaurant's own Razorpay account (needs a connected account) */
+  payments: { upi: boolean; payAtCounter: boolean; cod: boolean; online: boolean }
   avgPrepMinutes: number
   receiptFooter: string
   /** Stewards may mark bills as paid (off by default: the cashier, manager or owner settles) */
@@ -166,7 +167,7 @@ export type OrderType = 'DINE_IN' | 'TAKEAWAY' | 'DELIVERY'
 
 export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'REFUND_PENDING' | 'PARTIALLY_REFUNDED' | 'REFUNDED'
 
-export type PaymentMethod = 'UPI_INSTANT' | 'PAY_AT_COUNTER' | 'COD'
+export type PaymentMethod = 'UPI_INSTANT' | 'PAY_AT_COUNTER' | 'COD' | 'ONLINE'
 
 export type OrderStatus = 'RECEIVED' | 'PREPARING' | 'READY' | 'DISPATCHED' | 'COMPLETED' | 'CANCELLED'
 
@@ -214,6 +215,8 @@ export interface Order {
   trackingToken?: string
   /** Where a guest may pay by UPI (this outlet's own, owner-confirmed ID), or null/absent when UPI is not available. Never a default. */
   payee?: { vpa: string; name: string } | null
+  /** The server's answer to "may this guest still pay this order online?" (outlet offers it, order is open and unpaid) */
+  onlinePayment?: { available: boolean }
   restaurantId: string
   orderType?: OrderType
   tableNumber?: string | null
@@ -751,4 +754,59 @@ export interface RazorpayPaymentResult {
   razorpay_payment_id: string
   razorpay_subscription_id: string
   razorpay_signature: string
+}
+
+
+// ── Restaurant's own Razorpay account (online payments) ─────────────────────────
+export interface PaymentAccountStatus {
+  /** Pangat itself has partner credentials and the platform switch is on */
+  platformReady: boolean
+  platformMode: 'test' | 'live'
+  connected: boolean
+  status: 'NOT_CONNECTED' | 'CONNECTED' | 'REVOKED' | 'ERROR'
+  /** Masked, e.g. acc_…ab12 */
+  accountId: string | null
+  mode: 'test' | 'live' | null
+  activationStatus: 'unknown' | 'created' | 'under_review' | 'needs_clarification' | 'activated' | 'suspended' | 'rejected' | null
+  /** Money can be taken right now */
+  usable: boolean
+  /** Why not, in plain words */
+  reason: string | null
+  connectedAt: string | null
+  lastError: string | null
+  needsReconnect: boolean
+}
+
+export interface OnlinePaymentSession {
+  /** Razorpay's PUBLIC key for this restaurant: safe for the browser */
+  keyId: string
+  razorpayOrderId: string
+  amountPaise: number
+  currency: 'INR'
+  mode: 'test' | 'live'
+  name: string
+  description: string
+  prefill: { name?: string; contact?: string }
+}
+
+export interface OnlinePaymentResult {
+  paid: boolean
+  pending: boolean
+  orderPaymentStatus: string
+  paymentStatus: string
+  message?: string
+}
+
+export interface OnlinePaymentRow {
+  id: string
+  orderId: string
+  outletName: string
+  status: 'CREATED' | 'CAPTURED' | 'FAILED' | 'NEEDS_REFUND' | 'REFUNDED' | 'PARTIALLY_REFUNDED'
+  method: string | null
+  amountPaise: number
+  refundedPaise: number
+  mode: string
+  failureReason: string | null
+  createdAt: string
+  verifiedAt: string | null
 }
