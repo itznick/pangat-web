@@ -81,7 +81,9 @@ export function CheckoutDrawer({
     }
   }, { runOnMount: true })
 
-  const typeAllowed = (t: OrderType) => (t === "DINE_IN" ? ops.orderTypes.dineIn : t === "TAKEAWAY" ? ops.orderTypes.takeaway : ops.orderTypes.delivery)
+  // A guest who scanned a table QR is sitting in the restaurant: delivery is not offered there (T-049)
+  const atTable = Boolean(tableId && !/^takeaway$/i.test(tableId))
+  const typeAllowed = (t: OrderType) => (t === "DINE_IN" ? ops.orderTypes.dineIn : t === "TAKEAWAY" ? ops.orderTypes.takeaway : ops.orderTypes.delivery && !atTable)
   const payAllowed = (m: PaymentMethod, t: OrderType) =>
     m === "UPI_INSTANT" ? ops.payments.upi : m === "ONLINE" ? ops.payments.online : m === "COD" ? ops.payments.cod && t === "DELIVERY" : ops.payments.payAtCounter && t !== "DELIVERY"
 
@@ -181,7 +183,7 @@ export function CheckoutDrawer({
           <span className="text-xs font-bold uppercase tracking-wider text-zinc-300">
             Fulfillment Type
           </span>
-          <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(1, Object.values(ops.orderTypes).filter(Boolean).length)}, minmax(0, 1fr))` }}>
+          <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(1, (["DINE_IN", "TAKEAWAY", "DELIVERY"] as OrderType[]).filter(typeAllowed).length)}, minmax(0, 1fr))` }}>
             {ops.orderTypes.dineIn && <button
               type="button"
               onClick={() => {
@@ -214,7 +216,7 @@ export function CheckoutDrawer({
               <ShoppingBag className="h-4 w-4" />
               <span>Takeaway</span>
             </button>}
-            {ops.orderTypes.delivery && <button
+            {typeAllowed("DELIVERY") && <button
               type="button"
               onClick={() => {
                 setOrderType("DELIVERY");
@@ -625,6 +627,8 @@ export function CheckoutDrawer({
             </span>
             <span className="text-[11px] leading-snug text-zinc-500 font-normal pl-5">
               {orderType === "DELIVERY" ? "Required for delivery agent" : "Optional: only used if the restaurant needs to reach you about this order"}
+              {" "}
+              <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-emerald-400 underline underline-offset-2">Privacy Notice</a>
             </span>
           </label>
           <div className="relative">

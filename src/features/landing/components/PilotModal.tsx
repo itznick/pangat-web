@@ -109,7 +109,7 @@ export function PilotModal({ isOpen, onClose, intent }: PilotModalProps) {
             </div>
 
             <h3 className="text-2xl font-bold tracking-tight text-white font-heading">
-              {enterprise ? "Talk to us about Enterprise" : "Start your free trial"}
+              {enterprise ? "Talk to us about Enterprise" : "Book your free trial"}
             </h3>
             <p className="text-xs sm:text-sm text-zinc-400 mt-1 leading-relaxed">
               {enterprise ? "Tell us about your outlets and we will get in touch to plan your onboarding and pricing for more than five outlets." : "Tell us about your restaurant and we will help you set up your menu and QR codes and test the kitchen chime together."}

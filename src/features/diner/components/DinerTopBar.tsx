@@ -8,9 +8,13 @@ import { ThemeToggle } from "@/components/ui/ThemeToggle"
 interface DinerTopBarProps {
   cafeName: string
   tableId: string
+  /** A pure-veg outlet shows no Non-Veg filter (T-049) */
+  vegOnly?: boolean
+  /** The outlet is not taking orders: the pill says Closed instead of Live (T-049) */
+  closed?: boolean
 }
 
-export function DinerTopBar({ cafeName, tableId }: DinerTopBarProps) {
+export function DinerTopBar({ cafeName, tableId, vegOnly = false, closed = false }: DinerTopBarProps) {
   const [online, setOnline] = useState(true)
   const { dietaryFilter, setDietaryFilter } = useCartStore()
 
@@ -47,13 +51,15 @@ export function DinerTopBar({ cafeName, tableId }: DinerTopBarProps) {
         <div
           className={cn(
             "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors",
-            online
+            online && !closed
               ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
-              : "bg-rose-500/10 border-rose-500/30 text-rose-400"
+              : online
+                ? "bg-amber-500/10 border-amber-500/30 text-amber-300"
+                : "bg-rose-500/10 border-rose-500/30 text-rose-400"
           )}
         >
           {online ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
-          {online ? "Live" : "Offline"}
+          {!online ? "Offline" : closed ? "Closed" : "Live"}
         </div>
         </div>
       </div>
@@ -75,6 +81,7 @@ export function DinerTopBar({ cafeName, tableId }: DinerTopBarProps) {
           <Leaf className="h-3 w-3" />
           Veg
         </button>
+        {!vegOnly && (
         <button
           type="button"
           aria-pressed={dietaryFilter === "NON_VEG"}
@@ -89,6 +96,7 @@ export function DinerTopBar({ cafeName, tableId }: DinerTopBarProps) {
           <Drumstick className="h-3 w-3" />
           Non-Veg
         </button>
+        )}
       </div>
     </div>
   )

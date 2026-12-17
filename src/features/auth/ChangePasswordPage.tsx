@@ -1,8 +1,8 @@
 import { useState } from 'react'
+import { PasswordInput } from "@/components/ui/password-input"
 import { Navigate, useNavigate } from 'react-router'
 import { Loader2, Lock, AlertCircle, ShieldCheck } from 'lucide-react'
 import { PangatLogo } from '@/components/ui/PangatLogo'
-import { Input } from '@/components/ui/input'
 import { api, errMsg } from '@/lib/api'
 import { useAuthStore } from '@/stores/useAuthStore'
 import '@/features/landing/landing.css'
@@ -50,7 +50,7 @@ export function ChangePasswordPage() {
               <label className="mb-1.5 block text-[13px] text-zinc-400">{label as string}</label>
               <div className="relative">
                 <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-                <Input type="password" autoComplete={auto as string} value={value as string} onChange={(e) => (setter as (v: string) => void)(e.target.value)} className={field} required />
+                <PasswordInput autoComplete={auto as string} value={value as string} onChange={(e) => (setter as (v: string) => void)(e.target.value)} className={field} required />
               </div>
             </div>
           ))}

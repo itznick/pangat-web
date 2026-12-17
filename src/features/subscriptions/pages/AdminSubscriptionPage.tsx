@@ -145,16 +145,27 @@ export function AdminSubscriptionPage() {
                       </p>
                       <p className="mt-0.5 text-xs text-zinc-600">+ {plan.taxPercentage}% GST</p>
                     </div>
-                    <div>
-                      <p className="text-xs text-zinc-500">{b.status === "TRIAL" ? "Trial ends" : "Renews on"}</p>
-                      <p className="mt-1 text-xl font-semibold text-white">{fmtDate(b.periodEnd, { day: "numeric", month: "short" })}</p>
-                      <p className="mt-0.5 text-xs text-zinc-600">{b.daysLeft !== null ? `${b.daysLeft} day${b.daysLeft === 1 ? "" : "s"} left` : "—"}</p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-zinc-500">Next payment</p>
-                      <p className="mt-1 text-xl font-semibold tabular-nums text-white">{inr(plan.pricing?.totalPayable ?? plan.basePrice, 2)}</p>
-                      <p className="mt-0.5 text-xs text-zinc-600">Including GST</p>
-                    </div>
+                    {/* T-012: an ended plan says when it ended and shows no upcoming payment */}
+                    {b.status === "CANCELLED" || b.status === "EXPIRED" ? (
+                      <div className="sm:col-span-2">
+                        <p className="text-xs text-zinc-500">{b.status === "CANCELLED" ? "Cancelled, ended on" : "Ended on"}</p>
+                        <p className="mt-1 text-xl font-semibold text-white">{fmtDate(b.periodEnd, { day: "numeric", month: "short", year: "numeric" })}</p>
+                        <p className="mt-0.5 text-xs text-zinc-600">No payment is scheduled. Choose a plan to start again.</p>
+                      </div>
+                    ) : (
+                      <>
+                        <div>
+                          <p className="text-xs text-zinc-500">{b.status === "TRIAL" ? "Trial ends" : "Renews on"}</p>
+                          <p className="mt-1 text-xl font-semibold text-white">{fmtDate(b.periodEnd, { day: "numeric", month: "short" })}</p>
+                          <p className="mt-0.5 text-xs text-zinc-600">{b.daysLeft !== null ? `${b.daysLeft} day${b.daysLeft === 1 ? "" : "s"} left` : "—"}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-zinc-500">Next payment</p>
+                          <p className="mt-1 text-xl font-semibold tabular-nums text-white">{inr(plan.pricing?.totalPayable ?? plan.basePrice, 2)}</p>
+                          <p className="mt-0.5 text-xs text-zinc-600">Including GST</p>
+                        </div>
+                      </>
+                    )}
                   </div>
 
                   {total > 0 && (

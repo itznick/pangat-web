@@ -1,3 +1,4 @@
+import { useConnectionStore } from "@/lib/connection"
 import { useEscapeKey } from "@/hooks/useEscapeKey"
 import { elapsedMs, minutesLabel, useNow } from "@/lib/time"
 import { lazy, Suspense, useState, useCallback, useMemo } from "react"
@@ -349,6 +350,9 @@ function StockTogglePanel({ open, onClose }: StockTogglePanelProps) {
         onClick={onClose}
       />
       <div
+        // T-071: a closed panel is hidden from screen readers and the keyboard, not only from the eye
+        aria-hidden={!open}
+        inert={!open}
         className={cn(
           "absolute top-full right-0 mt-2 w-[calc(100vw-2rem)] sm:w-80 max-w-[340px] bg-[#ffffff] dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 rounded-2xl shadow-2xl z-50 overflow-hidden transition-all duration-200",
           open
@@ -421,6 +425,8 @@ export function AdminDashboardPage() {
   const authUser = useAuthStore((s) => s.user)
   const todaySales = useAdminStore((s) => s.todaySales)
   const tables = useAdminStore((s) => s.tables)
+  const dataLoading = useAdminStore((s) => s.isLoading)
+  const connStatus = useConnectionStore((s) => s.status)
   const activeOrders = useAdminStore((s) => s.activeOrders)
   const outlets = useAuthStore((s) => s.outlets)
 
@@ -506,14 +512,21 @@ export function AdminDashboardPage() {
 
         {/* Header Actions */}
         <div className="flex items-center flex-wrap gap-2 w-full sm:w-auto">
-          {/* Live badge */}
-          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-            </span>
-            <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">Live</span>
-          </div>
+          {/* Live badge: driven by the same connection state as the warning banner (T-067) */}
+          {connStatus === "offline" || connStatus === "reconnecting" ? (
+            <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30" role="status">
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500" />
+              <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">{connStatus === "offline" ? "Offline" : "Reconnecting"}</span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30" role="status">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+              </span>
+              <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">Live</span>
+            </div>
+          )}
 
           {/* Stock Status Quick Toggle */}
           <div className="relative">
@@ -625,8 +638,10 @@ export function AdminDashboardPage() {
 
               <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5 flex-1 content-start">
                 {tables.length === 0 ? (
-                  <div className="col-span-full py-8 text-center text-xs text-zinc-500">
-                    No tables configured for this branch yet. Use Floor & Tables to generate or manage table batches.
+                  <div className="col-span-full py-8 text-center text-xs text-zinc-500" aria-live="polite">
+                    {dataLoading
+                      ? "Loading tables…"
+                      : "No tables configured for this branch yet. Use Floor & Tables to generate or manage table batches."}
                   </div>
                 ) : (
                   tables.map((table) => {

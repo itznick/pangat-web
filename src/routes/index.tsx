@@ -96,6 +96,16 @@ const AdminInventoryPage = lazy(() => import("@/features/inventory").then((m) =>
 const AdminSupportPage = lazy(() => import("@/features/support").then((m) => ({ default: m.AdminSupportPage })))
 const AdminSubscriptionPage = lazy(() => import("@/features/subscriptions").then((m) => ({ default: m.AdminSubscriptionPage })))
 
+function AdminNotFound() {
+  return (
+    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 p-6 text-center">
+      <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">This page does not exist</h1>
+      <p className="text-sm text-zinc-500">The address may be old or mistyped.</p>
+      <a href="/admin" className="text-sm font-semibold text-emerald-600 hover:underline underline-offset-4">Go to your console</a>
+    </div>
+  )
+}
+
 export const router = createBrowserRouter([
   // ─── Public / Landing ────────────────────────────────────────────────────
   {
@@ -245,6 +255,8 @@ export const router = createBrowserRouter([
         element: guard(ANY_STAFF, df(Lazy(AdminSettingsPage))),
         errorElement: <RouteErrorBoundary />,
       },
+      // T-070: an unknown console address stays inside the console instead of dropping a signed-in owner on the marketing page
+      { path: "*", element: <AdminNotFound /> },
     ],
   },
 

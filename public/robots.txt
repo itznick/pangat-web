@@ -1,0 +1,13 @@
+# Pangat: let search engines read the public marketing and legal pages, never the consoles or guest order pages
+User-agent: *
+Allow: /$
+Allow: /privacy
+Allow: /terms
+Disallow: /admin
+Disallow: /super-admin
+Disallow: /kds
+Disallow: /r/
+Disallow: /login
+Disallow: /onboarding
+
+# Add a Sitemap line, a canonical URL and an og:image once one public domain is settled (test log T-027).

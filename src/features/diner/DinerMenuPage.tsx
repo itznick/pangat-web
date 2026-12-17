@@ -239,6 +239,8 @@ export function DinerMenuPage() {
         <DinerTopBar
           cafeName={restaurant.name || (isLoading ? "Loading..." : "Pangat Dining")}
           tableId={tableId || (activeOrder?.tableNumber ?? "Takeaway")}
+          vegOnly={Boolean(restaurant.isVegOnly)}
+          closed={orderingClosed}
         />
 
         {orderingClosed ? (
@@ -334,9 +336,18 @@ export function DinerMenuPage() {
         {/* Menu list */}
         <div className="px-4 py-3 pb-32 space-y-4">
           {isLoading && menuItems.length === 0 ? (
-            <div className="py-20 text-center space-y-2">
-              <div className="w-8 h-8 rounded-full border-2 border-emerald-500 border-t-transparent animate-spin mx-auto" />
-              <p className="text-xs text-zinc-500">Loading fresh menu from kitchen...</p>
+            // T-050: dish-shaped placeholders while the menu loads, so the page looks ready at once
+            <div className="space-y-3" role="status" aria-label="Loading the menu">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="flex gap-3 rounded-2xl border border-white/[0.06] bg-zinc-900/60 p-3 animate-pulse">
+                  <div className="h-16 w-16 shrink-0 rounded-xl bg-zinc-800" />
+                  <div className="flex-1 space-y-2 py-1">
+                    <div className="h-3.5 w-2/3 rounded bg-zinc-800" />
+                    <div className="h-3 w-full rounded bg-zinc-800/70" />
+                    <div className="h-3 w-1/4 rounded bg-zinc-800" />
+                  </div>
+                </div>
+              ))}
             </div>
           ) : activeCategoryId === "all" && !searchQuery && groupedItems ? (
             Object.entries(groupedItems).map(([category, items]) => (

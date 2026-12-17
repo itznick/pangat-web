@@ -1,3 +1,4 @@
+import { supportEmailLink, supportLink } from '@/config/support'
 import '@/features/landing/landing.css'
 import * as React from 'react'
 import { ShieldCheck } from 'lucide-react'
@@ -20,8 +21,8 @@ const ProvisionRestaurantModal = React.lazy(() => import('./components/Provision
 import { Pill } from './ui/kit'
 
 const ROLE_LABEL: Record<string, string> = { OWNER: 'Platform owner', ADMIN: 'Administrator', FINANCE: 'Finance', SUPPORT: 'Support', ANALYST: 'Read-only analyst' }
-const FEEDBACK_MAIL = 'mailto:hello@pangat.app?subject=Pangat%20control%20centre%20feedback'
-const SUPPORT_LINK = 'https://wa.me/919890000000?text=Hi%20Pangat%20team%2C%20I%20need%20help%20with%20the%20control%20centre.'
+const FEEDBACK_MAIL = supportEmailLink('Pangat control centre feedback')
+const SUPPORT_LINK = supportLink('Hi Pangat team, I need help with the control centre.')
 
 const SaSidebar = React.memo(function SaSidebar({ menuEntries, name, email, roleLabel }: { menuEntries: MenuEntry[]; name: string; email?: string; roleLabel: string }) {
   const { collapsed, closeMobile } = useSidebar()

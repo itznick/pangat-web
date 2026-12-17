@@ -7,6 +7,7 @@ import { useAuthStore } from "@/stores/useAuthStore"
 import type { StaffMember } from "@/types/domain"
 import { cn } from "@/lib/utils"
 import { Card, Field, Input } from "./parts"
+import { useBilling } from "@/features/subscriptions/billing"
 
 const ROLES: { value: StaffMember["role"]; label: string; hint: string }[] = [
   { value: "STORE_MANAGER", label: "Store manager", hint: "Menu, orders, reports, settings" },
@@ -21,6 +22,9 @@ export function TeamSection() {
   const outlet = useAuthStore((s) => s.currentOutlet)
   const me = useAuthStore((s) => s.user)
   const isOwner = me?.role === "SUPER_OWNER"
+  // T-066: seats used, counted the way the server counts them (active people, not the owner or the kitchen station login)
+  const billing = useBilling()
+  const seatLimit = billing.entitlements?.limits.maxStaffPerOutlet ?? 0
   const team = useQuery<StaffMember[]>(() => api.staff.list(outlet?.id as string), outlet?.id ?? "", { enabled: !!outlet?.id })
   const rows: StaffMember[] | null = team.data ?? team.lastData ?? null // same outlet only (see useQuery)
   const error: string | null = team.error ? errMsg(team.error) : null
@@ -48,6 +52,14 @@ export function TeamSection() {
   return (
     <>
       <Card title="Team" desc={`People who can sign in to ${outlet.name}. Each role only sees what it needs.`} error={error ?? undefined}>
+        {rows !== null && seatLimit > 0 && (() => {
+          const used = rows.filter((m) => m.isActive && !String(m.email || "").toLowerCase().endsWith("@stations.pangat.app")).length
+          return (
+            <p className={cn("text-xs tabular-nums", used >= seatLimit ? "text-amber-300" : "text-zinc-500")}>
+              {used} of {seatLimit} staff seats used{used >= seatLimit ? ". Upgrade your plan to add more people." : ""}
+            </p>
+          )
+        })()}
         {rows === null ? (
           <p className="flex items-center gap-2 text-sm text-zinc-500"><Loader2 className="h-4 w-4 animate-spin" /> Loading team…</p>
         ) : rows.length === 0 ? (

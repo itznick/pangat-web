@@ -268,7 +268,10 @@ export function AdminMenuPage() {
     if (!editingPrice || editingPrice.id !== id) return
     const price = parseFloat(editingPrice.value)
     if (!isNaN(price) && price > 0) {
-      updateMenuPrice(id, price)
+      updateMenuPrice(id, Math.round(price * 100) / 100)
+    } else {
+      // T-069: say why the price did not change instead of silently restoring it
+      toast.error("Price must be more than ₹0. The old price was kept.")
     }
     setEditingPrice(null)
   }

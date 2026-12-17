@@ -1,4 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
+import { PasswordInput } from "@/components/ui/password-input"
 // Public Onboarding Flow – Multi-Tenant Brand & Outlet Provisioning Wizard
 // 6-step interactive workflow with live table generator & menu presets.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -469,8 +470,7 @@ export function OnboardingPage() {
                   </label>
                   <div className="relative">
                     <Lock className="absolute left-3.5 top-3 w-4 h-4 text-zinc-500" />
-                    <Input
-                      type="password"
+                    <PasswordInput
                       placeholder="••••••••••••"
                       value={formData.password}
                       onChange={(e) => setFormData({ ...formData, password: e.target.value })}
@@ -1044,8 +1044,7 @@ export function OnboardingPage() {
                     </div>
                     <div>
                       <label className="block text-xs text-zinc-400 mb-1">Manager Password</label>
-                      <Input
-                        type="password"
+                      <PasswordInput
                         placeholder="••••••••"
                         value={formData.storeManager?.password}
                         onChange={(e) =>

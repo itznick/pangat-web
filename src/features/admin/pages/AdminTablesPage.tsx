@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dialog"
 import { useAdminStore } from "@/stores/useAdminStore"
 import { useAuthStore } from "@/stores/useAuthStore"
+import { useBilling } from "@/features/subscriptions/billing"
 import { QrCode, RefreshCw, LayoutGrid, CheckCircle2, Plus, Trash2, Loader2, AlertCircle, Printer } from "lucide-react"
 import { cn, isSameTableNumber } from "@/lib/utils"
 import type { TableStatus } from "@/types/domain"
@@ -149,6 +150,10 @@ export function AdminTablesPage() {
 
   // An authorised platform administrator can make an audited exception when the plan's table limit stops an add
   const canOverride = useCanOverrideLimits()
+  // T-057: show plan usage and stop the Add button at the limit (the server enforces it either way)
+  const billing = useBilling()
+  const tableLimit = billing.usage.tableLimit
+  const atTableLimit = tableLimit > 0 && tables.length >= tableLimit
   const [limitRefused, setLimitRefused] = useState<{ limit?: number; current?: number } | null>(null)
   const [overrideOpen, setOverrideOpen] = useState(false)
 
@@ -219,9 +224,19 @@ export function AdminTablesPage() {
             <span>Print All QRs</span>
           </Button>
 
+          {tableLimit > 0 && (
+            <span className={cn("self-center text-xs font-medium tabular-nums", atTableLimit ? "text-amber-600 dark:text-amber-300" : "text-zinc-500")}>
+              {tables.length} of {tableLimit} tables
+              {atTableLimit && !canOverride && (
+                <> · <a href="/admin/subscription" className="underline underline-offset-2">Upgrade</a></>
+              )}
+            </span>
+          )}
           <Button
             size="sm"
             onClick={handleOpenAddModal}
+            disabled={atTableLimit && !canOverride}
+            title={atTableLimit && !canOverride ? "Your plan's table limit is reached. Upgrade to add more." : undefined}
             className="flex-1 sm:flex-none gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-xs min-h-[40px] sm:min-h-0"
           >
             <Plus className="h-3.5 w-3.5" />

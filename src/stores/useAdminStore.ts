@@ -191,7 +191,8 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
       const restId = restaurantData?.id || undefined
 
       const [tablesData, publicMenuData, ordersData] = await Promise.all([
-        api.tables.list(restId).catch(() => []),
+        // T-037: a failed read keeps the tables already on screen instead of showing "No tables configured"
+        api.tables.list(restId, targetSlug).catch(() => null),
         api.menu.getPublic(targetSlug).catch(() => ({ restaurant: DEFAULT_RESTAURANT, categories: [], items: [] })),
         // today's sales plus anything still open from the last few days (e.g. an unpaid tab from last night)
         api.orders.list(targetSlug, { startDate: new Date(Date.now() - 3 * 86_400_000).toISOString(), limit: 100 }).catch(() => []),
@@ -202,7 +203,7 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
       const catMap = Object.fromEntries(categoriesList.map((c) => [c.id, c.name]))
 
       // Synchronize table status with real live orders to prevent stale 'PREPPING' flags
-      const synchronizedTables = syncTablesWithOrders(tablesData, ordersData)
+      const synchronizedTables = tablesData ? syncTablesWithOrders(tablesData, ordersData) : get().tables
 
       set({
         restaurant: restaurantData || publicMenuData.restaurant || DEFAULT_RESTAURANT,

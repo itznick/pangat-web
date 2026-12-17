@@ -409,6 +409,9 @@ export function AdminSettingsPage({ embedded = false }: { embedded?: boolean } =
           dirty || status !== "idle" ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-full opacity-0"
         )}
         role="status"
+        // T-071: with nothing changed the hidden bar must not announce "Unsaved changes"
+        aria-hidden={!(dirty || status !== "idle")}
+        inert={!(dirty || status !== "idle")}
       >
         <div className="flex min-w-0 items-center gap-2 text-sm">
           {status === "saved" ? (

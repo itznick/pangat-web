@@ -42,6 +42,7 @@ import { AddIngredientModal } from "../components/AddIngredientModal"
 import { AdjustStockModal } from "../components/AdjustStockModal"
 import { ReceiveStockModal } from "../components/ReceiveStockModal"
 import { RecipeModal } from "../components/RecipeModal"
+import { EditIngredientModal } from "../components/EditIngredientModal"
 import { StockMovementsLedger } from "../components/StockMovementsLedger"
 import type { Ingredient, MenuItem, Recipe, InventoryAlerts } from "@/types/domain"
 
@@ -58,12 +59,13 @@ export function AdminInventoryPage() {
   const [alerts, setAlerts] = useState<InventoryAlerts | null>(null)
   const [loading, setLoading] = useState(!!currentOutlet?.id) // the first read is in flight from the start
   const [search, setSearch] = useState("")
-  const [stockFilter, setStockFilter] = useState<"ALL" | "HEALTHY" | "LOW" | "OUT">("ALL")
+  const [stockFilter, setStockFilter] = useState<"ALL" | "HEALTHY" | "LOW" | "OUT" | "ARCHIVED">("ALL")
 
   // Modals state
   const [showAddModal, setShowAddModal] = useState(false)
   const [showReceiveModal, setShowReceiveModal] = useState(false)
   const [adjustingIngredient, setAdjustingIngredient] = useState<Ingredient | null>(null)
+  const [editingIngredient, setEditingIngredient] = useState<Ingredient | null>(null)
   const [recipeMenuItem, setRecipeMenuItem] = useState<MenuItem | null>(null)
 
   const restaurantId = currentOutlet?.id || ""
@@ -113,17 +115,22 @@ export function AdminInventoryPage() {
   }
 
   // KPIs
-  const totalItems = ingredients.length
-  const outOfStockCount = alerts?.outOfStock?.length ?? ingredients.filter((i) => Number(i.currentStock) <= 0).length
-  const lowStockCount = alerts?.lowStock?.length ?? ingredients.filter(
+  // Counts come from the live list (T-060): they update at once after a create, adjust, receive or edit, with no Refresh
+  const activeIngredients = ingredients.filter((i) => i.isActive !== false)
+  const archivedCount = ingredients.length - activeIngredients.length
+  const totalItems = activeIngredients.length
+  const outOfStockCount = activeIngredients.filter((i) => Number(i.currentStock) <= 0).length
+  const lowStockCount = activeIngredients.filter(
     (i) => Number(i.currentStock) > 0 && Number(i.currentStock) <= Number(i.minimumStock) && Number(i.minimumStock) > 0
   ).length
-  const totalValuation = ingredients.reduce(
+  void alerts
+  const totalValuation = activeIngredients.reduce(
     (sum, i) => sum + Math.max(0, Number(i.currentStock)) * Number(i.costPerUnit || 0),
     0
   )
 
   const filteredIngredients = ingredients.filter((i) => {
+    if ((stockFilter === "ARCHIVED") !== (i.isActive === false)) return false
     const stock = Number(i.currentStock)
     const min = Number(i.minimumStock)
 
@@ -359,10 +366,11 @@ export function AdminInventoryPage() {
               <div className="flex items-center gap-2 flex-wrap">
                 {(
                   [
-                    { key: "ALL", label: `All (${ingredients.length})` },
+                    { key: "ALL", label: `All (${totalItems})` },
                     { key: "HEALTHY", label: "Healthy" },
                     { key: "LOW", label: `Low Stock (${lowStockCount})` },
                     { key: "OUT", label: `Out of Stock (${outOfStockCount})` },
+                    ...(archivedCount > 0 ? [{ key: "ARCHIVED", label: `Archived (${archivedCount})` } as const] : []),
                   ] as const
                 ).map((f) => (
                   <button
@@ -490,7 +498,16 @@ export function AdminInventoryPage() {
                             )}
                           </TableCell>
 
-                          <TableCell className="text-right">
+                          <TableCell className="text-right whitespace-nowrap">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setEditingIngredient(ing)}
+                              aria-label={`Edit ${ing.name}`}
+                              className="h-7 text-xs mr-1"
+                            >
+                              Edit
+                            </Button>
                             <Button
                               variant="outline"
                               size="sm"
@@ -577,7 +594,16 @@ export function AdminInventoryPage() {
                         </div>
                       </div>
 
-                      <div className="flex justify-end pt-1">
+                      <div className="flex justify-end gap-2 pt-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setEditingIngredient(ing)}
+                          aria-label={`Edit ${ing.name}`}
+                          className="h-8 text-xs"
+                        >
+                          Edit
+                        </Button>
                         <Button
                           variant="outline"
                           size="sm"
@@ -780,11 +806,20 @@ export function AdminInventoryPage() {
         }}
       />
 
+      <EditIngredientModal
+        ingredient={editingIngredient}
+        onOpenChange={(open) => !open && setEditingIngredient(null)}
+        restaurantId={restaurantId}
+        onIngredientUpdated={(updated) => {
+          setIngredients((prev) => prev.map((i) => (i.id === updated.id ? updated : i)))
+        }}
+      />
+
       <ReceiveStockModal
         open={showReceiveModal}
         onOpenChange={setShowReceiveModal}
         restaurantId={restaurantId}
-        ingredients={ingredients}
+        ingredients={activeIngredients}
         onStockReceived={(updatedList) => {
           const map = new Map(updatedList.map((u) => [u.id, u]))
           setIngredients(ingredients.map((i) => map.get(i.id) || i))
@@ -796,7 +831,8 @@ export function AdminInventoryPage() {
         onOpenChange={(open) => !open && setRecipeMenuItem(null)}
         restaurantId={restaurantId}
         menuItem={recipeMenuItem}
-        ingredients={ingredients}
+        ingredients={activeIngredients}
+        onRecipeRemoved={(menuItemId) => setRecipes((prev) => prev.filter((r) => r.menuItemId !== menuItemId))}
         onRecipeSaved={(saved) => {
           setRecipes((prev) => {
             const filtered = prev.filter((r) => r.menuItemId !== saved.menuItemId)
