@@ -22,6 +22,7 @@ export const DEFAULT_OPS: OutletOperations = {
   avgPrepMinutes: 15,
   receiptFooter: "",
   stewardCanSettle: false,
+  delivery: { feeRupees: 30, minOrderRupees: 0 },
 }
 
 /** Fill missing keys so older outlets (null / partial JSON) behave like the defaults. */
@@ -35,6 +36,7 @@ export function resolveOps(raw?: Partial<OutletOperations> | null): OutletOperat
     hours,
     orderTypes: { ...DEFAULT_OPS.orderTypes, ...(r.orderTypes ?? {}) },
     payments: { ...DEFAULT_OPS.payments, ...(r.payments ?? {}) },
+    delivery: { ...DEFAULT_OPS.delivery, ...(r.delivery ?? {}) },
   }
 }
 

@@ -109,8 +109,11 @@ export function CheckoutDrawer({
   const incrementItem = useCartStore((s) => s.incrementItem)
   const decrementItem = useCartStore((s) => s.decrementItem)
 
-  const deliveryFee = orderType === "DELIVERY" ? 30.0 : 0.0
-  const finalTotal = baseTotal + deliveryFee
+  // Shown from the outlet's own setting; the server charges exactly the same and rejects orders under the minimum
+  const deliveryFee = orderType === "DELIVERY" ? Number(ops.delivery.feeRupees) || 0 : 0
+  const deliveryMin = orderType === "DELIVERY" ? Number(ops.delivery.minOrderRupees) || 0 : 0
+  const isMinOrderMet = subtotal >= deliveryMin
+  const finalTotal = Math.round((baseTotal + deliveryFee) * 100) / 100
 
   // Mobile validation: mandatory only for DELIVERY; optional for DINE_IN and TAKEAWAY
   const cleanedPhone = mobile.replace(/\D/g, "")
@@ -134,7 +137,7 @@ export function CheckoutDrawer({
 
   const handleSubmit = () => {
     setHasAttemptedSubmit(true)
-    if (!isMobileValid || !isNameValid || !isAddressValid || !isTableValid || !isConsentValid) return
+    if (!isMobileValid || !isNameValid || !isAddressValid || !isTableValid || !isConsentValid || !isMinOrderMet) return
 
     onProceedToPay({
       mobile: mobile.trim() || undefined,
@@ -418,6 +421,11 @@ export function CheckoutDrawer({
               </span>
               <span className="text-purple-300 font-medium">₹{deliveryFee.toFixed(2)}</span>
             </div>
+          )}
+          {orderType === "DELIVERY" && !isMinOrderMet && (
+            <p role="alert" className="text-xs text-amber-300">
+              The minimum order for delivery is ₹{deliveryMin.toFixed(2)}. Add ₹{(deliveryMin - subtotal).toFixed(2)} more or choose takeaway.
+            </p>
           )}
           <Separator className="bg-zinc-800/90 my-1" />
           <div className="flex justify-between items-center pt-0.5">

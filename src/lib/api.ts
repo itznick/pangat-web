@@ -231,7 +231,7 @@ export interface CreateOrderPayload {
     name: string
     price: number
     quantity: number
-    selectedModifiers?: { name: string; price: number }[]
+    selectedModifiers?: { name: string; price: number; modifierId?: string }[]
     notes?: string
   }[]
 }
