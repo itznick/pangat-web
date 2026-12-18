@@ -4,6 +4,7 @@ import { AlertCircle, CheckCircle2, Circle, Loader2, Rocket } from "lucide-react
 import { api, errMsg, type GoLiveReadiness } from "@/lib/api"
 import { toast } from "@/components/ui/toast"
 import { cn } from "@/lib/utils"
+import { goLiveSummary } from "@/lib/goLive"
 
 /**
  * The real state of "can we serve guests?": every automatic step is derived by the server from what actually exists (menu, tables, kitchen PIN,
@@ -52,7 +53,7 @@ export function GoLiveChecklist({ outletId, role }: { outletId: string; role?: s
         <Rocket className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
         <div className="flex-1 min-w-0">
           <h2 className="text-sm font-bold text-zinc-900 dark:text-white">Before you serve your first guest</h2>
-          <p className="text-xs text-zinc-600 dark:text-zinc-400">{data.done} of {data.total} steps done{`. Still needed: ${data.steps.filter((s) => s.required && s.status !== "DONE").length}`}</p>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">{goLiveSummary(data.steps)}</p>
         </div>
         <span className="text-xs text-zinc-600 dark:text-zinc-500">{showAll ? "Hide" : "Show"}</span>
       </button>
@@ -69,7 +70,7 @@ export function GoLiveChecklist({ outletId, role }: { outletId: string; role?: s
               <li key={s.key} data-step={s.key} data-status={s.status} className="flex items-start gap-3 rounded-xl border border-zinc-200 dark:border-zinc-800/80 bg-white dark:bg-zinc-950/40 p-3">
                 <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", s.status === "DONE" ? "text-emerald-600 dark:text-emerald-400" : s.status === "ATTENTION" ? "text-amber-600 dark:text-amber-400" : "text-zinc-400 dark:text-zinc-600")} />
                 <div className="flex-1 min-w-0">
-                  <p className="text-[13px] font-medium text-zinc-900 dark:text-zinc-100">{s.label}{!s.required && <span className="ml-2 text-[11px] font-normal text-zinc-600 dark:text-zinc-500">optional</span>}</p>
+                  <p className="text-[13px] font-medium text-zinc-900 dark:text-zinc-100">{s.label}{!s.required && <>{" "}<span className="ml-1 text-[11px] font-normal text-zinc-600 dark:text-zinc-500">(optional)</span></>}</p>
                   <p className="mt-0.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">{s.hint}</p>
                   {s.confirmedAt && <p className="mt-0.5 text-[11px] text-zinc-600 dark:text-zinc-500">Confirmed by you on {new Date(s.confirmedAt).toLocaleDateString("en-IN")}</p>}
                 </div>

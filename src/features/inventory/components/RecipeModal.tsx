@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge"
 import { api, errMsg } from "@/lib/api"
 import { Loader2, ChefHat, Plus, Trash2, AlertCircle, History } from "lucide-react"
 import type { Ingredient, MenuItem, Recipe, UnitOfMeasure } from "@/types/domain"
+import { compatibleUnits } from "@/lib/units"
 
 interface Props {
   open: boolean
@@ -278,12 +279,12 @@ export function RecipeModal({
                           onChange={(e) => handleRowChange(idx, "unit", e.target.value as UnitOfMeasure)}
                           className="w-full h-9 px-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md text-sm text-zinc-900 dark:text-zinc-100 font-mono"
                         >
-                          <option value="KG">KG</option>
-                          <option value="GRAM">GRAM</option>
-                          <option value="LITRE">LITRE</option>
-                          <option value="ML">ML</option>
-                          <option value="PIECE">PIECE</option>
-                          <option value="PACKET">PACKET</option>
+                          {(() => {
+                            // only units the server can convert to this ingredient's own unit (T-111)
+                            const allowed = compatibleUnits(ingredients.find((i) => i.id === row.ingredientId)?.unit)
+                            const list = allowed.includes(row.unit) ? allowed : [row.unit, ...allowed]
+                            return list.map((u) => <option key={u} value={u}>{u}</option>)
+                          })()}
                         </select>
                       </div>
 
