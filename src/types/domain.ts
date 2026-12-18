@@ -657,6 +657,8 @@ export interface SalesReport {
     serviceCharge: number
     /** Delivery fees on paid bills (newer API only) */
     deliveryFees?: number
+    /** GST given back through credit notes on part-refunded bills (newer API only, T-086) */
+    gstRefunded?: number
     outstanding: number
     averageOrderValue: number
     avgKitchenMinutes: number

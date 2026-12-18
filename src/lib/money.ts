@@ -31,10 +31,14 @@ export interface BillTotals {
   total: number
 }
 
+/**
+ * The bill, as the server prices it: GST is on food + service charge + delivery fee, because both charges are part of the
+ * taxable value (CGST Act, section 15; T-097).
+ */
 export function billTotals(subtotalPaise: number, gstPercent: unknown, serviceChargePercent: unknown, deliveryFeeRupees: unknown = 0): BillTotals {
-  const gstPaise = percentOfPaise(subtotalPaise, gstPercent)
   const servicePaise = percentOfPaise(subtotalPaise, serviceChargePercent)
   const deliveryPaise = toPaise(deliveryFeeRupees)
+  const gstPaise = percentOfPaise(subtotalPaise + servicePaise + deliveryPaise, gstPercent)
   return {
     subtotal: fromPaise(subtotalPaise),
     gst: fromPaise(gstPaise),

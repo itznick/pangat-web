@@ -95,7 +95,7 @@ export function AdminReportsPage() {
             <Kpi label="Paid orders" value={String(t.paidOrders)} note={`${t.orders} orders in total`} />
             <Kpi label="Average bill" value={inr(t.averageOrderValue)} note="Per paid order" />
             <Kpi label="Still to collect" value={inr(t.outstanding)} note={`${t.pendingOrders} unpaid order${t.pendingOrders === 1 ? "" : "s"}`} warn={t.outstanding > 0} />
-            <Kpi label="GST collected" value={inr(t.gstCollected)} note="On paid orders" />
+            <Kpi label="GST collected" value={inr(t.gstCollected)} note={(t.gstRefunded ?? 0) > 0 ? `After ${inr(t.gstRefunded ?? 0)} given back on refunds` : "On paid orders, after refunds"} />
             <Kpi label="Service charge" value={inr(t.serviceCharge)} note="On paid orders" />
             {(t.deliveryFees ?? 0) > 0 && <Kpi label="Delivery fees" value={inr(t.deliveryFees ?? 0)} note="On paid orders" />}
             <Kpi label="Avg. kitchen time" value={t.avgKitchenMinutes ? minutesLabel(t.avgKitchenMinutes) : "–"} note={t.avgWaitMinutes ? `Cooking start → ready · ${minutesLabel(t.avgWaitMinutes)} wait before` : "Cooking start → ready"} />

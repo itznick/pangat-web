@@ -1,4 +1,4 @@
-import { fromPaise, linePaise, rupees, toPaise } from "@/lib/money"
+import { billTotals, fromPaise, linePaise, rupees, toPaise } from "@/lib/money"
 import { useRef, useState } from "react"
 import { useOnChange } from "@/hooks/useOnChange"
 import { ConsentCheckbox } from "@/features/legal/ConsentCheckbox"
@@ -106,9 +106,6 @@ export function CheckoutDrawer({
 
   const entries = useCartStore((s) => s.entries)
   const subtotal = useCartStore((s) => s.subtotal())
-  const gst = useCartStore((s) => s.gstAmount(gstPercentage))
-  const serviceCharge = useCartStore((s) => s.serviceChargeAmount(serviceChargePercentage))
-  const baseTotal = useCartStore((s) => s.total(gstPercentage, serviceChargePercentage))
   const incrementItem = useCartStore((s) => s.incrementItem)
   const decrementItem = useCartStore((s) => s.decrementItem)
 
@@ -116,7 +113,11 @@ export function CheckoutDrawer({
   const deliveryFee = orderType === "DELIVERY" ? Number(ops.delivery.feeRupees) || 0 : 0
   const deliveryMin = orderType === "DELIVERY" ? Number(ops.delivery.minOrderRupees) || 0 : 0
   const isMinOrderMet = subtotal >= deliveryMin
-  const finalTotal = fromPaise(toPaise(baseTotal) + toPaise(deliveryFee))
+  // The whole bill in paise, as the server prices it: GST is on food + service charge + delivery fee (T-097)
+  const bill = billTotals(toPaise(subtotal), gstPercentage, serviceChargePercentage, deliveryFee)
+  const gst = bill.gst
+  const serviceCharge = bill.serviceCharge
+  const finalTotal = bill.total
 
   // Mobile validation: mandatory only for DELIVERY; optional for DINE_IN and TAKEAWAY
   const cleanedPhone = mobile.replace(/\D/g, "")

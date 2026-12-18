@@ -71,11 +71,25 @@ export function BillView({ orderId, token, footer, showSetupHints = false }: { o
         </table>
 
         <div className="mt-2 space-y-0.5 border-t border-dashed border-zinc-400 pt-2 tabular-nums">
-          <div className={row}><span>Taxable value (HSN/SAC {r.hsnSac})</span><span>{bill.taxableValue.toFixed(2)}</span></div>
-          <div className={row}><span>CGST @ {(bill.gst.ratePercent / 2).toFixed(bill.gst.ratePercent % 2 ? 1 : 0)}%</span><span>{bill.gst.cgst.toFixed(2)}</span></div>
-          <div className={row}><span>SGST @ {(bill.gst.ratePercent / 2).toFixed(bill.gst.ratePercent % 2 ? 1 : 0)}%</span><span>{bill.gst.sgst.toFixed(2)}</span></div>
-          {bill.serviceCharge > 0 && <div className={row}><span>Service charge</span><span>{bill.serviceCharge.toFixed(2)}</span></div>}
-          {bill.deliveryFee > 0 && <div className={row}><span>Delivery fee</span><span>{bill.deliveryFee.toFixed(2)}</span></div>}
+          {bill.gstOnCharges ? (
+            <>
+              {/* Service charge and delivery fee are part of the taxable value, so they come before GST (T-097) */}
+              <div className={row}><span>Items</span><span>{(bill.itemsTotal ?? 0).toFixed(2)}</span></div>
+              {bill.serviceCharge > 0 && <div className={row}><span>Service charge</span><span>{bill.serviceCharge.toFixed(2)}</span></div>}
+              {bill.deliveryFee > 0 && <div className={row}><span>Delivery fee</span><span>{bill.deliveryFee.toFixed(2)}</span></div>}
+              <div className={row}><span>Taxable value (HSN/SAC {r.hsnSac})</span><span>{bill.taxableValue.toFixed(2)}</span></div>
+              <div className={row}><span>CGST @ {(bill.gst.ratePercent / 2).toFixed(bill.gst.ratePercent % 2 ? 1 : 0)}%</span><span>{bill.gst.cgst.toFixed(2)}</span></div>
+              <div className={row}><span>SGST @ {(bill.gst.ratePercent / 2).toFixed(bill.gst.ratePercent % 2 ? 1 : 0)}%</span><span>{bill.gst.sgst.toFixed(2)}</span></div>
+            </>
+          ) : (
+            <>
+              <div className={row}><span>Taxable value (HSN/SAC {r.hsnSac})</span><span>{bill.taxableValue.toFixed(2)}</span></div>
+              <div className={row}><span>CGST @ {(bill.gst.ratePercent / 2).toFixed(bill.gst.ratePercent % 2 ? 1 : 0)}%</span><span>{bill.gst.cgst.toFixed(2)}</span></div>
+              <div className={row}><span>SGST @ {(bill.gst.ratePercent / 2).toFixed(bill.gst.ratePercent % 2 ? 1 : 0)}%</span><span>{bill.gst.sgst.toFixed(2)}</span></div>
+              {bill.serviceCharge > 0 && <div className={row}><span>Service charge</span><span>{bill.serviceCharge.toFixed(2)}</span></div>}
+              {bill.deliveryFee > 0 && <div className={row}><span>Delivery fee</span><span>{bill.deliveryFee.toFixed(2)}</span></div>}
+            </>
+          )}
           <div className={`${row} border-t border-zinc-400 pt-1.5 text-[14px] font-bold`}><span>Total</span><span>{inr(bill.total)}</span></div>
         </div>
 

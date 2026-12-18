@@ -244,11 +244,13 @@ export interface BillDocument {
   restaurant: { name?: string; branchArea: string | null; phone: string | null; gstin: string | null; fssaiLicense: string | null; hsnSac: string }
   order: { id: string; type: string; table: string | null; createdAt: string; customerName: string | null }
   items: { name: string; quantity: number; unitPrice: number; amount: number; modifiers: string[] }[]
+  /** Food and add-ons before charges and tax (newer API only) */
+  itemsTotal?: number
+  /** true: service charge and delivery fee are part of the taxable value, so the bill lists them before GST (T-097) */
+  gstOnCharges?: boolean
   taxableValue: number
   gst: { ratePercent: number; cgst: number; sgst: number; total: number }
   serviceCharge: number
-  /** Delivery fees on paid bills (newer API only) */
-  deliveryFees?: number
   deliveryFee: number
   total: number
   payment: { method: string; status: string; settledAt: string | null }
