@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { PasswordInput } from "@/components/ui/password-input"
 import { useNavigate, Link, Navigate, useSearchParams } from 'react-router'
 import { PangatLogo } from '@/components/ui/PangatLogo'
 import { Input } from '@/components/ui/input'
@@ -212,7 +213,7 @@ export function LoginPage() {
             Live orders, kitchen timers and today&rsquo;s settlements, exactly where you left them.
           </p>
           <ul className="mt-9 space-y-3.5 text-[0.95rem] text-zinc-300">
-            {['Every table, live on one screen', 'Kitchen chimes the moment an order is paid', 'Nightly WhatsApp closing summary'].map((t) => (
+            {['Every table, live on one screen', 'Kitchen sees each order the moment it is placed', 'Daily sales and GST reports'].map((t) => (
               <li key={t} className="flex items-center gap-3">
                 <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-400/15">
                   <Check className="h-3 w-3 text-emerald-300" strokeWidth={3} />
@@ -307,14 +308,14 @@ export function LoginPage() {
                     <label htmlFor="new-password" className="mb-1.5 block text-[13px] text-zinc-400">New password</label>
                     <div className="relative">
                       <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-                      <Input id="new-password" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="At least 10 characters" className={field} required autoFocus minLength={10} />
+                      <PasswordInput id="new-password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="At least 10 characters" className={field} required autoFocus minLength={10} />
                     </div>
                   </div>
                   <div>
                     <label htmlFor="confirm-password" className="mb-1.5 block text-[13px] text-zinc-400">Confirm password</label>
                     <div className="relative">
                       <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-                      <Input id="confirm-password" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className={field} required />
+                      <PasswordInput id="confirm-password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className={field} required />
                     </div>
                   </div>
                 </>

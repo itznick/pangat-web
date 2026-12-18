@@ -231,7 +231,7 @@ export interface CreateOrderPayload {
     name: string
     price: number
     quantity: number
-    selectedModifiers?: { name: string; price: number }[]
+    selectedModifiers?: { name: string; price: number; modifierId?: string }[]
     notes?: string
   }[]
 }
@@ -247,6 +247,8 @@ export interface BillDocument {
   taxableValue: number
   gst: { ratePercent: number; cgst: number; sgst: number; total: number }
   serviceCharge: number
+  /** Delivery fees on paid bills (newer API only) */
+  deliveryFees?: number
   deliveryFee: number
   total: number
   payment: { method: string; status: string; settledAt: string | null }
@@ -410,8 +412,9 @@ export const api = {
 
   // Tables
   tables: {
-    list: (restaurantId?: string): Promise<Table[]> =>
-      apiClient.get('/tables', { params: { restaurantId } }),
+    /** Pass the slug too: if the outlet id could not be read, the slug alone still finds the right outlet's tables. */
+    list: (restaurantId?: string, restaurantSlug?: string): Promise<Table[]> =>
+      apiClient.get('/tables', { params: { restaurantId, restaurantSlug } }),
     get: (id: string): Promise<Table> =>
       apiClient.get(`/tables/${id}`),
     /** `limitOverrideReason` is honoured only for an authorised platform administrator (the API refuses it for anyone else). */
@@ -640,6 +643,10 @@ export const api = {
       }),
     getRecipeForMenuItem: (menuItemId: string, restaurantId: string): Promise<Recipe> =>
       apiClient.get(`/inventory/recipes/menu-item/${menuItemId}`, {
+        params: { restaurantId },
+      }),
+    removeRecipe: (menuItemId: string, restaurantId: string): Promise<{ removed: true; menuItemId: string }> =>
+      apiClient.delete(`/inventory/recipes/menu-item/${menuItemId}`, {
         params: { restaurantId },
       }),
     upsertRecipe: (

@@ -3,6 +3,7 @@
 // Restores active cart and table session across accidental browser refresh.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { billTotals, fromPaise, linePaise, toPaise } from '@/lib/money'
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import type { Order, OrderItem, SelectedModifier, OrderStatus, OrderFeedback } from '@/types/domain'
@@ -105,28 +106,15 @@ export const useCartStore = create<CartStore>()(
       itemCount: () =>
         get().entries.reduce((sum, e) => sum + e.quantity, 0),
 
+      // All in whole paise, the same maths as the bill, so the cart total always equals what the server charges (T-095)
       subtotal: () =>
-        get().entries.reduce((sum, e) => {
-          const modSum = e.selectedModifiers.reduce((s, m) => s + Number(m.price || 0), 0)
-          return sum + (Number(e.price || 0) + modSum) * Number(e.quantity || 1)
-        }, 0),
+        fromPaise(get().entries.reduce((sum, e) => sum + linePaise(e.price, e.selectedModifiers.map((m) => m.price), e.quantity || 1), 0)),
 
-      gstAmount: (gstPct) => {
-        const sub = get().subtotal()
-        return Math.round(sub * (gstPct / 100) * 100) / 100
-      },
+      gstAmount: (gstPct) => billTotals(toPaise(get().subtotal()), gstPct, 0).gst,
 
-      serviceChargeAmount: (svcPct) => {
-        const sub = get().subtotal()
-        return Math.round(sub * ((svcPct || 0) / 100) * 100) / 100
-      },
+      serviceChargeAmount: (svcPct) => billTotals(toPaise(get().subtotal()), 0, svcPct || 0).serviceCharge,
 
-      total: (gstPct, svcPct = 0) => {
-        const sub = get().subtotal()
-        const gst = get().gstAmount(gstPct)
-        const svc = get().serviceChargeAmount(svcPct)
-        return Math.round((sub + gst + svc) * 100) / 100
-      },
+      total: (gstPct, svcPct = 0) => billTotals(toPaise(get().subtotal()), gstPct, svcPct).total,
 
       // ── Serialise for order placement ─────────────────────────────────────────
 

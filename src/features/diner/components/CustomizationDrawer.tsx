@@ -32,9 +32,9 @@ export function CustomizationDrawer({ item, open, onClose, onConfirm }: Customiz
 
   if (!item) return null
 
-  const missingRequired = item.modifiers.find(
-    (g) => g.type === "SINGLE" && g.isRequired && !selectedSingle[g.id]
-  )
+  // Same rule as the server: every required group needs an answer, choose-one or not
+  const isAnswered = (g: Modifier) => (g.type === "SINGLE" ? Boolean(selectedSingle[g.id]) : (selectedMulti[g.id]?.size ?? 0) > 0)
+  const missingRequired = item.modifiers.find((g) => g.isRequired && g.options.length > 0 && !isAnswered(g))
 
   const getModifierPrice = (): number => {
     let total = 0
@@ -60,12 +60,7 @@ export function CustomizationDrawer({ item, open, onClose, onConfirm }: Customiz
   const totalPrice = (item.price + getModifierPrice()) * quantity
 
   const handleConfirm = () => {
-    // Validate required single choices
-    for (const group of item.modifiers) {
-      if (group.type === "SINGLE" && group.isRequired && !selectedSingle[group.id]) {
-        return
-      }
-    }
+    if (missingRequired) return
 
     const modifiers: SelectedModifier[] = []
     item.modifiers.forEach((group) => {
@@ -77,6 +72,7 @@ export function CustomizationDrawer({ item, open, onClose, onConfirm }: Customiz
             modifiers.push({
               name: opt.name,
               price: opt.price,
+              modifierId: group.id,
             })
           }
         }
@@ -88,6 +84,7 @@ export function CustomizationDrawer({ item, open, onClose, onConfirm }: Customiz
               modifiers.push({
                 name: opt.name,
                 price: opt.price,
+                modifierId: group.id,
               })
             }
           })

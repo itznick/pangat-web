@@ -62,6 +62,7 @@ function formatDateTime(dateInput: Date | string | undefined): string {
     hour: "2-digit",
     minute: "2-digit",
     hour12: true,
+    timeZone: "Asia/Kolkata", // outlet time on every device (T-096)
   })
 }
 
@@ -117,6 +118,12 @@ export function AdminOrdersPage() {
   const cancelOrder = useAdminStore((s) => s.cancelOrder)
   const processRefund = useAdminStore((s) => s.processRefund)
   const currentOutlet = useAuthStore((s) => s.currentOutlet)
+  const staffRole = useAuthStore((s) => s.user?.role)
+  // Owners and managers can refund part of a bill that was paid and served, e.g. for a cold dish (T-089)
+  const canRefundPaid = staffRole === "SUPER_OWNER" || staffRole === "STORE_MANAGER"
+  const showRefund = (o: { paymentStatus?: string; orderStatus?: string }) =>
+    o.paymentStatus === "REFUND_PENDING" || o.paymentStatus === "PARTIALLY_REFUNDED" ||
+    (canRefundPaid && o.paymentStatus === "PAID" && o.orderStatus === "COMPLETED")
   const outletSlug = currentOutlet?.slug || "pangat"
 
   // Sub-tab: "active" | "archived"
@@ -564,12 +571,12 @@ export function AdminOrdersPage() {
                           </button>
                         )}
 
-                        {(order.paymentStatus === "REFUND_PENDING" || order.paymentStatus === "PARTIALLY_REFUNDED") && (
+                        {showRefund(order) && (
                           <button
                             type="button"
                             onClick={() => {
                               setRefundOrder(order)
-                              const remaining = Math.max(0, Number(order.totalAmount || 0) - Number(order.refundAmount || 0))
+                              const remaining = order.paymentStatus === "PAID" ? 0 : Math.max(0, Number(order.totalAmount || 0) - Number(order.refundAmount || 0))
                               setRefundAmount(remaining > 0 ? remaining.toString() : "")
                               setRefundReason("")
                               setRefundMethod(order.paymentMethod === "ONLINE" ? "RAZORPAY" : "COUNTER_CASH")
@@ -813,12 +820,12 @@ export function AdminOrdersPage() {
                       </button>
                     )}
 
-                    {(order.paymentStatus === "REFUND_PENDING" || order.paymentStatus === "PARTIALLY_REFUNDED") && (
+                    {showRefund(order) && (
                       <button
                         type="button"
                         onClick={() => {
                           setRefundOrder(order)
-                          const remaining = Math.max(0, Number(order.totalAmount || 0) - Number(order.refundAmount || 0))
+                          const remaining = order.paymentStatus === "PAID" ? 0 : Math.max(0, Number(order.totalAmount || 0) - Number(order.refundAmount || 0))
                           setRefundAmount(remaining > 0 ? remaining.toString() : "")
                           setRefundReason("")
                           setRefundMethod(order.paymentMethod === "ONLINE" ? "RAZORPAY" : "COUNTER_CASH")

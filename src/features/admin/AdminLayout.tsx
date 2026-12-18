@@ -1,3 +1,4 @@
+import { supportEmailLink, supportLink } from "@/config/support"
 import '@/features/landing/landing.css'
 import { Outlet, useNavigate, useLocation, Navigate } from "react-router"
 import {
@@ -74,10 +75,12 @@ const MANAGEMENT_NAV = [
   { label: "Inventory & Recipes", path: "/admin/inventory", icon: Boxes, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
   { label: "Feedback & Ratings", path: "/admin/feedback", icon: Star, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
   { label: "Help & support", path: "/admin/support", icon: LifeBuoy, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
+  // T-066: Settings (team, hours, payments, tax) had no sidebar entry, only the profile menu
+  { label: "Settings", path: "/admin/settings", icon: Settings, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
 ] as const
 
-const SUPPORT_WHATSAPP = "https://wa.me/919890000000?text=Hi%20Pangat%20team%2C%20I%20need%20help%20with%20my%20portal."
-const FEEDBACK_MAILTO = "mailto:hello@pangat.app?subject=Pangat%20portal%20feedback"
+const SUPPORT_WHATSAPP = supportLink("Hi Pangat team, I need help with my portal.")
+const FEEDBACK_MAILTO = supportEmailLink("Pangat portal feedback")
 
 /** "G then X" go-to shortcuts, keyed by the second key */
 const GO_KEYS: Record<string, string> = {
@@ -152,7 +155,11 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
     outlets[0]?.name ||
     user?.organizationName ||
     "Setup First Outlet"
-  const sampleTable = tables[0]?.tableNumber || "01"
+  // T-070: preview a real indoor table (T01, T02, ...) and only once the table list has loaded
+  const indoorTables = tables
+    .filter((t) => /^T\d+$/i.test(t.tableNumber))
+    .sort((a, b) => Number(a.tableNumber.replace(/\D/g, "")) - Number(b.tableNumber.replace(/\D/g, "")))
+  const sampleTable = (indoorTables[0] ?? tables[0])?.tableNumber ?? null
 
   const handleSelectOutlet = (outlet: Restaurant) => {
     setCurrentOutlet(outlet)
@@ -282,10 +289,11 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
               </SidebarMenuButton>
             </SidebarMenuItem>
 
+            {sampleTable && currentOutlet?.slug && (
             <SidebarMenuItem>
               <SidebarMenuButton
                 tooltip="Guest menu preview"
-                href={`/r/${currentOutlet?.slug || "main"}/t/${sampleTable}`}
+                href={`/r/${currentOutlet.slug}/t/${encodeURIComponent(sampleTable)}`}
                 target="_blank"
               >
                 <Smartphone className="h-4 w-4 flex-shrink-0 text-emerald-600 dark:text-emerald-400" />
@@ -297,6 +305,7 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
                 )}
               </SidebarMenuButton>
             </SidebarMenuItem>
+            )}
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>

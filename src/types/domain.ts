@@ -61,6 +61,8 @@ export interface OutletOperations {
   receiptFooter: string
   /** Stewards may mark bills as paid (off by default: the cashier, manager or owner settles) */
   stewardCanSettle: boolean
+  /** Delivery pricing set by the outlet. The server charges exactly this; screens only display it. */
+  delivery: { feeRupees: number; minOrderRupees: number }
 }
 
 /** Computed by the API: is the outlet taking orders right now? */
@@ -151,6 +153,10 @@ export interface MenuItem {
 export interface SelectedModifier {
   name: string
   price: number
+  /** The add-on group's id, so the server never confuses two groups that share an option name */
+  modifierId?: string
+  /** Group name, recorded by the server on placed orders */
+  group?: string
 }
 
 export interface OrderItem {
@@ -647,6 +653,8 @@ export interface SalesReport {
     subtotal: number
     gstCollected: number
     serviceCharge: number
+    /** Delivery fees on paid bills (newer API only) */
+    deliveryFees?: number
     outstanding: number
     averageOrderValue: number
     avgKitchenMinutes: number

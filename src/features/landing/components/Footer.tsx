@@ -1,3 +1,4 @@
+import { SUPPORT_EMAIL, SUPPORT_WHATSAPP_NUMBER, supportLink } from "@/config/support"
 import { ArrowRight, ArrowUp, Mail, MessageCircle } from "lucide-react"
 import { PangatLogo } from "@/components/ui/PangatLogo"
 import { Reveal, SplitReveal } from "./motion"
@@ -20,8 +21,7 @@ const AREAS = [
   "SB Road",
 ]
 
-const WHATSAPP =
-  "https://wa.me/919890000000?text=Hi%20Pangat%20team,%20I'd%20like%20to%20test%20the%20table%20ordering%20for%20my%20cafe."
+const WHATSAPP = supportLink("Hi Pangat team, I'd like to test the table ordering for my cafe.")
 
 export function Footer({ onOpenPilot }: FooterProps) {
   const anchor = (href: string) => (e: React.MouseEvent) => {
@@ -56,7 +56,7 @@ export function Footer({ onOpenPilot }: FooterProps) {
               Book your free trial <ArrowRight className="lp-arrow h-4 w-4" />
             </button>
             <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="lp-btn lp-btn-ghost w-full sm:w-auto sm:!h-[3.25rem] sm:!px-7 sm:!text-base">
-              <MessageCircle className="h-4 w-4" /> Chat on WhatsApp
+              <MessageCircle className="h-4 w-4" /> {SUPPORT_WHATSAPP_NUMBER ? "Chat on WhatsApp" : "Email the Pangat team"}
             </a>
           </Reveal>
           <Reveal as="p" delay={550} className="mt-5 text-[13px] text-zinc-500">
@@ -97,8 +97,8 @@ export function Footer({ onOpenPilot }: FooterProps) {
             <p className="mt-4 max-w-[19rem] text-[0.95rem] leading-relaxed text-zinc-500">
               Modern dining speed, rooted in timeless hospitality. Table ordering and kitchen orchestration for independent cafes.
             </p>
-            <a href="mailto:hello@pangat.app" className="mt-4 inline-flex min-h-8 items-center gap-2 text-[13px] text-zinc-400 transition-colors hover:text-white">
-              <Mail className="h-3.5 w-3.5" /> hello@pangat.app
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="mt-4 inline-flex min-h-8 items-center gap-2 text-[13px] text-zinc-400 transition-colors hover:text-white">
+              <Mail className="h-3.5 w-3.5" /> {SUPPORT_EMAIL}
             </a>
           </div>
 
@@ -111,7 +111,7 @@ export function Footer({ onOpenPilot }: FooterProps) {
 
           <FooterCol title="Get started">
             <button type="button" onClick={onOpenPilot}>Book a free trial</button>
-            <a href={WHATSAPP} target="_blank" rel="noopener noreferrer">WhatsApp us</a>
+            <a href={WHATSAPP} target="_blank" rel="noopener noreferrer">{SUPPORT_WHATSAPP_NUMBER ? "WhatsApp us" : "Email us"}</a>
             <a href="/login">Owner sign in</a>
             <a href="/login?tab=pin">Kitchen sign in</a>
           </FooterCol>

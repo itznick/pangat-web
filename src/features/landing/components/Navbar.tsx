@@ -140,7 +140,7 @@ export function Navbar({ onOpenPilot }: NavbarProps) {
                 onClick={onOpenPilot}
                 className="lp-btn lp-btn-primary !h-9 !px-4 !text-[13px]"
               >
-                <span>Start free</span>
+                <span>Book free trial</span>
                 <ArrowRight className="lp-arrow hidden h-3.5 w-3.5 sm:block" />
               </button>
               <button
@@ -200,7 +200,7 @@ export function Navbar({ onOpenPilot }: NavbarProps) {
               }}
               className="lp-btn lp-btn-primary w-full"
             >
-              Start free for 14 days
+              Book your 14-day free trial
             </button>
             <a href="/login" className="lp-btn lp-btn-ghost w-full">
               Sign in

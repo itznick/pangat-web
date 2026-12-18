@@ -146,7 +146,7 @@ function PlanCard({ plan, yearly, onOpenPilot }: { plan: LandingPlan; yearly: bo
         onClick={() => onOpenPilot(plan.enquiry ? { kind: "enterprise", plan: plan.name } : { kind: "trial", plan: plan.name })}
         className={`lp-btn mt-7 w-full ${plan.enquiry ? "lp-btn-ghost" : "lp-btn-primary"}`}
       >
-        {plan.enquiry ? "Talk to us" : "Start free trial"} <ArrowRight className="lp-arrow h-4 w-4" />
+        {plan.enquiry ? "Talk to us" : "Book a free trial"} <ArrowRight className="lp-arrow h-4 w-4" />
       </button>
     </article>
   )

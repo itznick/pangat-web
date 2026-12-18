@@ -1,3 +1,4 @@
+import { fromPaise, linePaise, rupees, toPaise } from "@/lib/money"
 import { useState } from "react"
 import { useOnChange } from "@/hooks/useOnChange"
 import { ConsentCheckbox } from "@/features/legal/ConsentCheckbox"
@@ -81,7 +82,9 @@ export function CheckoutDrawer({
     }
   }, { runOnMount: true })
 
-  const typeAllowed = (t: OrderType) => (t === "DINE_IN" ? ops.orderTypes.dineIn : t === "TAKEAWAY" ? ops.orderTypes.takeaway : ops.orderTypes.delivery)
+  // A guest who scanned a table QR is sitting in the restaurant: delivery is not offered there (T-049)
+  const atTable = Boolean(tableId && !/^takeaway$/i.test(tableId))
+  const typeAllowed = (t: OrderType) => (t === "DINE_IN" ? ops.orderTypes.dineIn : t === "TAKEAWAY" ? ops.orderTypes.takeaway : ops.orderTypes.delivery && !atTable)
   const payAllowed = (m: PaymentMethod, t: OrderType) =>
     m === "UPI_INSTANT" ? ops.payments.upi : m === "ONLINE" ? ops.payments.online : m === "COD" ? ops.payments.cod && t === "DELIVERY" : ops.payments.payAtCounter && t !== "DELIVERY"
 
@@ -109,8 +112,11 @@ export function CheckoutDrawer({
   const incrementItem = useCartStore((s) => s.incrementItem)
   const decrementItem = useCartStore((s) => s.decrementItem)
 
-  const deliveryFee = orderType === "DELIVERY" ? 30.0 : 0.0
-  const finalTotal = baseTotal + deliveryFee
+  // Shown from the outlet's own setting; the server charges exactly the same and rejects orders under the minimum
+  const deliveryFee = orderType === "DELIVERY" ? Number(ops.delivery.feeRupees) || 0 : 0
+  const deliveryMin = orderType === "DELIVERY" ? Number(ops.delivery.minOrderRupees) || 0 : 0
+  const isMinOrderMet = subtotal >= deliveryMin
+  const finalTotal = fromPaise(toPaise(baseTotal) + toPaise(deliveryFee))
 
   // Mobile validation: mandatory only for DELIVERY; optional for DINE_IN and TAKEAWAY
   const cleanedPhone = mobile.replace(/\D/g, "")
@@ -134,7 +140,7 @@ export function CheckoutDrawer({
 
   const handleSubmit = () => {
     setHasAttemptedSubmit(true)
-    if (!isMobileValid || !isNameValid || !isAddressValid || !isTableValid || !isConsentValid) return
+    if (!isMobileValid || !isNameValid || !isAddressValid || !isTableValid || !isConsentValid || !isMinOrderMet) return
 
     onProceedToPay({
       mobile: mobile.trim() || undefined,
@@ -178,7 +184,7 @@ export function CheckoutDrawer({
           <span className="text-xs font-bold uppercase tracking-wider text-zinc-300">
             Fulfillment Type
           </span>
-          <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(1, Object.values(ops.orderTypes).filter(Boolean).length)}, minmax(0, 1fr))` }}>
+          <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(1, (["DINE_IN", "TAKEAWAY", "DELIVERY"] as OrderType[]).filter(typeAllowed).length)}, minmax(0, 1fr))` }}>
             {ops.orderTypes.dineIn && <button
               type="button"
               onClick={() => {
@@ -211,7 +217,7 @@ export function CheckoutDrawer({
               <ShoppingBag className="h-4 w-4" />
               <span>Takeaway</span>
             </button>}
-            {ops.orderTypes.delivery && <button
+            {typeAllowed("DELIVERY") && <button
               type="button"
               onClick={() => {
                 setOrderType("DELIVERY");
@@ -327,8 +333,6 @@ export function CheckoutDrawer({
 
           <div className="space-y-2.5">
             {entries.map((entry) => {
-              const modTotal = entry.selectedModifiers.reduce((sum, m) => sum + m.price, 0)
-              const itemPrice = entry.price + modTotal
               return (
                 <div
                   key={entry._localId}
@@ -383,7 +387,7 @@ export function CheckoutDrawer({
                   </div>
 
                   <span className="text-xs sm:text-sm font-bold text-zinc-100 ml-1 min-w-[48px] sm:min-w-[54px] text-right">
-                    ₹{((Number(itemPrice) || 0) * entry.quantity).toFixed(0)}
+                    ₹{rupees(fromPaise(linePaise(entry.price, entry.selectedModifiers.map((m) => m.price), entry.quantity)))}
                   </span>
                 </div>
               )
@@ -418,6 +422,11 @@ export function CheckoutDrawer({
               </span>
               <span className="text-purple-300 font-medium">₹{deliveryFee.toFixed(2)}</span>
             </div>
+          )}
+          {orderType === "DELIVERY" && !isMinOrderMet && (
+            <p role="alert" className="text-xs text-amber-300">
+              The minimum order for delivery is ₹{deliveryMin.toFixed(2)}. Add ₹{(deliveryMin - subtotal).toFixed(2)} more or choose takeaway.
+            </p>
           )}
           <Separator className="bg-zinc-800/90 my-1" />
           <div className="flex justify-between items-center pt-0.5">
@@ -617,6 +626,8 @@ export function CheckoutDrawer({
             </span>
             <span className="text-[11px] leading-snug text-zinc-500 font-normal pl-5">
               {orderType === "DELIVERY" ? "Required for delivery agent" : "Optional: only used if the restaurant needs to reach you about this order"}
+              {" "}
+              <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-emerald-400 underline underline-offset-2">Privacy Notice</a>
             </span>
           </label>
           <div className="relative">
