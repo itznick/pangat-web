@@ -224,6 +224,8 @@ export interface Order {
   /** The server's answer to "may this guest still pay this order online?" (outlet offers it, order is open and unpaid) */
   onlinePayment?: { available: boolean }
   restaurantId: string
+  /** Added by the guest app when the order is placed, so a saved order is never shown under another restaurant's menu */
+  restaurantSlug?: string
   orderType?: OrderType
   tableNumber?: string | null
   customerName?: string | null
