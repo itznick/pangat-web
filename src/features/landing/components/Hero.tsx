@@ -98,7 +98,7 @@ export function Hero({ onOpenPilot, onOpenDemo }: HeroProps) {
 
           <Reveal delay={650} className="mt-9 flex w-full flex-col items-center gap-3 sm:mt-11 sm:w-auto sm:flex-row sm:gap-4">
             <button type="button" onClick={onOpenPilot} className="lp-btn lp-btn-primary w-full sm:w-auto sm:!h-[3.25rem] sm:!px-8 sm:!text-base">
-              Start your free 14-day trial
+              Book your free 14-day trial
               <ArrowRight className="lp-arrow h-4 w-4" />
             </button>
             <button type="button" onClick={onOpenDemo} className="lp-btn lp-btn-ghost w-full sm:w-auto sm:!h-[3.25rem] sm:!px-7 sm:!text-base">

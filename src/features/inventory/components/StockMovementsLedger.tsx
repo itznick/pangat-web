@@ -162,6 +162,7 @@ export function StockMovementsLedger({ restaurantId }: Props) {
                           {new Date(mov.createdAt).toLocaleString("en-IN", {
                             dateStyle: "short",
                             timeStyle: "short",
+                            timeZone: "Asia/Kolkata",
                           })}
                         </td>
                         <td className="py-3 px-4 font-medium text-zinc-900 dark:text-zinc-100">
@@ -230,6 +231,7 @@ export function StockMovementsLedger({ restaurantId }: Props) {
                           {new Date(mov.createdAt).toLocaleString("en-IN", {
                             dateStyle: "short",
                             timeStyle: "short",
+                            timeZone: "Asia/Kolkata",
                           })}
                         </p>
                       </div>

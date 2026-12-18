@@ -55,11 +55,14 @@ export interface OutletOperations {
   enforceHours: boolean
   hours: Record<DayKey, DayHours>
   orderTypes: { dineIn: boolean; takeaway: boolean; delivery: boolean }
-  payments: { upi: boolean; payAtCounter: boolean; cod: boolean }
+  /** `online` = guests can pay by card/UPI/netbanking into the restaurant's own Razorpay account (needs a connected account) */
+  payments: { upi: boolean; payAtCounter: boolean; cod: boolean; online: boolean }
   avgPrepMinutes: number
   receiptFooter: string
   /** Stewards may mark bills as paid (off by default: the cashier, manager or owner settles) */
   stewardCanSettle: boolean
+  /** Delivery pricing set by the outlet. The server charges exactly this; screens only display it. */
+  delivery: { feeRupees: number; minOrderRupees: number }
 }
 
 /** Computed by the API: is the outlet taking orders right now? */
@@ -150,6 +153,10 @@ export interface MenuItem {
 export interface SelectedModifier {
   name: string
   price: number
+  /** The add-on group's id, so the server never confuses two groups that share an option name */
+  modifierId?: string
+  /** Group name, recorded by the server on placed orders */
+  group?: string
 }
 
 export interface OrderItem {
@@ -166,7 +173,7 @@ export type OrderType = 'DINE_IN' | 'TAKEAWAY' | 'DELIVERY'
 
 export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'REFUND_PENDING' | 'PARTIALLY_REFUNDED' | 'REFUNDED'
 
-export type PaymentMethod = 'UPI_INSTANT' | 'PAY_AT_COUNTER' | 'COD'
+export type PaymentMethod = 'UPI_INSTANT' | 'PAY_AT_COUNTER' | 'COD' | 'ONLINE'
 
 export type OrderStatus = 'RECEIVED' | 'PREPARING' | 'READY' | 'DISPATCHED' | 'COMPLETED' | 'CANCELLED'
 
@@ -214,6 +221,8 @@ export interface Order {
   trackingToken?: string
   /** Where a guest may pay by UPI (this outlet's own, owner-confirmed ID), or null/absent when UPI is not available. Never a default. */
   payee?: { vpa: string; name: string } | null
+  /** The server's answer to "may this guest still pay this order online?" (outlet offers it, order is open and unpaid) */
+  onlinePayment?: { available: boolean }
   restaurantId: string
   /** Added by the guest app when the order is placed, so a saved order is never shown under another restaurant's menu */
   restaurantSlug?: string
@@ -549,6 +558,8 @@ export interface PlanPricing {
   currency: string
   billingInterval?: BillingInterval
   displaySummary?: string
+  /** Set only while a coupon is in force: the plan's own price, before the discount */
+  listPrice?: number
 }
 
 export interface SubscriptionPlan {
@@ -598,6 +609,9 @@ export interface SubscriptionInvoice {
   razorpayPaymentId?: string | null
   paidAt?: string | null
   invoicePdfUrl?: string | null
+  /** Paise taken off the list price by a coupon (baseAmount is already the discounted, taxable value) */
+  discountAmountPaise?: number
+  couponCode?: string | null
   createdAt: string
 }
 
@@ -641,6 +655,8 @@ export interface SalesReport {
     subtotal: number
     gstCollected: number
     serviceCharge: number
+    /** Delivery fees on paid bills (newer API only) */
+    deliveryFees?: number
     outstanding: number
     averageOrderValue: number
     avgKitchenMinutes: number
@@ -673,9 +689,134 @@ export interface Entitlements {
   limits: { maxOutlets: number; maxTablesPerOutlet: number; maxStaffPerOutlet: number }
 }
 
+export interface SubscriptionDiscount {
+  couponCode: string
+  listPrice: number
+  discountedPrice: number
+  /** Discounted payments still to come; null = for as long as the subscription lasts */
+  paymentsRemaining: number | null
+}
+
+/** A plan the owner has already paid for that starts later (end of the trial or of the current paid period). */
+export interface PendingCheckout {
+  checkoutId: string
+  planCode: string | null
+  planName: string | null
+  startAt: string
+  totalPaise: number
+  couponCode: string | null
+}
+
 export interface SubscriptionDetailsResponse {
   subscription: OrganizationSubscription
   plan: SubscriptionPlan
   invoices: SubscriptionInvoice[]
   entitlements?: Entitlements
+  discount?: SubscriptionDiscount | null
+  pendingCheckout?: PendingCheckout | null
+}
+
+export interface CheckoutConfig {
+  enabled: boolean
+  /** Razorpay's public key id (never a secret) */
+  keyId: string | null
+  mode: 'test' | 'live' | null
+}
+
+export interface CheckoutQuote {
+  plan: { id: string; code: string; name: string; billingInterval: BillingInterval }
+  coupon: { code: string; description: string | null; discountType: 'PERCENT' | 'FLAT'; discountValue: number; duration: 'ONCE' | 'REPEATING' | 'FOREVER'; cycles: number | null } | null
+  listBasePaise: number
+  discountPaise: number
+  basePaise: number
+  taxPercentage: number
+  taxPaise: number
+  totalPaise: number
+  isIntraState: boolean
+  /** When the first payment is taken; null = right away */
+  startAt: string | null
+  chargedNow: boolean
+}
+
+export interface CheckoutSession {
+  checkoutId: string
+  keyId: string
+  mode: 'test' | 'live'
+  razorpaySubscriptionId: string
+  name: string
+  description: string
+  amountPaise: number
+  startAt: string | null
+  couponCode: string | null
+}
+
+export interface CheckoutStatus {
+  id: string
+  status: 'CREATED' | 'AUTHENTICATED' | 'ACTIVATED' | 'FAILED' | 'CANCELLED' | 'SUPERSEDED'
+  activated: boolean
+  /** Paid for and waiting for its start date */
+  scheduled: boolean
+  startAt: string | null
+  failureReason: string | null
+}
+
+export interface RazorpayPaymentResult {
+  razorpay_payment_id: string
+  razorpay_subscription_id: string
+  razorpay_signature: string
+}
+
+
+// ── Restaurant's own Razorpay account (online payments) ─────────────────────────
+export interface PaymentAccountStatus {
+  /** Pangat itself has partner credentials and the platform switch is on */
+  platformReady: boolean
+  platformMode: 'test' | 'live'
+  connected: boolean
+  status: 'NOT_CONNECTED' | 'CONNECTED' | 'REVOKED' | 'ERROR'
+  /** Masked, e.g. acc_…ab12 */
+  accountId: string | null
+  mode: 'test' | 'live' | null
+  activationStatus: 'unknown' | 'created' | 'under_review' | 'needs_clarification' | 'activated' | 'suspended' | 'rejected' | null
+  /** Money can be taken right now */
+  usable: boolean
+  /** Why not, in plain words */
+  reason: string | null
+  connectedAt: string | null
+  lastError: string | null
+  needsReconnect: boolean
+}
+
+export interface OnlinePaymentSession {
+  /** Razorpay's PUBLIC key for this restaurant: safe for the browser */
+  keyId: string
+  razorpayOrderId: string
+  amountPaise: number
+  currency: 'INR'
+  mode: 'test' | 'live'
+  name: string
+  description: string
+  prefill: { name?: string; contact?: string }
+}
+
+export interface OnlinePaymentResult {
+  paid: boolean
+  pending: boolean
+  orderPaymentStatus: string
+  paymentStatus: string
+  message?: string
+}
+
+export interface OnlinePaymentRow {
+  id: string
+  orderId: string
+  outletName: string
+  status: 'CREATED' | 'CAPTURED' | 'FAILED' | 'NEEDS_REFUND' | 'REFUNDED' | 'PARTIALLY_REFUNDED'
+  method: string | null
+  amountPaise: number
+  refundedPaise: number
+  mode: string
+  failureReason: string | null
+  createdAt: string
+  verifiedAt: string | null
 }

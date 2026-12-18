@@ -23,6 +23,8 @@ interface Props {
   menuItem: MenuItem | null
   ingredients: Ingredient[]
   onRecipeSaved: (recipe: Recipe) => void
+  /** Called after the dish's recipe was removed (it stops deducting stock) */
+  onRecipeRemoved?: (menuItemId: string) => void
 }
 
 interface IngredientRow {
@@ -38,6 +40,7 @@ export function RecipeModal({
   menuItem,
   ingredients,
   onRecipeSaved,
+  onRecipeRemoved,
 }: Props) {
   const [currentRecipe, setCurrentRecipe] = useState<Recipe | null>(null)
   const [notes, setNotes] = useState("")
@@ -45,6 +48,23 @@ export function RecipeModal({
   const [fetching, setFetching] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [confirmRemove, setConfirmRemove] = useState(false)
+
+  const handleRemoveRecipe = async () => {
+    if (!menuItem || !currentRecipe) return
+    setLoading(true)
+    setError(null)
+    try {
+      await api.inventory.removeRecipe(menuItem.id, restaurantId)
+      onRecipeRemoved?.(menuItem.id)
+      setConfirmRemove(false)
+      onOpenChange(false)
+    } catch (err) {
+      setError(errMsg(err, "Could not remove the recipe"))
+    } finally {
+      setLoading(false)
+    }
+  }
 
   // closing (or no item) clears the form
   useOnChange(`${open}|${menuItem?.id}`, () => {
@@ -294,6 +314,22 @@ export function RecipeModal({
                 onChange={(e) => setNotes(e.target.value)}
               />
             </div>
+
+            {currentRecipe && (
+              <div className="rounded-lg border border-rose-200 dark:border-rose-900/60 p-3 text-sm">
+                {confirmRemove ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-zinc-700 dark:text-zinc-300">Remove this recipe? The dish will stop deducting stock.</span>
+                    <Button type="button" size="sm" variant="outline" onClick={() => setConfirmRemove(false)} disabled={loading}>Keep it</Button>
+                    <Button type="button" size="sm" onClick={handleRemoveRecipe} disabled={loading} className="bg-rose-600 hover:bg-rose-700 text-white">Remove recipe</Button>
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => setConfirmRemove(true)} className="text-rose-600 hover:underline underline-offset-4">
+                    Remove recipe from this dish
+                  </button>
+                )}
+              </div>
+            )}
 
             <DialogFooter className="pt-2">
               <Button

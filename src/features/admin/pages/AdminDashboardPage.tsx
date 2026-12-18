@@ -1,3 +1,4 @@
+import { useConnectionStore } from "@/lib/connection"
 import { useEscapeKey } from "@/hooks/useEscapeKey"
 import { elapsedMs, minutesLabel, useNow } from "@/lib/time"
 import { lazy, Suspense, useState, useCallback, useMemo } from "react"
@@ -22,6 +23,8 @@ import { useAuthStore } from "@/stores/useAuthStore"
 import { useKdsStore } from "@/stores/useKdsStore"
 import { api, errMsg } from "@/lib/api"
 import { keyFor, releaseKey } from "@/lib/idempotency"
+import { billTotals, linePaise, rupees } from "@/lib/money"
+import { CustomizationDrawer } from "@/features/diner/components/CustomizationDrawer"
 import { ZeroStateCard } from "../components/ZeroStateCard"
 import { GoLiveChecklist } from "../components/GoLiveChecklist"
 const AddOutletModal = lazy(() => import("../components/AddOutletModal").then((m) => ({ default: m.AddOutletModal })))
@@ -43,7 +46,7 @@ import {
 import { cn, isSameTableNumber } from "@/lib/utils"
 import { TableDrawer } from "../components/dashboard/TableDrawer"
 import { PaymentBreakdownWidget } from "../components/dashboard/PaymentBreakdownWidget"
-import type { Table, Order, TableStatus } from "@/types/domain"
+import type { Table, Order, TableStatus, MenuItem, SelectedModifier } from "@/types/domain"
 
 // ── Metric Card ────────────────────────────────────────────────────────────────
 
@@ -104,54 +107,89 @@ interface WalkInDialogProps {
   onClose: () => void
 }
 
+interface WalkInLine {
+  key: string
+  menuItemId: string
+  name: string
+  price: number
+  mods: SelectedModifier[]
+  qty: number
+  notes: string
+}
+
 function WalkInDialog({ open, onClose }: WalkInDialogProps) {
   const tables = useAdminStore((s) => s.tables)
   const menuItems = useAdminStore((s) => s.menuItems)
+  const restaurant = useAdminStore((s) => s.restaurant)
   const currentOutlet = useAuthStore((s) => s.currentOutlet)
+  const [orderType, setOrderType] = useState<"DINE_IN" | "TAKEAWAY">("DINE_IN")
   const [selectedTable, setSelectedTable] = useState<string>("")
-  const [cart, setCart] = useState<Record<string, number>>({})
+  // One line per dish and add-on choice (T-094): a dish with add-ons opens the same picker guests use
+  const [lines, setLines] = useState<WalkInLine[]>([])
+  const [customizing, setCustomizing] = useState<MenuItem | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [dishSearch, setDishSearch] = useState("")
   const [error, setError] = useState<string | null>(null)
 
   const vacantTables = tables.filter((t) => t.status === "VACANT")
 
-  const cartTotal = useMemo(() => {
-    return Object.entries(cart).reduce((sum, [id, qty]) => {
-      const item = menuItems.find((m) => m.id === id)
-      return sum + (item ? item.price * qty : 0)
-    }, 0)
-  }, [cart, menuItems])
+  // The bill the kitchen ticket will carry: in paise, with GST and service charge, exactly as the server prices it (T-094, T-095)
+  const totals = useMemo(() => {
+    const subtotalPaise = lines.reduce((sum, l) => sum + linePaise(l.price, l.mods.map((m) => m.price), l.qty), 0)
+    return billTotals(subtotalPaise, restaurant.gstPercentage ?? 5, restaurant.serviceChargePercentage ?? 0)
+  }, [lines, restaurant.gstPercentage, restaurant.serviceChargePercentage])
 
-  const itemCount = Object.values(cart).reduce((s, q) => s + q, 0)
+  const itemCount = lines.reduce((s, l) => s + l.qty, 0)
+  const qtyOf = (id: string) => lines.filter((l) => l.menuItemId === id).reduce((s, l) => s + l.qty, 0)
 
-  const adjustCart = (id: string, delta: number) => {
-    setCart((prev) => {
-      const next = { ...prev, [id]: Math.max(0, (prev[id] ?? 0) + delta) }
-      if (next[id] === 0) delete next[id]
+  const addLine = (item: MenuItem, mods: SelectedModifier[], qty: number, notes = "") => {
+    const key = `${item.id}|${mods.map((m) => `${m.modifierId ?? ""}:${m.name}`).join(",")}|${notes}`
+    setLines((prev) => {
+      const found = prev.find((l) => l.key === key)
+      if (found) return prev.map((l) => (l.key === key ? { ...l, qty: l.qty + qty } : l))
+      return [...prev, { key, menuItemId: item.id, name: item.name, price: item.price, mods, qty, notes }]
+    })
+  }
+
+  const addOne = (item: MenuItem) => {
+    if ((item.modifiers || []).length > 0) setCustomizing(item)
+    else addLine(item, [], 1)
+  }
+
+  const removeOne = (id: string) => {
+    setLines((prev) => {
+      const idx = prev.map((l) => l.menuItemId).lastIndexOf(id)
+      if (idx < 0) return prev
+      const next = [...prev]
+      if (next[idx].qty > 1) next[idx] = { ...next[idx], qty: next[idx].qty - 1 }
+      else next.splice(idx, 1)
       return next
     })
   }
 
   const handleConfirm = async () => {
     if (submitting) return // a second click while the first is in flight must not create a second order
-    const targetTable = tables.find((t) => t.id === selectedTable)
-    if (!targetTable) return
+    const targetTable = orderType === "DINE_IN" ? tables.find((t) => t.id === selectedTable) : undefined
+    if (orderType === "DINE_IN" && !targetTable) return
     if (!currentOutlet?.slug) {
       setError("No outlet is selected, so the order was not placed. Choose an outlet and try again.")
       return
     }
 
-    const orderItems = Object.entries(cart).map(([id, qty]) => {
-      const item = menuItems.find((m) => m.id === id)!
-      return { menuItemId: item.id, name: item.name, price: item.price, quantity: qty }
-    })
+    const orderItems = lines.map((l) => ({
+      menuItemId: l.menuItemId,
+      name: l.name,
+      price: l.price,
+      quantity: l.qty,
+      selectedModifiers: l.mods.map((m) => ({ name: m.name, price: m.price, modifierId: m.modifierId })),
+      ...(l.notes ? { notes: l.notes } : {}),
+    }))
 
     const scope = `walkin:${currentOutlet.slug}`
     const body = {
       restaurantSlug: currentOutlet.slug,
-      orderType: 'DINE_IN' as const,
-      tableNumber: targetTable.tableNumber,
+      orderType,
+      ...(targetTable ? { tableNumber: targetTable.tableNumber } : {}),
       paymentMethod: 'PAY_AT_COUNTER' as const,
       items: orderItems,
     }
@@ -162,11 +200,11 @@ function WalkInDialog({ open, onClose }: WalkInDialogProps) {
       const created = await api.orders.create(body, keyFor(scope, body))
       releaseKey(scope)
       useAdminStore.getState().addOrder(created)
-      useAdminStore.getState().updateTableStatus(targetTable.id, 'PREPPING')
+      if (targetTable) useAdminStore.getState().updateTableStatus(targetTable.id, 'PREPPING')
       // close only on success; the form is kept on failure so nothing has to be re-entered
       onClose()
       setSelectedTable("")
-      setCart({})
+      setLines([])
     } catch (err) {
       setError(errMsg(err, "The order could not be placed. Nothing was sent to the kitchen. Check the details and try again."))
     } finally {
@@ -175,7 +213,9 @@ function WalkInDialog({ open, onClose }: WalkInDialogProps) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+    <>
+    {/* While the add-on picker is open the dialog steps aside (two modals would fight over focus); its state is kept */}
+    <Dialog open={open && customizing === null} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-w-lg bg-[#ffffff] dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800">
         <DialogHeader>
           <div className="flex items-center gap-3">
@@ -187,43 +227,66 @@ function WalkInDialog({ open, onClose }: WalkInDialogProps) {
                 Quick Walk-in Order
               </DialogTitle>
               <DialogDescription className="text-xs text-zinc-400">
-                Select a vacant table, add items, and fire to kitchen.
+                Choose dine-in or parcel, add items, and fire to kitchen.
               </DialogDescription>
             </div>
           </div>
         </DialogHeader>
 
         <div className="space-y-4 mt-2">
-          {/* Table selector */}
-          <div>
-            <label className="text-xs font-semibold text-zinc-400 mb-2 block">
-              Select Table
-            </label>
-            <div className="grid grid-cols-6 gap-2">
-              {vacantTables.length === 0 ? (
-                <p className="col-span-6 text-xs text-zinc-500 text-center py-4">
-                  No vacant tables available.
-                </p>
-              ) : (
-                vacantTables.map((t) => (
-                  <button
-                    key={t.id}
-                    aria-pressed={selectedTable === t.id}
-                    aria-label={`Table ${t.tableNumber}`}
-                    onClick={() => setSelectedTable(t.id)}
-                    className={cn(
-                      "h-10 rounded-xl border text-sm font-bold transition-all",
-                      selectedTable === t.id
-                        ? "bg-emerald-600 border-emerald-500 text-white shadow-lg shadow-emerald-900/40"
-                        : "bg-slate-100 dark:bg-zinc-800 border-slate-300 dark:border-zinc-700 text-slate-700 dark:text-zinc-300 hover:border-slate-400 dark:hover:border-zinc-600"
-                    )}
-                  >
-                    {t.tableNumber}
-                  </button>
-                ))
-              )}
-            </div>
+          {/* Dine-in or parcel (T-094) */}
+          <div role="radiogroup" aria-label="Order type" className="grid grid-cols-2 gap-2">
+            {([["DINE_IN", "Dine-in"], ["TAKEAWAY", "Parcel"]] as const).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={orderType === value}
+                onClick={() => setOrderType(value)}
+                className={cn(
+                  "h-9 rounded-xl border text-sm font-bold transition-all",
+                  orderType === value
+                    ? "bg-emerald-600 border-emerald-500 text-white"
+                    : "bg-slate-100 dark:bg-zinc-800 border-slate-300 dark:border-zinc-700 text-slate-700 dark:text-zinc-300"
+                )}
+              >
+                {label}
+              </button>
+            ))}
           </div>
+
+          {/* Table selector */}
+          {orderType === "DINE_IN" && (
+            <div>
+              <label className="text-xs font-semibold text-zinc-400 mb-2 block">
+                Select Table
+              </label>
+              <div className="grid grid-cols-6 gap-2">
+                {vacantTables.length === 0 ? (
+                  <p className="col-span-6 text-xs text-zinc-500 text-center py-4">
+                    No vacant tables available.
+                  </p>
+                ) : (
+                  vacantTables.map((t) => (
+                    <button
+                      key={t.id}
+                      aria-pressed={selectedTable === t.id}
+                      aria-label={`Table ${t.tableNumber}`}
+                      onClick={() => setSelectedTable(t.id)}
+                      className={cn(
+                        "h-10 rounded-xl border text-sm font-bold transition-all",
+                        selectedTable === t.id
+                          ? "bg-emerald-600 border-emerald-500 text-white shadow-lg shadow-emerald-900/40"
+                          : "bg-slate-100 dark:bg-zinc-800 border-slate-300 dark:border-zinc-700 text-slate-700 dark:text-zinc-300 hover:border-slate-400 dark:hover:border-zinc-600"
+                      )}
+                    >
+                      {t.tableNumber}
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Menu quick-add */}
           <div>
@@ -242,7 +305,7 @@ function WalkInDialog({ open, onClose }: WalkInDialogProps) {
               {menuItems
                 .filter((m) => m.isAvailable && (!dishSearch.trim() || m.name.toLowerCase().includes(dishSearch.trim().toLowerCase())))
                 .map((item) => {
-                  const qty = cart[item.id] ?? 0
+                  const qty = qtyOf(item.id)
                   return (
                     <div
                       key={item.id}
@@ -250,14 +313,14 @@ function WalkInDialog({ open, onClose }: WalkInDialogProps) {
                     >
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-semibold text-slate-800 dark:text-zinc-200 leading-snug">{item.name}</p>
-                        <p className="text-[11px] text-zinc-500">₹{item.price}</p>
+                        <p className="text-[11px] text-zinc-500">₹{rupees(item.price)}{(item.modifiers || []).length > 0 ? " · has add-ons" : ""}</p>
                       </div>
                       <div className="flex items-center gap-2">
                         {qty > 0 && (
                           <>
                             <button
                               aria-label={`Remove one ${item.name}`}
-                              onClick={() => adjustCart(item.id, -1)}
+                              onClick={() => removeOne(item.id)}
                               className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-zinc-800 border border-slate-300 dark:border-zinc-700 flex items-center justify-center text-slate-700 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-zinc-700 transition-colors text-sm font-bold"
                             >
                               −
@@ -267,7 +330,7 @@ function WalkInDialog({ open, onClose }: WalkInDialogProps) {
                         )}
                         <button
                           aria-label={`Add one ${item.name}`}
-                          onClick={() => adjustCart(item.id, 1)}
+                          onClick={() => addOne(item)}
                           className={cn(
                             "w-8 h-8 rounded-lg border flex items-center justify-center text-sm font-bold transition-colors",
                             qty > 0
@@ -290,7 +353,12 @@ function WalkInDialog({ open, onClose }: WalkInDialogProps) {
               <span className="text-xs font-semibold text-emerald-300">
                 {itemCount} item{itemCount !== 1 ? "s" : ""} in order
               </span>
-              <span className="text-sm font-black text-emerald-400">₹{cartTotal}</span>
+              <span className="text-right">
+                <span className="block text-sm font-black text-emerald-400">₹{rupees(totals.total)}</span>
+                <span className="block text-[11px] text-emerald-300/80">
+                  incl. GST ₹{rupees(totals.gst)}{totals.serviceCharge > 0 ? ` and service ₹${rupees(totals.serviceCharge)}` : ""}
+                </span>
+              </span>
             </div>
           )}
         </div>
@@ -307,7 +375,7 @@ function WalkInDialog({ open, onClose }: WalkInDialogProps) {
           </button>
           <button
             onClick={handleConfirm}
-            disabled={!selectedTable || itemCount === 0 || submitting}
+            disabled={(orderType === "DINE_IN" && !selectedTable) || itemCount === 0 || submitting}
             className="px-4 py-2 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white border border-emerald-500/50 transition-colors shadow-lg shadow-emerald-900/30 flex items-center gap-2"
           >
             <Zap className="h-3.5 w-3.5" />
@@ -316,6 +384,16 @@ function WalkInDialog({ open, onClose }: WalkInDialogProps) {
         </DialogFooter>
       </DialogContent>
     </Dialog>
+      <CustomizationDrawer
+        item={customizing}
+        open={customizing !== null}
+        onClose={() => setCustomizing(null)}
+        onConfirm={(mods, notes, quantity) => {
+          if (customizing) addLine(customizing, mods, quantity, notes.trim())
+          setCustomizing(null)
+        }}
+      />
+    </>
   )
 }
 
@@ -349,6 +427,9 @@ function StockTogglePanel({ open, onClose }: StockTogglePanelProps) {
         onClick={onClose}
       />
       <div
+        // T-071: a closed panel is hidden from screen readers and the keyboard, not only from the eye
+        aria-hidden={!open}
+        inert={!open}
         className={cn(
           "absolute top-full right-0 mt-2 w-[calc(100vw-2rem)] sm:w-80 max-w-[340px] bg-[#ffffff] dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 rounded-2xl shadow-2xl z-50 overflow-hidden transition-all duration-200",
           open
@@ -420,7 +501,11 @@ export function AdminDashboardPage() {
   const restaurant = useAdminStore((s) => s.restaurant)
   const authUser = useAuthStore((s) => s.user)
   const todaySales = useAdminStore((s) => s.todaySales)
+  const todayTotals = useAdminStore((s) => s.todayTotals)
+  const ordersLoadFailed = useAdminStore((s) => s.ordersLoadFailed)
   const tables = useAdminStore((s) => s.tables)
+  const dataLoading = useAdminStore((s) => s.isLoading)
+  const connStatus = useConnectionStore((s) => s.status)
   const activeOrders = useAdminStore((s) => s.activeOrders)
   const outlets = useAuthStore((s) => s.outlets)
 
@@ -506,14 +591,21 @@ export function AdminDashboardPage() {
 
         {/* Header Actions */}
         <div className="flex items-center flex-wrap gap-2 w-full sm:w-auto">
-          {/* Live badge */}
-          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-            </span>
-            <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">Live</span>
-          </div>
+          {/* Live badge: driven by the same connection state as the warning banner (T-067) */}
+          {connStatus === "offline" || connStatus === "reconnecting" ? (
+            <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30" role="status">
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500" />
+              <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">{connStatus === "offline" ? "Offline" : "Reconnecting"}</span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30" role="status">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+              </span>
+              <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">Live</span>
+            </div>
+          )}
 
           {/* Stock Status Quick Toggle */}
           <div className="relative">
@@ -563,18 +655,18 @@ export function AdminDashboardPage() {
             {/* ── Metric Cards ──────────────────────────────────────────────────────── */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <MetricCard
-            title="Today's Gross Revenue"
-            value={`₹${todaySales.totalRevenue.toLocaleString("en-IN")}`}
-            subtitle="Gross volume today"
+            title="Today's Sales"
+            value={ordersLoadFailed && !todayTotals ? "–" : `₹${(todayTotals?.netSales ?? todaySales.totalRevenue).toLocaleString("en-IN")}`}
+            subtitle={ordersLoadFailed && !todayTotals ? "Couldn't load today's orders" : "Paid bills, after refunds"}
             icon={IndianRupee}
             accentClass="text-emerald-600 dark:text-emerald-400"
             bgClass="bg-white dark:bg-emerald-950/20 border-zinc-200 dark:border-zinc-800"
             iconBgClass="bg-emerald-500/15"
           />
           <MetricCard
-            title="Total Covers"
-            value={todaySales.totalCovers}
-            subtitle="Guests served today"
+            title="Orders Today"
+            value={ordersLoadFailed && !todayTotals ? "–" : (todayTotals?.orders ?? todaySales.totalCovers)}
+            subtitle="Not counting cancelled"
             icon={Users}
             accentClass="text-blue-600 dark:text-blue-400"
             bgClass="bg-white dark:bg-blue-950/20 border-zinc-200 dark:border-zinc-800"
@@ -625,8 +717,10 @@ export function AdminDashboardPage() {
 
               <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5 flex-1 content-start">
                 {tables.length === 0 ? (
-                  <div className="col-span-full py-8 text-center text-xs text-zinc-500">
-                    No tables configured for this branch yet. Use Floor & Tables to generate or manage table batches.
+                  <div className="col-span-full py-8 text-center text-xs text-zinc-500" aria-live="polite">
+                    {dataLoading
+                      ? "Loading tables…"
+                      : "No tables configured for this branch yet. Use Floor & Tables to generate or manage table batches."}
                   </div>
                 ) : (
                   tables.map((table) => {

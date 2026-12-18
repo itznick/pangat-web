@@ -11,16 +11,17 @@ import { ago, dateOnly, inr, num, titleCase } from '../format'
 import { DataTable, Field, FilterSelect, Modal, Notice, Page, Pager, Panel, Pill, SearchBox, SelectInput, Skeleton, Spinner, Stat, StatusPill, Tabs, TextArea, TextInput, Toolbar, useAction } from '../ui/kit'
 import { useCsvExport } from '../useCsvExport'
 import { FEATURE_LABEL, invalidatePlans, usePlans } from '../shared'
+import { CouponsTab } from './CouponsTab'
 
 const CHIPS = [['', 'All'], ['ACTIVE', 'Active'], ['TRIAL', 'Trial'], ['GRACE_PERIOD', 'Grace'], ['EXPIRED', 'Expired'], ['CANCELLED', 'Cancelled']]
 
 export function SubscriptionsPage() {
   const { can } = usePerms()
-  const [tab, setTab] = React.useState<'subs' | 'plans'>('subs')
+  const [tab, setTab] = React.useState<'subs' | 'plans' | 'coupons'>('subs')
   return (
     <Page title="Subscriptions & plans" description="Who is on which plan, when it ends, and the plans themselves. Limits and feature access are enforced by the API, not just displayed.">
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'subs', label: 'Subscriptions' }, { id: 'plans', label: 'Plans & feature access' }]} />
-      {tab === 'subs' ? <SubsTab canExport={can('payments.export')} /> : <PlansTab />}
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'subs', label: 'Subscriptions' }, { id: 'plans', label: 'Plans & feature access' }, { id: 'coupons', label: 'Coupons & discounts' }]} />
+      {tab === 'subs' ? <SubsTab canExport={can('payments.export')} /> : tab === 'plans' ? <PlansTab /> : <CouponsTab />}
     </Page>
   )
 }

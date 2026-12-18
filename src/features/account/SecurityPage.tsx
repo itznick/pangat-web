@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { PasswordInput } from "@/components/ui/password-input"
 import { Link, Navigate, useNavigate } from 'react-router'
 import { ArrowLeft, Check, Copy, Loader2, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { PangatLogo } from '@/components/ui/PangatLogo'
@@ -102,7 +103,7 @@ export function SecurityPage() {
               <details className="rounded-xl border border-white/10 p-4">
                 <summary className="cursor-pointer text-[14px] text-zinc-300">Turn it off</summary>
                 <div className="mt-4 space-y-3">
-                  <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Your password" className="h-12 rounded-xl border-white/10 bg-white/[0.04] text-white" />
+                  <PasswordInput autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Your password" className="h-12 rounded-xl border-white/10 bg-white/[0.04] text-white" />
                   <Input inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Code from your app (or a recovery code)" className="h-12 rounded-xl border-white/10 bg-white/[0.04] text-white" />
                   <button type="button" disabled={busy || !password || !code} onClick={() => void run(async () => { await api.auth.twoFactorDisable(password, code); refreshFlags(false); setPassword(''); setCode(''); setPhase('off'); toast.success('Two-factor sign-in is off') })} className="lp-btn lp-btn-ghost w-full !h-11 disabled:opacity-40">Turn off two-factor</button>
                 </div>

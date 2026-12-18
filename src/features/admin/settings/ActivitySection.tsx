@@ -89,7 +89,7 @@ export function ActivitySection() {
             <li key={e.id} className="px-1 py-3">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <p className="text-[14px] font-medium text-white">{pretty(e.action)}</p>
-                <time className="text-xs text-zinc-500" dateTime={e.createdAt}>{new Date(e.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</time>
+                <time className="text-xs text-zinc-500" dateTime={e.createdAt}>{new Date(e.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" })}</time>
               </div>
               <p className="mt-0.5 text-[12.5px] text-zinc-500">
                 {e.staffName ? `${e.staffName}${e.staffRole ? ` (${e.staffRole.replace(/_/g, " ").toLowerCase()})` : ""}` : "System"} · {detail(e)}
@@ -110,7 +110,7 @@ export function ActivitySection() {
   )
 }
 
-const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })
+const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" })
 
 /** Owner only: who signed in (or failed to) and from where. A run of failures for one email is the first sign of someone guessing a password. */
 export function SignInActivityCard() {

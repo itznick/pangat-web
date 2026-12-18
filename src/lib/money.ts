@@ -1,0 +1,48 @@
+/**
+ * Money in whole paise, the same maths the server uses for the bill (order-pricing.ts on the API): every amount is
+ * turned into paise once, percentages are rounded half-up to the paisa, and totals are sums of paise. This keeps the
+ * cart total equal to the bill to the paisa (T-095).
+ */
+export function toPaise(value: unknown): number {
+  const n = Number(value)
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : 0
+}
+
+export const fromPaise = (paise: number): number => Math.round(paise) / 100
+
+export function percentOfPaise(amountPaise: number, percent: unknown): number {
+  const pct = Number(percent)
+  if (!Number.isFinite(pct) || pct < 0) return 0
+  return Math.round((amountPaise * pct) / 100)
+}
+
+/** One cart line: (dish price + each add-on price) x quantity, in paise. */
+export function linePaise(price: unknown, addOnPrices: unknown[], quantity: unknown): number {
+  const unit = toPaise(price) + addOnPrices.reduce<number>((s, p) => s + toPaise(p), 0)
+  const qty = Math.max(0, Math.floor(Number(quantity) || 0))
+  return unit * qty
+}
+
+export interface BillTotals {
+  subtotal: number
+  gst: number
+  serviceCharge: number
+  deliveryFee: number
+  total: number
+}
+
+export function billTotals(subtotalPaise: number, gstPercent: unknown, serviceChargePercent: unknown, deliveryFeeRupees: unknown = 0): BillTotals {
+  const gstPaise = percentOfPaise(subtotalPaise, gstPercent)
+  const servicePaise = percentOfPaise(subtotalPaise, serviceChargePercent)
+  const deliveryPaise = toPaise(deliveryFeeRupees)
+  return {
+    subtotal: fromPaise(subtotalPaise),
+    gst: fromPaise(gstPaise),
+    serviceCharge: fromPaise(servicePaise),
+    deliveryFee: fromPaise(deliveryPaise),
+    total: fromPaise(subtotalPaise + gstPaise + servicePaise + deliveryPaise),
+  }
+}
+
+/** Rupees with paise, as the bill prints them: 44.42 → "44.42", 30 → "30.00". */
+export const rupees = (amount: number): string => (Math.round(amount * 100) / 100).toFixed(2)

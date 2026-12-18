@@ -1,4 +1,6 @@
-import { useMemo, useState } from "react"
+import { useState } from "react"
+import { useIstToday } from "@/lib/time"
+import { useOnChange } from "@/hooks/useOnChange"
 import { useQuery } from "@/hooks/useQuery"
 import { Loader2, RefreshCw } from "lucide-react"
 import { api, errMsg } from "@/lib/api"
@@ -20,13 +22,14 @@ const PRESETS = [
   { id: "90d", label: "90 days", days: 89 },
 ] as const
 
-const METHOD: Record<string, string> = { UPI_INSTANT: "UPI", PAY_AT_COUNTER: "Pay at counter", COD: "Cash on delivery", UNKNOWN: "Unknown" }
+const METHOD: Record<string, string> = { UPI_INSTANT: "UPI", ONLINE: "Online (Razorpay)", PAY_AT_COUNTER: "Pay at counter", COD: "Cash on delivery", UNKNOWN: "Unknown" }
 const TYPE: Record<string, string> = { DINE_IN: "Dine-in", TAKEAWAY: "Takeaway", DELIVERY: "Delivery" }
 
 export function AdminReportsPage() {
   const slug = useAuthStore((s) => s.currentOutlet?.slug)
   const [preset, setPreset] = useState<(typeof PRESETS)[number]["id"] | "custom">("7d")
-  const today = useMemo(() => localDay(new Date()), [])
+  // Moves on at midnight India time, so a page left open overnight shows the new day (T-096)
+  const today = useIstToday()
   const [from, setFrom] = useState(() => localDay(new Date(new Date().getTime() - 6 * 86_400_000)))
   const [to, setTo] = useState(today)
   const report = useQuery(() => api.reports.summary(slug as string, from, to), `${slug}|${from}|${to}`, { enabled: !!slug })
@@ -35,12 +38,14 @@ export function AdminReportsPage() {
   const error = report.error ? { message: errMsg(report.error), plan: isPlanError(report.error) } : null
   const load = report.reload
 
-  const choose = (id: (typeof PRESETS)[number]["id"]) => {
+  const choose = (id: (typeof PRESETS)[number]["id"], day = today) => {
     const p = PRESETS.find((x) => x.id === id)!
     setPreset(id)
-    setTo(today)
-    setFrom(localDay(new Date(new Date().getTime() - p.days * 86_400_000))) // a click handler: reading the clock here is correct
+    setTo(day)
+    setFrom(new Date(Date.parse(`${day}T12:00:00Z`) - p.days * 86_400_000).toISOString().slice(0, 10))
   }
+  // A preset range ("Today", "Last 7 days") follows the calendar; a custom range stays as chosen
+  useOnChange(today, (day) => { if (preset !== "custom") choose(preset, day) })
 
   const maxDaily = Math.max(1, ...(data?.daily.map((d) => d.sales) ?? [1]))
   const maxHour = Math.max(1, ...(data?.hourly.map((h) => h.orders) ?? [1]))
@@ -92,6 +97,7 @@ export function AdminReportsPage() {
             <Kpi label="Still to collect" value={inr(t.outstanding)} note={`${t.pendingOrders} unpaid order${t.pendingOrders === 1 ? "" : "s"}`} warn={t.outstanding > 0} />
             <Kpi label="GST collected" value={inr(t.gstCollected)} note="On paid orders" />
             <Kpi label="Service charge" value={inr(t.serviceCharge)} note="On paid orders" />
+            {(t.deliveryFees ?? 0) > 0 && <Kpi label="Delivery fees" value={inr(t.deliveryFees ?? 0)} note="On paid orders" />}
             <Kpi label="Avg. kitchen time" value={t.avgKitchenMinutes ? minutesLabel(t.avgKitchenMinutes) : "–"} note={t.avgWaitMinutes ? `Cooking start → ready · ${minutesLabel(t.avgWaitMinutes)} wait before` : "Cooking start → ready"} />
             <Kpi label="Cancelled" value={String(data.cancelled.orders)} note={data.cancelled.refunded ? `${inr(data.cancelled.refunded)} refunded` : "No money returned"} />
           </div>

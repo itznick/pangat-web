@@ -1,3 +1,4 @@
+import { supportLink } from "@/config/support"
 import * as React from "react"
 import { api } from "@/lib/api"
 import { useAdminStore } from "@/stores/useAdminStore"
@@ -24,7 +25,7 @@ export const featureLabel = (code: string) =>
 /** Plan limits use -1 for "unlimited". */
 export const limitValue = (n: number) => (n < 0 ? "Unlimited" : String(n))
 
-export const SUPPORT_WHATSAPP = (msg: string) => `https://wa.me/919890000000?text=${encodeURIComponent(msg)}`
+export const SUPPORT_WHATSAPP = (msg: string) => supportLink(msg)
 
 type Tone = "good" | "warn" | "bad" | "muted"
 

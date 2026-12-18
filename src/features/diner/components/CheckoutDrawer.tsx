@@ -1,3 +1,4 @@
+import { fromPaise, linePaise, rupees, toPaise } from "@/lib/money"
 import { useRef, useState } from "react"
 import { useOnChange } from "@/hooks/useOnChange"
 import { ConsentCheckbox } from "@/features/legal/ConsentCheckbox"
@@ -51,8 +52,6 @@ interface CheckoutDrawerProps {
   }) => void
 }
 
-const fmtRupees = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2))
-
 export function CheckoutDrawer({
   open,
   onClose,
@@ -83,9 +82,11 @@ export function CheckoutDrawer({
     }
   }, { runOnMount: true })
 
-  const typeAllowed = (t: OrderType) => (t === "DINE_IN" ? ops.orderTypes.dineIn : t === "TAKEAWAY" ? ops.orderTypes.takeaway : ops.orderTypes.delivery)
+  // A guest who scanned a table QR is sitting in the restaurant: delivery is not offered there (T-049)
+  const atTable = Boolean(tableId && !/^takeaway$/i.test(tableId))
+  const typeAllowed = (t: OrderType) => (t === "DINE_IN" ? ops.orderTypes.dineIn : t === "TAKEAWAY" ? ops.orderTypes.takeaway : ops.orderTypes.delivery && !atTable)
   const payAllowed = (m: PaymentMethod, t: OrderType) =>
-    m === "UPI_INSTANT" ? ops.payments.upi : m === "COD" ? ops.payments.cod && t === "DELIVERY" : ops.payments.payAtCounter && t !== "DELIVERY"
+    m === "UPI_INSTANT" ? ops.payments.upi : m === "ONLINE" ? ops.payments.online : m === "COD" ? ops.payments.cod && t === "DELIVERY" : ops.payments.payAtCounter && t !== "DELIVERY"
 
   // if the outlet does not offer the chosen order type (or switches one off), move to one it does
   useOnChange(`${JSON.stringify(operations)}|${orderType}`, () => {
@@ -98,7 +99,7 @@ export function CheckoutDrawer({
   // same for the payment method: never leave the guest on a method this outlet or order type does not allow
   useOnChange(`${JSON.stringify(operations)}|${orderType}|${paymentMethod}`, () => {
     if (!payAllowed(paymentMethod, orderType)) {
-      const next = (["UPI_INSTANT", orderType === "DELIVERY" ? "COD" : "PAY_AT_COUNTER"] as PaymentMethod[]).find((m) => payAllowed(m, orderType))
+      const next = (["UPI_INSTANT", "ONLINE", orderType === "DELIVERY" ? "COD" : "PAY_AT_COUNTER"] as PaymentMethod[]).find((m) => payAllowed(m, orderType))
       if (next) setPaymentMethod(next)
     }
   }, { runOnMount: true })
@@ -111,8 +112,11 @@ export function CheckoutDrawer({
   const incrementItem = useCartStore((s) => s.incrementItem)
   const decrementItem = useCartStore((s) => s.decrementItem)
 
-  const deliveryFee = orderType === "DELIVERY" ? 30.0 : 0.0
-  const finalTotal = baseTotal + deliveryFee
+  // Shown from the outlet's own setting; the server charges exactly the same and rejects orders under the minimum
+  const deliveryFee = orderType === "DELIVERY" ? Number(ops.delivery.feeRupees) || 0 : 0
+  const deliveryMin = orderType === "DELIVERY" ? Number(ops.delivery.minOrderRupees) || 0 : 0
+  const isMinOrderMet = subtotal >= deliveryMin
+  const finalTotal = fromPaise(toPaise(baseTotal) + toPaise(deliveryFee))
 
   // Mobile validation: mandatory only for DELIVERY; optional for DINE_IN and TAKEAWAY
   const cleanedPhone = mobile.replace(/\D/g, "")
@@ -152,7 +156,7 @@ export function CheckoutDrawer({
 
   const handleSubmit = () => {
     setHasAttemptedSubmit(true)
-    if (!isMobileValid || !isNameValid || !isAddressValid || !isTableValid || !isConsentValid) {
+    if (!isMobileValid || !isNameValid || !isAddressValid || !isTableValid || !isConsentValid || !isMinOrderMet) {
       // the fields sit in a scrolling sheet: bring the first problem into view so the guest sees why nothing happened
       requestAnimationFrame(() => {
         const bad = bodyRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
@@ -204,7 +208,7 @@ export function CheckoutDrawer({
           <span className="text-xs font-bold uppercase tracking-wider text-zinc-300">
             Fulfillment Type
           </span>
-          <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(1, Object.values(ops.orderTypes).filter(Boolean).length)}, minmax(0, 1fr))` }}>
+          <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(1, (["DINE_IN", "TAKEAWAY", "DELIVERY"] as OrderType[]).filter(typeAllowed).length)}, minmax(0, 1fr))` }}>
             {ops.orderTypes.dineIn && <button
               type="button"
               onClick={() => {
@@ -237,7 +241,7 @@ export function CheckoutDrawer({
               <ShoppingBag className="h-4 w-4" />
               <span>Takeaway</span>
             </button>}
-            {ops.orderTypes.delivery && <button
+            {typeAllowed("DELIVERY") && <button
               type="button"
               onClick={() => {
                 setOrderType("DELIVERY");
@@ -358,8 +362,6 @@ export function CheckoutDrawer({
 
           <div className="space-y-2.5">
             {entries.map((entry) => {
-              const modTotal = entry.selectedModifiers.reduce((sum, m) => sum + Number(m.price || 0), 0)
-              const itemPrice = entry.price + modTotal
               return (
                 <div
                   key={entry._localId}
@@ -415,7 +417,7 @@ export function CheckoutDrawer({
                   </div>
 
                   <span className="text-xs sm:text-sm font-bold text-zinc-100 ml-1 min-w-[48px] sm:min-w-[54px] text-right">
-                    ₹{fmtRupees((Number(itemPrice) || 0) * entry.quantity)}
+                    ₹{rupees(fromPaise(linePaise(entry.price, entry.selectedModifiers.map((m) => m.price), entry.quantity)))}
                   </span>
                 </div>
               )
@@ -450,6 +452,11 @@ export function CheckoutDrawer({
               </span>
               <span className="text-purple-300 font-medium">₹{deliveryFee.toFixed(2)}</span>
             </div>
+          )}
+          {orderType === "DELIVERY" && !isMinOrderMet && (
+            <p role="alert" className="text-xs text-amber-300">
+              The minimum order for delivery is ₹{deliveryMin.toFixed(2)}. Add ₹{(deliveryMin - subtotal).toFixed(2)} more or choose takeaway.
+            </p>
           )}
           <Separator className="bg-zinc-800/90 my-1" />
           <div className="flex justify-between items-center pt-0.5">
@@ -517,6 +524,36 @@ export function CheckoutDrawer({
                 </div>
               </div>
             </div>
+            )}
+
+            {/* Pay online (card / UPI / netbanking) into the restaurant's own Razorpay account */}
+            {ops.payments.online && (
+              <div
+                role="radio"
+                aria-checked={paymentMethod === "ONLINE"}
+                tabIndex={0}
+                onClick={() => setPaymentMethod("ONLINE")}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setPaymentMethod("ONLINE") } }}
+                className={cn(
+                  "p-4 rounded-2xl border transition-all duration-200 cursor-pointer relative",
+                  paymentMethod === "ONLINE"
+                    ? "bg-gradient-to-r from-sky-950/40 to-zinc-900 border-sky-500 ring-1 ring-sky-500/50 shadow-lg shadow-sky-950/50"
+                    : "bg-zinc-900/50 border-zinc-800/90 hover:border-zinc-700 hover:bg-zinc-900/80"
+                )}
+              >
+                <div className="flex items-start gap-3.5">
+                  <div className={cn("w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all mt-0.5 flex-shrink-0", paymentMethod === "ONLINE" ? "border-sky-400 bg-sky-500" : "border-zinc-600 bg-transparent")}>
+                    {paymentMethod === "ONLINE" && <div className="w-2 h-2 rounded-full bg-black" />}
+                  </div>
+                  <div className="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center flex-shrink-0">
+                    <Wallet className="h-5 w-5 text-sky-400" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-bold text-zinc-100">Pay online</p>
+                    <p className="text-xs text-zinc-400 mt-1 leading-relaxed">UPI, cards or netbanking, paid securely through Razorpay. Your order is marked paid automatically.</p>
+                  </div>
+                </div>
+              </div>
             )}
 
             {/* Option 2: Pay at Counter OR Cash on Delivery (COD) depending on fulfillment */}
@@ -619,6 +656,8 @@ export function CheckoutDrawer({
             </span>
             <span className="text-[11px] leading-snug text-zinc-500 font-normal pl-5">
               {orderType === "DELIVERY" ? "Required for delivery agent" : "Optional: only used if the restaurant needs to reach you about this order"}
+              {" "}
+              <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-emerald-400 underline underline-offset-2">Privacy Notice</a>
             </span>
           </label>
           <div className="relative">
@@ -677,6 +716,8 @@ export function CheckoutDrawer({
             "w-full h-12 sm:h-13 text-xs sm:text-sm font-bold rounded-xl min-h-[44px] touch-manipulation",
             paymentMethod === "UPI_INSTANT"
               ? "bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white shadow-xl shadow-emerald-600/30 border border-emerald-500/50"
+              : paymentMethod === "ONLINE"
+              ? "bg-gradient-to-r from-sky-600 to-sky-500 hover:from-sky-500 hover:to-sky-400 text-white shadow-xl shadow-sky-600/30 border border-sky-500/50"
               : paymentMethod === "COD"
               ? "bg-gradient-to-r from-purple-600 to-purple-500 hover:from-purple-500 hover:to-purple-400 text-white shadow-xl shadow-purple-600/30 border border-purple-500/50"
               : "bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-zinc-950 shadow-xl shadow-amber-600/30 border border-amber-500/50",
@@ -694,6 +735,11 @@ export function CheckoutDrawer({
             <>
               <Zap className="h-4 w-4 mr-1.5" />
               Proceed to UPI Pay • ₹{finalTotal.toFixed(2)}
+            </>
+          ) : paymentMethod === "ONLINE" ? (
+            <>
+              <Wallet className="h-4 w-4 mr-1.5" />
+              Place order & pay online • ₹{finalTotal.toFixed(2)}
             </>
           ) : paymentMethod === "COD" ? (
             <>

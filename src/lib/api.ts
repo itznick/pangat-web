@@ -30,6 +30,15 @@ import type {
   InventoryAlerts,
   SubscriptionPlan,
   SubscriptionDetailsResponse,
+  CheckoutConfig,
+  PaymentAccountStatus,
+  OnlinePaymentSession,
+  OnlinePaymentResult,
+  OnlinePaymentRow,
+  CheckoutQuote,
+  CheckoutSession,
+  CheckoutStatus,
+  RazorpayPaymentResult,
   StaffMember,
   AuditLogEntry,
   SalesReport,
@@ -222,7 +231,7 @@ export interface CreateOrderPayload {
     name: string
     price: number
     quantity: number
-    selectedModifiers?: { name: string; price: number }[]
+    selectedModifiers?: { name: string; price: number; modifierId?: string }[]
     notes?: string
   }[]
 }
@@ -238,6 +247,8 @@ export interface BillDocument {
   taxableValue: number
   gst: { ratePercent: number; cgst: number; sgst: number; total: number }
   serviceCharge: number
+  /** Delivery fees on paid bills (newer API only) */
+  deliveryFees?: number
   deliveryFee: number
   total: number
   payment: { method: string; status: string; settledAt: string | null }
@@ -401,8 +412,9 @@ export const api = {
 
   // Tables
   tables: {
-    list: (restaurantId?: string): Promise<Table[]> =>
-      apiClient.get('/tables', { params: { restaurantId } }),
+    /** Pass the slug too: if the outlet id could not be read, the slug alone still finds the right outlet's tables. */
+    list: (restaurantId?: string, restaurantSlug?: string): Promise<Table[]> =>
+      apiClient.get('/tables', { params: { restaurantId, restaurantSlug } }),
     get: (id: string): Promise<Table> =>
       apiClient.get(`/tables/${id}`),
     /** `limitOverrideReason` is honoured only for an authorised platform administrator (the API refuses it for anyone else). */
@@ -473,7 +485,7 @@ export const api = {
     }): Promise<Order> =>
       apiClient.patch(`/orders/${id}/items`, data),
     processRefund: (id: string, data: {
-      refundMethod: 'COUNTER_CASH' | 'GATEWAY_VERIFIED'
+      refundMethod: 'COUNTER_CASH' | 'GATEWAY_VERIFIED' | 'RAZORPAY'
       amount?: number
       reason: string
       idempotencyKey: string
@@ -487,6 +499,19 @@ export const api = {
       data: { rating: number; tags?: string[]; comment?: string; token?: string }
     ): Promise<Order> =>
       apiClient.post(`/orders/${id}/feedback`, data),
+  },
+
+  // A restaurant's own Razorpay account and online payments by its guests
+  payments: {
+    account: (): Promise<PaymentAccountStatus> => apiClient.get('/payments/account'),
+    /** Step 1 of connecting: the Razorpay consent page the owner's browser is sent to */
+    connect: (): Promise<{ authorizeUrl: string; expiresInMinutes: number }> => apiClient.post('/payments/connect'),
+    disconnect: (): Promise<PaymentAccountStatus> => apiClient.delete('/payments/connect'),
+    list: (limit = 50): Promise<OnlinePaymentRow[]> => apiClient.get('/online-payments', { params: { limit } }),
+    // The guest's private tracking token goes in the BODY, never the URL
+    startOnline: (orderId: string, token: string): Promise<OnlinePaymentSession> => apiClient.post('/online-payments/create', { orderId, token }),
+    verifyOnline: (orderId: string, token: string, r: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature?: string }): Promise<OnlinePaymentResult> =>
+      apiClient.post('/online-payments/verify', { orderId, token, ...r }),
   },
 
   // Leads (Public demo inquiries)
@@ -620,6 +645,10 @@ export const api = {
       apiClient.get(`/inventory/recipes/menu-item/${menuItemId}`, {
         params: { restaurantId },
       }),
+    removeRecipe: (menuItemId: string, restaurantId: string): Promise<{ removed: true; menuItemId: string }> =>
+      apiClient.delete(`/inventory/recipes/menu-item/${menuItemId}`, {
+        params: { restaurantId },
+      }),
     upsertRecipe: (
       restaurantId: string,
       data: {
@@ -657,6 +686,13 @@ export const api = {
       apiClient.post('/subscriptions/request-change', { planCode, message }),
     adminOrganization: (orgId: string): Promise<SubscriptionDetailsResponse & { audit: { id: string; action: string; actor: string; reason: string; createdAt: string }[] }> =>
       apiClient.get(`/subscriptions/admin/organizations/${orgId}`),
+    checkoutConfig: (): Promise<CheckoutConfig> => apiClient.get('/subscriptions/checkout/config'),
+    checkoutQuote: (planCode: string, couponCode?: string): Promise<CheckoutQuote> =>
+      apiClient.post('/subscriptions/checkout/quote', { planCode, ...(couponCode ? { couponCode } : {}) }),
+    createCheckout: (planCode: string, couponCode?: string): Promise<CheckoutSession> =>
+      apiClient.post('/subscriptions/checkout', { planCode, ...(couponCode ? { couponCode } : {}) }),
+    verifyCheckout: (r: RazorpayPaymentResult): Promise<CheckoutStatus> => apiClient.post('/subscriptions/checkout/verify', r),
+    checkoutStatus: (id: string): Promise<CheckoutStatus> => apiClient.get(`/subscriptions/checkout/${id}`),
     adminAssign: (orgId: string, data: { planCode: string; months: number; note?: string }): Promise<unknown> =>
       apiClient.post(`/subscriptions/admin/organizations/${orgId}/assign`, data),
   },

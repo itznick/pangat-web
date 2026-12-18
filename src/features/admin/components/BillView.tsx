@@ -4,9 +4,10 @@ import { api, errMsg, type BillDocument } from "@/lib/api"
 import { Link } from "react-router"
 
 const inr = (n: number) => `₹${n.toFixed(2)}`
-const when = (iso?: string | null) => (iso ? new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "")
+// Outlet time (India) on every device, whatever time zone the tablet is set to (T-096)
+const when = (iso?: string | null) => (iso ? new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }) : "")
 const TYPE: Record<string, string> = { DINE_IN: "Dine-in", TAKEAWAY: "Takeaway", DELIVERY: "Delivery" }
-const PAY: Record<string, string> = { UPI_INSTANT: "UPI", PAY_AT_COUNTER: "Counter (cash/card)", COD: "Cash on delivery" }
+const PAY: Record<string, string> = { UPI_INSTANT: "UPI", ONLINE: "Online (Razorpay)", PAY_AT_COUNTER: "Counter (cash/card)", COD: "Cash on delivery" }
 
 /**
  * The tax invoice, exactly as stored when the bill was paid: number, GSTIN, FSSAI licence, CGST/SGST split, credit notes.

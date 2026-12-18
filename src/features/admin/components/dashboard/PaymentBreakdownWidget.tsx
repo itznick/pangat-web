@@ -26,7 +26,7 @@ export function PaymentBreakdownWidget() {
 
   // Compute breakdown from live order feed
   const upiOrders = orders.filter(
-    (o) => isCollected(o.paymentStatus) && o.paymentMethod === "UPI_INSTANT"
+    (o) => isCollected(o.paymentStatus) && (o.paymentMethod === "UPI_INSTANT" || o.paymentMethod === "ONLINE")
   )
   const counterOrders = orders.filter(
     (o) => isCollected(o.paymentStatus) && (o.paymentMethod === "PAY_AT_COUNTER" || o.paymentMethod === "COD")

@@ -12,6 +12,10 @@ import { Card, Field, Input, Switch } from "../settings/parts"
 import { PageHeader, PageShell } from "@/components/console/PageHeader"
 import { TeamSection } from "../settings/TeamSection"
 import { UpiConfirmation } from "../settings/UpiConfirmation"
+import { OnlinePaymentsCard } from "../settings/OnlinePayments"
+import { connectErrorText } from "../settings/onlinePayments"
+import { useSearchParams } from "react-router"
+import { toast } from "@/components/ui/toast"
 import { AccountSection } from "../settings/AccountSection"
 import { ActivitySection, PlatformAccessCard, SignInActivityCard } from "../settings/ActivitySection"
 import "@/features/landing/landing.css"
@@ -80,6 +84,23 @@ export function AdminSettingsPage({ embedded = false }: { embedded?: boolean } =
   const canManage = isOwner || user?.role === "STORE_MANAGER"
 
   const [section, setSection] = React.useState<SectionId>("profile")
+  // Razorpay sends the owner back here after connecting (?payments=connected | error&reason=...): show the result once, then tidy the URL
+  const [params, setParams] = useSearchParams()
+  const [paymentsTick, setPaymentsTick] = React.useState(0)
+  const paymentsResult = params.get("payments")
+  const paymentsReason = params.get("reason")
+  useOnChange(paymentsResult, (r) => {
+    if (r) {
+      setSection("channels")
+      setPaymentsTick((n) => n + 1)
+    }
+  }, { runOnMount: true })
+  React.useEffect(() => {
+    if (!paymentsResult) return
+    if (paymentsResult === "connected") toast.success("Razorpay connected. Switch on online payments for this outlet below.")
+    else toast.error(connectErrorText(paymentsReason))
+    setParams({}, { replace: true })
+  }, [paymentsResult, paymentsReason, setParams])
   const [form, setForm] = React.useState<Form>(() => fromRestaurant(restaurant))
   const [baseline, setBaseline] = React.useState(() => JSON.stringify(fromRestaurant(restaurant)))
   const [saving, setSaving] = React.useState(false)
@@ -113,6 +134,8 @@ export function AdminSettingsPage({ embedded = false }: { embedded?: boolean } =
       if (!h.closed && (!HHMM.test(h.open) || !HHMM.test(h.close) || h.open === h.close)) p[`hours-${key}`] = `${short}: check the opening and closing time`
     }
     if (form.ops.avgPrepMinutes < 1 || form.ops.avgPrepMinutes > 180) p.prep = "Prep time must be 1 to 180 minutes"
+    if (form.ops.delivery.feeRupees < 0 || form.ops.delivery.feeRupees > 1000) p.deliveryFee = "Enter a fee from 0 to 1,000"
+    if (form.ops.delivery.minOrderRupees < 0 || form.ops.delivery.minOrderRupees > 100000) p.deliveryMin = "Enter an amount from 0 to 1,00,000"
     return p
   }, [form])
   const firstProblem = Object.values(problems)[0]
@@ -293,7 +316,18 @@ export function AdminSettingsPage({ embedded = false }: { embedded?: boolean } =
                 <Switch checked={ops.orderTypes.dineIn} onChange={(v) => setOps({ orderTypes: { ...ops.orderTypes, dineIn: v } })} label="Dine-in" desc="Scan the table QR, order and pay from the seat." />
                 <Switch checked={ops.orderTypes.takeaway} onChange={(v) => setOps({ orderTypes: { ...ops.orderTypes, takeaway: v } })} label="Takeaway" desc="Guests order ahead and collect at the counter." />
                 <Switch checked={ops.orderTypes.delivery} onChange={(v) => setOps({ orderTypes: { ...ops.orderTypes, delivery: v } })} label="Delivery" desc="Orders delivered to an address you serve." />
+                {ops.orderTypes.delivery && (
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <Field label="Delivery fee (₹)" error={problems.deliveryFee} hint="Added to every delivery order. Use 0 for free delivery.">
+                      <Input value={String(ops.delivery.feeRupees)} onChange={(v) => setOps({ delivery: { ...ops.delivery, feeRupees: Number(v.replace(/[^\d.]/g, "")) || 0 } })} inputMode="decimal" className="!w-32" />
+                    </Field>
+                    <Field label="Minimum order for delivery (₹)" error={problems.deliveryMin} hint="Food total before tax. Use 0 for no minimum.">
+                      <Input value={String(ops.delivery.minOrderRupees)} onChange={(v) => setOps({ delivery: { ...ops.delivery, minOrderRupees: Number(v.replace(/[^\d.]/g, "")) || 0 } })} inputMode="decimal" className="!w-32" />
+                    </Field>
+                  </div>
+                )}
               </Card>
+              <OnlinePaymentsCard isOwner={isOwner} canManage={canManage} online={ops.payments.online} onToggle={(v) => setOps({ payments: { ...ops.payments, online: v } })} refreshKey={paymentsTick} />
               <Card title="Payment methods" desc="Guests only see the methods you leave on." error={problems.payments}>
                 <Switch checked={ops.payments.upi} onChange={(v) => setOps({ payments: { ...ops.payments, upi: v } })} label="UPI (pay now)" desc="Google Pay, PhonePe, Paytm and CRED, straight to your bank." />
                 <Switch checked={ops.payments.payAtCounter} onChange={(v) => setOps({ payments: { ...ops.payments, payAtCounter: v } })} label="Pay at counter" desc="For dine-in and takeaway guests who prefer to pay staff." />
@@ -375,6 +409,9 @@ export function AdminSettingsPage({ embedded = false }: { embedded?: boolean } =
           dirty || status !== "idle" ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-full opacity-0"
         )}
         role="status"
+        // T-071: with nothing changed the hidden bar must not announce "Unsaved changes"
+        aria-hidden={!(dirty || status !== "idle")}
+        inert={!(dirty || status !== "idle")}
       >
         <div className="flex min-w-0 items-center gap-2 text-sm">
           {status === "saved" ? (
