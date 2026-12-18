@@ -41,7 +41,7 @@ interface CartStore {
   // ── Computed selectors ─────────────────────────────────────────────────────
   itemCount: () => number
   subtotal: () => number
-  gstAmount: (gstPct: number) => number
+  gstAmount: (gstPct: number, svcPct?: number) => number
   /** Service charge is a % of the food subtotal, shown as its own line */
   serviceChargeAmount: (svcPct: number) => number
   total: (gstPct: number, svcPct?: number) => number
@@ -129,7 +129,8 @@ export const useCartStore = create<CartStore>()(
       subtotal: () =>
         fromPaise(get().entries.reduce((sum, e) => sum + linePaise(e.price, e.selectedModifiers.map((m) => m.price), e.quantity || 1), 0)),
 
-      gstAmount: (gstPct) => billTotals(toPaise(get().subtotal()), gstPct, 0).gst,
+      // GST is on food + service charge (+ delivery fee, which checkout adds), as on the bill (T-097)
+      gstAmount: (gstPct, svcPct = 0) => billTotals(toPaise(get().subtotal()), gstPct, svcPct).gst,
 
       serviceChargeAmount: (svcPct) => billTotals(toPaise(get().subtotal()), 0, svcPct || 0).serviceCharge,
 
