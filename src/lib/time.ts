@@ -110,3 +110,28 @@ export function useNow(): number {
   }, [])
   return now
 }
+
+/** Today's date at the outlet (India), as YYYY-MM-DD. */
+export function istDay(now = Date.now()): string {
+  return new Date(now + IST_OFFSET_MS).toISOString().slice(0, 10)
+}
+
+/**
+ * Today's outlet date that moves on at midnight India time, even on a page left open overnight (T-096).
+ * Checks once a minute and whenever the tab comes back into view.
+ */
+export function useIstToday(): string {
+  const [day, setDay] = useState(() => istDay())
+  useEffect(() => {
+    const check = () => setDay((prev) => (istDay() === prev ? prev : istDay()))
+    const id = window.setInterval(check, 60_000)
+    window.addEventListener("focus", check)
+    document.addEventListener("visibilitychange", check)
+    return () => {
+      window.clearInterval(id)
+      window.removeEventListener("focus", check)
+      document.removeEventListener("visibilitychange", check)
+    }
+  }, [])
+  return day
+}

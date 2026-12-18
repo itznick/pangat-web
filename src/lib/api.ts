@@ -247,6 +247,8 @@ export interface BillDocument {
   taxableValue: number
   gst: { ratePercent: number; cgst: number; sgst: number; total: number }
   serviceCharge: number
+  /** Delivery fees on paid bills (newer API only) */
+  deliveryFees?: number
   deliveryFee: number
   total: number
   payment: { method: string; status: string; settledAt: string | null }

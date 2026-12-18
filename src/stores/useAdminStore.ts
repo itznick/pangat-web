@@ -6,6 +6,7 @@
 import { useConnectionStore } from '@/lib/connection'
 import { create } from 'zustand'
 import type {
+  Modifier,
   Restaurant,
   Table,
   TableStatus,
@@ -95,6 +96,11 @@ interface AdminStore {
   categories: MenuCategory[]
   activeOrders: Order[]
   todaySales: SalesSummary
+  /** Today's paid sales after refunds and today's order count, read from the reports summary so every order counts (T-087). null = not available (role or network); the list is used instead. */
+  todayTotals: { netSales: number; orders: number } | null
+  /** The orders could not be loaded: the dashboard says so instead of showing ₹0 (T-087) */
+  ordersLoadFailed: boolean
+  refreshTodayTotals: (slug?: string) => Promise<void>
   isLoading: boolean
   error: string | null
 
@@ -158,6 +164,18 @@ function syncTablesWithOrders(tables: Table[], orders: Order[]): Table[] {
 }
 let adminResync: Promise<void> | null = null
 
+/** Only the fields the menu API takes for add-on groups, with prices as numbers (T-082) */
+function cleanModifiers(mods?: Modifier[]): Modifier[] | undefined {
+  if (!Array.isArray(mods)) return mods
+  return mods.map((m) => ({
+    id: m.id,
+    name: m.name,
+    type: m.type,
+    isRequired: Boolean(m.isRequired),
+    options: (m.options || []).map((o) => ({ name: o.name, price: Number(o.price) || 0 })),
+  }))
+}
+
 export const useAdminStore = create<AdminStore>((set, get) => ({
   restaurant: DEFAULT_RESTAURANT,
   tables: [],
@@ -166,6 +184,8 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
   categoryNameMap: {},
   activeOrders: [],
   todaySales: DEFAULT_SALES,
+  todayTotals: null,
+  ordersLoadFailed: false,
   isLoading: false,
   error: null,
 
@@ -190,13 +210,19 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
       const restaurantData = await api.restaurants.get(targetSlug).catch(() => DEFAULT_RESTAURANT)
       const restId = restaurantData?.id || undefined
 
-      const [tablesData, publicMenuData, ordersData] = await Promise.all([
+      let ordersFailed = false
+      const [tablesData, publicMenuData, openOrders, todayOrders] = await Promise.all([
         // T-037: a failed read keeps the tables already on screen instead of showing "No tables configured"
         api.tables.list(restId, targetSlug).catch(() => null),
         api.menu.getPublic(targetSlug).catch(() => ({ restaurant: DEFAULT_RESTAURANT, categories: [], items: [] })),
-        // today's sales plus anything still open from the last few days (e.g. an unpaid tab from last night)
-        api.orders.list(targetSlug, { startDate: new Date(Date.now() - 3 * 86_400_000).toISOString(), limit: 100 }).catch(() => []),
+        // every order still open, however old (an unpaid tab from last night stays on the table map), and today's orders (T-087)
+        api.orders.list(targetSlug, { status: 'OPEN', limit: 100 }).catch(() => { ordersFailed = true; return [] as Order[] }),
+        // the last few days of orders for the Orders page; today's totals come from the reports summary, not from this list
+        api.orders.list(targetSlug, { startDate: new Date(Date.now() - 3 * 86_400_000).toISOString(), limit: 100 }).catch(() => { ordersFailed = true; return [] as Order[] }),
       ])
+      const byId = new Map<string, Order>()
+      for (const o of [...todayOrders, ...openOrders]) byId.set(o.id, o)
+      const ordersData = [...byId.values()].sort((a, b) => (parseTime(b.createdAt) ?? 0) - (parseTime(a.createdAt) ?? 0))
 
       const sales = computeSalesSummary(ordersData)
       const categoriesList = publicMenuData.categories || []
@@ -213,12 +239,26 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
         menuItems: publicMenuData.items || [],
         activeOrders: ordersData,
         todaySales: sales,
+        ordersLoadFailed: ordersFailed,
         isLoading: false,
       })
 
+      void get().refreshTodayTotals(targetSlug)
       get().initSocketSync(targetSlug)
     } catch (err) {
       set({ error: errMsg(err), isLoading: false })
+    }
+  },
+
+  refreshTodayTotals: async (slug) => {
+    const target = slug || useAuthStore.getState().currentOutlet?.slug
+    if (!target) return
+    const day = new Date(startOfIstDay().getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10)
+    try {
+      const report = await api.reports.summary(target, day, day)
+      set({ todayTotals: { netSales: Number(report?.totals?.netSales ?? 0), orders: Number(report?.totals?.orders ?? 0) } })
+    } catch {
+      set({ todayTotals: null }) // not allowed for this role, or offline: the dashboard falls back to the orders it has
     }
   },
 
@@ -447,7 +487,7 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
         imageUrl: item.imageUrl,
         restaurantId: restId,
         restaurantSlug: restSlug,
-        modifiers: item.modifiers,
+        modifiers: cleanModifiers(item.modifiers),
       })
       if (created?.id) {
         set((s) => ({
@@ -473,7 +513,7 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
         categoryId: item.categoryId,
         isVeg: item.isVeg,
         imageUrl: item.imageUrl,
-        modifiers: item.modifiers,
+        modifiers: cleanModifiers(item.modifiers),
       })
     } catch (err) {
       undoFailed(err, 'save the dish')
@@ -715,3 +755,11 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
   tableByNumber: (tableNumber) =>
     get().tables.find((t) => isSameTableNumber(t.tableNumber, tableNumber)),
 }))
+
+// Today's totals follow live order changes, re-read at most every few seconds (T-087)
+let totalsTimer: ReturnType<typeof setTimeout> | undefined
+useAdminStore.subscribe((state, prev) => {
+  if (state.activeOrders === prev.activeOrders || state.isLoading) return
+  if (totalsTimer) clearTimeout(totalsTimer)
+  totalsTimer = setTimeout(() => void useAdminStore.getState().refreshTodayTotals(), 4000)
+})

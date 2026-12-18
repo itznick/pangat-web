@@ -653,6 +653,8 @@ export interface SalesReport {
     subtotal: number
     gstCollected: number
     serviceCharge: number
+    /** Delivery fees on paid bills (newer API only) */
+    deliveryFees?: number
     outstanding: number
     averageOrderValue: number
     avgKitchenMinutes: number

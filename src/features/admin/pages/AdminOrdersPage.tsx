@@ -62,6 +62,7 @@ function formatDateTime(dateInput: Date | string | undefined): string {
     hour: "2-digit",
     minute: "2-digit",
     hour12: true,
+    timeZone: "Asia/Kolkata", // outlet time on every device (T-096)
   })
 }
 

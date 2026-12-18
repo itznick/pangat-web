@@ -1,3 +1,4 @@
+import { fromPaise, linePaise, rupees, toPaise } from "@/lib/money"
 import { useState } from "react"
 import { useOnChange } from "@/hooks/useOnChange"
 import { ConsentCheckbox } from "@/features/legal/ConsentCheckbox"
@@ -115,7 +116,7 @@ export function CheckoutDrawer({
   const deliveryFee = orderType === "DELIVERY" ? Number(ops.delivery.feeRupees) || 0 : 0
   const deliveryMin = orderType === "DELIVERY" ? Number(ops.delivery.minOrderRupees) || 0 : 0
   const isMinOrderMet = subtotal >= deliveryMin
-  const finalTotal = Math.round((baseTotal + deliveryFee) * 100) / 100
+  const finalTotal = fromPaise(toPaise(baseTotal) + toPaise(deliveryFee))
 
   // Mobile validation: mandatory only for DELIVERY; optional for DINE_IN and TAKEAWAY
   const cleanedPhone = mobile.replace(/\D/g, "")
@@ -332,8 +333,6 @@ export function CheckoutDrawer({
 
           <div className="space-y-2.5">
             {entries.map((entry) => {
-              const modTotal = entry.selectedModifiers.reduce((sum, m) => sum + m.price, 0)
-              const itemPrice = entry.price + modTotal
               return (
                 <div
                   key={entry._localId}
@@ -388,7 +387,7 @@ export function CheckoutDrawer({
                   </div>
 
                   <span className="text-xs sm:text-sm font-bold text-zinc-100 ml-1 min-w-[48px] sm:min-w-[54px] text-right">
-                    ₹{((Number(itemPrice) || 0) * entry.quantity).toFixed(0)}
+                    ₹{rupees(fromPaise(linePaise(entry.price, entry.selectedModifiers.map((m) => m.price), entry.quantity)))}
                   </span>
                 </div>
               )
