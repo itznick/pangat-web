@@ -3,6 +3,9 @@ import { Loader2, AlertTriangle } from "lucide-react"
 import { api, errMsg, type BillDocument } from "@/lib/api"
 import { Link } from "react-router"
 
+/** CGST and SGST are each half the GST rate: 18 -> "9", 5 -> "2.5", 0.25 -> "0.125" (T-117) */
+const halfRate = (rate: number) => String(Math.round((rate / 2) * 1000) / 1000)
+
 const inr = (n: number) => `₹${n.toFixed(2)}`
 // Outlet time (India) on every device, whatever time zone the tablet is set to (T-096)
 const when = (iso?: string | null) => (iso ? new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }) : "")
@@ -78,14 +81,14 @@ export function BillView({ orderId, token, footer, showSetupHints = false }: { o
               {bill.serviceCharge > 0 && <div className={row}><span>Service charge</span><span>{bill.serviceCharge.toFixed(2)}</span></div>}
               {bill.deliveryFee > 0 && <div className={row}><span>Delivery fee</span><span>{bill.deliveryFee.toFixed(2)}</span></div>}
               <div className={row}><span>Taxable value (HSN/SAC {r.hsnSac})</span><span>{bill.taxableValue.toFixed(2)}</span></div>
-              <div className={row}><span>CGST @ {(bill.gst.ratePercent / 2).toFixed(bill.gst.ratePercent % 2 ? 1 : 0)}%</span><span>{bill.gst.cgst.toFixed(2)}</span></div>
-              <div className={row}><span>SGST @ {(bill.gst.ratePercent / 2).toFixed(bill.gst.ratePercent % 2 ? 1 : 0)}%</span><span>{bill.gst.sgst.toFixed(2)}</span></div>
+              <div className={row}><span>CGST @ {halfRate(bill.gst.ratePercent)}%</span><span>{bill.gst.cgst.toFixed(2)}</span></div>
+              <div className={row}><span>SGST @ {halfRate(bill.gst.ratePercent)}%</span><span>{bill.gst.sgst.toFixed(2)}</span></div>
             </>
           ) : (
             <>
               <div className={row}><span>Taxable value (HSN/SAC {r.hsnSac})</span><span>{bill.taxableValue.toFixed(2)}</span></div>
-              <div className={row}><span>CGST @ {(bill.gst.ratePercent / 2).toFixed(bill.gst.ratePercent % 2 ? 1 : 0)}%</span><span>{bill.gst.cgst.toFixed(2)}</span></div>
-              <div className={row}><span>SGST @ {(bill.gst.ratePercent / 2).toFixed(bill.gst.ratePercent % 2 ? 1 : 0)}%</span><span>{bill.gst.sgst.toFixed(2)}</span></div>
+              <div className={row}><span>CGST @ {halfRate(bill.gst.ratePercent)}%</span><span>{bill.gst.cgst.toFixed(2)}</span></div>
+              <div className={row}><span>SGST @ {halfRate(bill.gst.ratePercent)}%</span><span>{bill.gst.sgst.toFixed(2)}</span></div>
               {bill.serviceCharge > 0 && <div className={row}><span>Service charge</span><span>{bill.serviceCharge.toFixed(2)}</span></div>}
               {bill.deliveryFee > 0 && <div className={row}><span>Delivery fee</span><span>{bill.deliveryFee.toFixed(2)}</span></div>}
             </>
@@ -97,7 +100,13 @@ export function BillView({ orderId, token, footer, showSetupHints = false }: { o
           <div className="mt-3 border-t border-dashed border-zinc-400 pt-2">
             <p className="font-semibold uppercase tracking-wide">Credit notes</p>
             {bill.creditNotes.map((c) => (
-              <div key={c.number} className={`${row} mt-0.5`}><span><span className="font-mono">{c.number}</span>{c.reason ? ` · ${c.reason}` : ""}</span><span className="tabular-nums">-{c.amount.toFixed(2)}</span></div>
+              <div key={c.number} className="mt-0.5">
+                <div className={row}><span><span className="font-mono">{c.number}</span>{c.reason ? ` · ${c.reason}` : ""}</span><span className="tabular-nums">-{c.amount.toFixed(2)}</span></div>
+                {/* the tax this credit note reverses (T-116); older credit notes carry no split */}
+                {c.gst && c.taxableValue != null && (
+                  <div className="pl-3 text-[11px] text-zinc-500 tabular-nums">Taxable {c.taxableValue.toFixed(2)} · CGST {c.gst.cgst.toFixed(2)} · SGST {c.gst.sgst.toFixed(2)}</div>
+                )}
+              </div>
             ))}
             <div className={`${row} mt-1 font-semibold`}><span>Net after refunds</span><span className="tabular-nums">{inr(bill.total - bill.refundedAmount)}</span></div>
           </div>

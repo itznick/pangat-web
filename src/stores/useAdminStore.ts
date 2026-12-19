@@ -253,10 +253,10 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
   refreshTodayTotals: async (slug) => {
     const target = slug || useAuthStore.getState().currentOutlet?.slug
     if (!target) return
-    const day = new Date(startOfIstDay().getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10)
     try {
-      const report = await api.reports.summary(target, day, day)
-      set({ todayTotals: { netSales: Number(report?.totals?.netSales ?? 0), orders: Number(report?.totals?.orders ?? 0) } })
+      // every order today on every plan, not only plans with Analytics (T-112)
+      const t = await api.reports.today(target)
+      set({ todayTotals: { netSales: Number(t?.netSales ?? 0), orders: Number(t?.orders ?? 0) } })
     } catch {
       set({ todayTotals: null }) // not allowed for this role, or offline: the dashboard falls back to the orders it has
     }

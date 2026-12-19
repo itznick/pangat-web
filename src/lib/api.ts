@@ -255,7 +255,8 @@ export interface BillDocument {
   total: number
   payment: { method: string; status: string; settledAt: string | null }
   refundedAmount: number
-  creditNotes: { number: string; amount: number; reason: string | null; issuedAt: string }[]
+  /** taxableValue and gst are null on credit notes issued before they were recorded (T-116) */
+  creditNotes: { number: string; amount: number; reason: string | null; issuedAt: string; taxableValue?: number | null; gst?: { cgst: number; sgst: number; total: number } | null }[]
 }
 
 export interface PrivacyRequestPayload {
@@ -390,6 +391,9 @@ export const api = {
   reports: {
     summary: (restaurantSlug: string, from?: string, to?: string): Promise<SalesReport> =>
       apiClient.get('/reports/summary', { params: { restaurantSlug, from, to } }),
+    /** Today's sales after refunds and today's order count, on every plan (T-112) */
+    today: (restaurantSlug: string): Promise<{ date: string; orders: number; netSales: number }> =>
+      apiClient.get('/reports/today', { params: { restaurantSlug } }),
   },
 
   // Restaurants
