@@ -39,7 +39,8 @@ export function OverviewPage() {
     return { from: daysAgoIso(Number(preset)), to: new Date().toISOString() }
   }, [preset, from, to])
 
-  const d = useFetch<any>(() => sa.dashboard({ ...range, compare }), [range.from, range.to, compare], { pollMs: 120000 })
+  // a preset window ends "now" on every poll, so new orders show up; a custom range is fixed
+  const d = useFetch<any>(() => sa.dashboard({ ...(preset === 'custom' ? range : { from: daysAgoIso(Number(preset)), to: new Date().toISOString() }), compare }), [preset, range.from, range.to, compare], { pollMs: 120000 })
   const data = d.data
   const bucket = data?.range.bucket ?? 'day'
   const labels = (data?.series.current ?? []).map((r: any) => bucketLabel(r.bucket, bucket))
@@ -79,7 +80,7 @@ export function OverviewPage() {
       {/* Health strip */}
       <button onClick={() => can('monitoring.view') && navigate('/super-admin/monitoring')} className="console-card flex w-full flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl px-4 py-3 text-left">
         <span className="flex items-center gap-2 text-[13.5px] font-semibold text-zinc-900 dark:text-zinc-50">
-          {L ? <Skeleton className="h-5 w-32" /> : <><span className={`h-2.5 w-2.5 rounded-full ${healthy ? 'bg-emerald-500 shadow-[0_0_0_4px_rgba(16,185,129,0.18)]' : h?.database.ok ? 'bg-amber-500' : 'bg-rose-500'}`} />{healthy ? 'All systems operational' : h?.database.ok ? 'Needs attention' : 'Database unreachable'}</>}
+          {L || !h ? <Skeleton className="h-5 w-32" /> : <><span className={`h-2.5 w-2.5 rounded-full ${healthy ? 'bg-emerald-500 shadow-[0_0_0_4px_rgba(16,185,129,0.18)]' : h?.database.ok ? 'bg-amber-500' : 'bg-rose-500'}`} />{healthy ? 'All systems operational' : h?.database.ok ? 'Needs attention' : 'Database unreachable'}</>}
         </span>
         {h && (
           <>

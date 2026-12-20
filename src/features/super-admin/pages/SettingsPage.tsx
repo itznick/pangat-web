@@ -86,7 +86,7 @@ export function SettingsPage() {
                           {f.key in draft && draft[f.key] === null && <p className="text-[12px] text-amber-600">Will be removed on save.</p>}
                         </div>
                       ) : f.type === 'datetime' ? (
-                        <TextInput type="datetime-local" disabled={!editable} value={f.key in draft ? ((draft[f.key] as string) ?? '') : toLocal(f.value as string)} onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value ? new Date(e.target.value).toISOString() : null }))} />
+                        <TextInput type="datetime-local" disabled={!editable} value={toLocal((f.key in draft ? draft[f.key] : f.value) as string)} onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value ? new Date(e.target.value).toISOString() : null }))} />
                       ) : (
                         <TextInput type={f.type === 'number' ? 'number' : f.type === 'email' ? 'email' : 'text'} min={f.min} max={f.max} disabled={!editable} value={(val(f) as string | number | null) ?? ''} onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))} />
                       )}
@@ -99,6 +99,7 @@ export function SettingsPage() {
         </div>
       </div>
 
+      {dirtyKeys.length > 0 && <div aria-hidden className="h-24" />}
       {dirtyKeys.length > 0 && (
         <Portal><div className="sa-glass fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-3xl items-center gap-3 rounded-2xl border border-zinc-200 px-4 py-3 shadow-2xl dark:border-white/10 sm:bottom-5">
           <KeyRound className="hidden h-4 w-4 text-zinc-500 sm:block" />
@@ -121,8 +122,8 @@ function FeatureFlags({ flags, editable, reload }: { flags: Row[] | null; editab
       {!flags ? <Skeleton className="h-48" /> : (
         <ul className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
           {flags.map((f) => (
-            <li key={f.feature_key} className="flex items-center gap-4 py-3.5 first:pt-0 last:pb-0">
-              <div className="min-w-0 flex-1">
+            <li key={f.feature_key} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5 first:pt-0 last:pb-0">
+              <div className="min-w-[12rem] flex-1">
                 <p className="text-[13.5px] font-medium text-zinc-900 dark:text-zinc-50">{label[f.feature_key] ?? f.feature_key} <span className="font-mono text-[11px] text-zinc-500">{f.feature_key}</span></p>
                 <p className="text-[12.5px] text-zinc-500">{f.description}{f.overrides > 0 ? ` · ${f.overrides} restaurant override${f.overrides === 1 ? '' : 's'}` : ''}</p>
               </div>

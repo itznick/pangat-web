@@ -78,7 +78,7 @@ function MerchantUsers() {
         </div>
         {list.data && <Pager page={list.data.page} limit={list.data.limit} total={list.data.total} onPage={st.setPage} />}
       </Panel>
-      <UserDrawer id={open} canManage={can('users.manage')} onClose={() => setOpen(null)} onChanged={list.reload} />
+      <UserDrawer key={open ?? ''} id={open} canManage={can('users.manage')} onClose={() => setOpen(null)} onChanged={list.reload} />
     </div>
   )
 }

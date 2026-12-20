@@ -19,12 +19,14 @@ export function CategoryNav({ categories, activeId, onChange }: CategoryNavProps
   useLayoutEffect(() => {
     const bar = document.getElementById("diner-topbar")
     if (!bar) return
-    const measure = () => setTop(Math.round(bar.getBoundingClientRect().height))
+    // On a phone held sideways the top bar scrolls away (it is not sticky there), so the category row sticks to the very top
+    const measure = () => setTop(getComputedStyle(bar).position === "sticky" ? Math.round(bar.getBoundingClientRect().height) : 0)
     measure()
-    if (typeof ResizeObserver === "undefined") return
+    window.addEventListener("resize", measure)
+    if (typeof ResizeObserver === "undefined") return () => window.removeEventListener("resize", measure)
     const ro = new ResizeObserver(measure)
     ro.observe(bar)
-    return () => ro.disconnect()
+    return () => { ro.disconnect(); window.removeEventListener("resize", measure) }
   }, [])
 
   // Keep the selected chip visible when the row overflows horizontally

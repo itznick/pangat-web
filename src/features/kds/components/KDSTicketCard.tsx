@@ -227,7 +227,7 @@ function KDSTicketCardBase({ ticket, onAdvance, onArchive, onSendBack }: KDSTick
           <div className="min-w-0">
             <p className="line-clamp-3 break-words font-semibold">{ticket.deliveryAddress}</p>
             {ticket.deliveryInstructions && (
-              <p className="text-[11px] text-purple-300/80 italic">{ticket.deliveryInstructions}</p>
+              <p className="min-w-0 break-words text-[11px] text-purple-300/80 italic">{ticket.deliveryInstructions}</p>
             )}
           </div>
         </div>
@@ -248,7 +248,7 @@ function KDSTicketCardBase({ ticket, onAdvance, onArchive, onSendBack }: KDSTick
                     key={mIdx}
                     className={cn(
                       "px-1.5 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wide",
-                      mod.name.startsWith("NO") || mod.name.startsWith("no")
+                      /^no\b/i.test(mod.name) // "No onion" is red; "Noodles" is not
                         ? "bg-rose-500/20 text-rose-300 border border-rose-500/30"
                         : "bg-zinc-800/80 text-zinc-300 border border-zinc-700/80"
                     )}
@@ -261,7 +261,7 @@ function KDSTicketCardBase({ ticket, onAdvance, onArchive, onSendBack }: KDSTick
             {item.notes && (
               <div className="mt-1.5 ml-6 flex items-start gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20">
                 <AlertCircle className="h-3.5 w-3.5 text-amber-400 flex-shrink-0 mt-0.5" />
-                <p className="text-xs text-amber-300/90 italic">"{item.notes}"</p>
+                <p className="min-w-0 break-words text-xs text-amber-300/90 italic">"{item.notes}"</p>
               </div>
             )}
           </div>

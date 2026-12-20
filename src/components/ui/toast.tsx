@@ -64,7 +64,7 @@ export function Toaster() {
           >
             <Icon className="mt-0.5 h-4 w-4 shrink-0" />
             <p className="min-w-0 flex-1 leading-snug">{t.message}</p>
-            <button type="button" onClick={() => dismiss(t.id)} aria-label="Dismiss" className="-mr-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-md opacity-70 hover:opacity-100">
+            <button type="button" onClick={() => dismiss(t.id)} aria-label="Dismiss" className="-mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-md opacity-70 hover:opacity-100">
               <X className="h-3.5 w-3.5" />
             </button>
           </div>

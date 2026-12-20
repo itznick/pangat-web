@@ -83,7 +83,7 @@ function StatBase({ label, value, hint, delta, invertDelta, icon: Icon, tone = '
         <p className="text-[12.5px] font-medium text-zinc-500 dark:text-zinc-400">{label}</p>
         {Icon && <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-xl', STAT_TONES[tone])}><Icon className="h-4 w-4" /></span>}
       </div>
-      <div className="mt-2 flex items-end gap-2">
+      <div className="mt-2 flex flex-wrap items-end gap-x-2 gap-y-1">
         {loading ? <Skeleton className="h-8 w-24" /> : <p className="font-heading text-[1.4rem] font-semibold leading-none sm:text-[1.65rem] tracking-tight tabular-nums text-zinc-900 dark:text-zinc-50">{value}</p>}
         {delta !== undefined && !loading && <Delta value={delta} invert={invertDelta} />}
       </div>
@@ -192,7 +192,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, className }: { t
   return (
     <div role="tablist" className={cn('-mx-1 flex gap-1 overflow-x-auto border-b border-zinc-200 px-1 dark:border-white/[0.08]', className)}>
       {tabs.filter((t) => !t.hidden).map((t) => (
-        <button
+        <button type="button"
           key={t.id}
           role="tab"
           aria-selected={value === t.id}
@@ -213,15 +213,15 @@ export function Tabs<T extends string>({ tabs, value, onChange, className }: { t
 
 export function Segmented<T extends string>({ options, value, onChange, size = 'md' }: { options: { id: T; label: string }[]; value: T; onChange: (v: T) => void; size?: 'sm' | 'md' }) {
   return (
-    <div role="radiogroup" className="inline-flex rounded-xl bg-zinc-500/10 p-0.5">
+    <div role="radiogroup" className="inline-flex max-w-full overflow-x-auto rounded-xl bg-zinc-500/10 p-0.5">
       {options.map((o) => (
-        <button
+        <button type="button"
           key={o.id}
           role="radio"
           aria-checked={value === o.id}
           onClick={() => onChange(o.id)}
           className={cn(
-            'rounded-[10px] font-medium transition-all',
+            'shrink-0 whitespace-nowrap rounded-[10px] font-medium transition-all',
             size === 'sm' ? 'px-2.5 py-1 text-[12px]' : 'px-3 py-1.5 text-[13px]',
             value === o.id ? 'bg-white text-zinc-900 shadow-sm dark:bg-white/[0.12] dark:text-white' : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200',
           )}
@@ -240,12 +240,14 @@ export function SearchBox({ value, onChange, placeholder = 'Search…', classNam
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        // Enter in a search box never submits the form around it (it could send a message on the Communications page)
+        onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }}
         placeholder={placeholder}
         aria-label={placeholder}
         className="h-10 w-full rounded-xl border border-zinc-200 bg-white pl-9 pr-8 text-[13.5px] text-zinc-900 placeholder:text-zinc-400 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-100"
       />
       {value && (
-        <button onClick={() => onChange('')} aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200">
+        <button type="button" onClick={() => onChange('')} aria-label="Clear search" className="absolute right-1 top-1/2 -translate-y-1/2 rounded-md p-2 text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200">
           <X className="h-3.5 w-3.5" />
         </button>
       )}
@@ -280,7 +282,7 @@ export function Toolbar({ children, onReset, active }: { children: React.ReactNo
     <div className="flex flex-wrap items-center gap-2">
       {children}
       {active && onReset && (
-        <button onClick={onReset} className="inline-flex h-10 items-center gap-1 rounded-xl px-2.5 text-[13px] text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100">
+        <button type="button" onClick={onReset} className="inline-flex h-10 items-center gap-1 rounded-xl px-2.5 text-[13px] text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100">
           <X className="h-3.5 w-3.5" /> Clear
         </button>
       )}
@@ -325,7 +327,7 @@ export function DataTable<T>({
                 return (
                   <th key={c.key} scope="col" aria-sort={active ? (order === 'asc' ? 'ascending' : 'descending') : undefined} className={cn('whitespace-nowrap px-3 py-2.5 text-left text-[11.5px] font-semibold uppercase tracking-wider text-zinc-500', c.align === 'right' && 'text-right', c.className)}>
                     {sortable ? (
-                      <button onClick={() => onSort!(c.sortKey!)} className={cn('inline-flex items-center gap-1 uppercase tracking-wider hover:text-zinc-900 dark:hover:text-zinc-100', active && 'text-zinc-900 dark:text-zinc-100')}>
+                      <button type="button" onClick={() => onSort!(c.sortKey!)} className={cn('inline-flex items-center gap-1 uppercase tracking-wider hover:text-zinc-900 dark:hover:text-zinc-100', active && 'text-zinc-900 dark:text-zinc-100')}>
                         {c.header}
                         {active ? (order === 'asc' ? <ArrowUpRight className="h-3 w-3 -rotate-45" /> : <ArrowDownRight className="h-3 w-3 rotate-[-45deg]" />) : <ChevronsUpDown className="h-3 w-3 opacity-50" />}
                       </button>
@@ -398,9 +400,9 @@ export function Pager({ page, limit, total, onPage }: { page: number; limit: num
     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 px-4 py-3 text-[12.5px] text-zinc-500 dark:border-white/[0.07]">
       <span className="tabular-nums">{from}–{to} of {total.toLocaleString('en-IN')}</span>
       <div className="flex items-center gap-1">
-        <Button variant="outline" size="icon-sm" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Previous page"><ChevronLeft className="h-4 w-4" /></Button>
+        <Button variant="outline" size="icon" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Previous page"><ChevronLeft className="h-4 w-4" /></Button>
         <span className="px-2 tabular-nums">Page {page} / {pages}</span>
-        <Button variant="outline" size="icon-sm" disabled={page >= pages} onClick={() => onPage(page + 1)} aria-label="Next page"><ChevronRight className="h-4 w-4" /></Button>
+        <Button variant="outline" size="icon" disabled={page >= pages} onClick={() => onPage(page + 1)} aria-label="Next page"><ChevronRight className="h-4 w-4" /></Button>
       </div>
     </div>
   )
@@ -422,7 +424,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
             <h2 className="text-[16px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">{title}</h2>
             {description && <p className="mt-0.5 text-[13px] text-zinc-500">{description}</p>}
           </div>
-          <button onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-500/10 hover:text-zinc-900 dark:hover:text-zinc-100"><X className="h-4 w-4" /></button>
+          <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-2.5 text-zinc-500 hover:bg-zinc-500/10 hover:text-zinc-900 dark:hover:text-zinc-100"><X className="h-4 w-4" /></button>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
         {footer && <footer className="flex flex-wrap justify-end gap-2 border-t border-zinc-100 px-5 py-3.5 dark:border-white/[0.06]">{footer}</footer>}
@@ -443,7 +445,7 @@ export function Drawer({ open, onClose, title, subtitle, children, width = 'max-
             <h2 className="truncate text-[16px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">{title}</h2>
             {subtitle && <div className="mt-0.5 text-[13px] text-zinc-500">{subtitle}</div>}
           </div>
-          <button onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-500/10 hover:text-zinc-900 dark:hover:text-zinc-100"><X className="h-4 w-4" /></button>
+          <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-2.5 text-zinc-500 hover:bg-zinc-500/10 hover:text-zinc-900 dark:hover:text-zinc-100"><X className="h-4 w-4" /></button>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
       </aside>

@@ -85,8 +85,9 @@ export function LiveDemoModal({ isOpen, onClose, onClaimPilot }: LiveDemoModalPr
               <span className="hidden sm:inline">Reset</span>
             </button>
             <button
+              type="button"
               onClick={onClose}
-              className="p-1.5 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
               aria-label="Close modal"
             >
               <X className="w-4 h-4" />

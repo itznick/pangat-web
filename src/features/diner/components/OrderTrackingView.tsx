@@ -22,11 +22,12 @@ import {
   X,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { fromPaise, linePaise, rupees } from "@/lib/money"
 import { useOrderTrackingStore } from "@/stores/useCartStore"
 import { api, errMsg } from "@/lib/api"
 import { toast } from "@/components/ui/toast"
 import { getSocket, joinOrderRoom } from "@/lib/socket"
-import type { OrderStatus } from "@/types/domain"
+import type { Order, OrderStatus } from "@/types/domain"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { buildUpiUri, payeeOf } from "../upi"
 import { PayOnlineCard } from "../PayOnlineCard"
@@ -98,6 +99,17 @@ export function OrderTrackingView({
                     settledAt: fresh.settledAt || s.order.settledAt,
                     // the order created at checkout has no payee; the server adds it (or null) on every fetch
                     payee: fresh.payee ?? null,
+                    // staff can change the items or the optional service charge before payment: always show the bill as it stands now
+                    ...(Array.isArray(fresh.items) ? { items: fresh.items } : {}),
+                    subtotal: fresh.subtotal ?? s.order.subtotal,
+                    gstAmount: fresh.gstAmount ?? s.order.gstAmount,
+                    serviceChargeAmount: fresh.serviceChargeAmount ?? s.order.serviceChargeAmount,
+                    deliveryFee: fresh.deliveryFee ?? s.order.deliveryFee,
+                    totalAmount: fresh.totalAmount ?? s.order.totalAmount,
+                    refundAmount: fresh.refundAmount ?? s.order.refundAmount,
+                    serviceChargeIncluded: fresh.serviceChargeIncluded,
+                    serviceChargeOffered: fresh.serviceChargeOffered,
+                    serviceChargeChangeable: fresh.serviceChargeChangeable,
                     onlinePayment: fresh.onlinePayment ?? { available: false },
                   }
                 : fresh,
@@ -333,8 +345,7 @@ export function OrderTrackingView({
   }
 
   const tokenId = order ? order.id.slice(-3).toUpperCase() : "…"
-  const methodName = (m?: string) => (m === "PAY_AT_COUNTER" ? "Counter" : m === "COD" ? "Cash on Delivery" : "UPI")
-  const fmtRupees = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2))
+  const methodName = (m?: string) => (m === "PAY_AT_COUNTER" ? "Counter" : m === "COD" ? "Cash on Delivery" : m === "ONLINE" ? "Online" : "UPI")
   const menuPath = tableId ? `/r/${restaurantSlug}/t/${encodeURIComponent(tableId)}` : `/r/${restaurantSlug}/t/takeaway`
   // a cancelled order is never asked for money
   const isLive = currentStatus !== "CANCELLED"
@@ -352,10 +363,6 @@ export function OrderTrackingView({
   }
 
   const handleFeedbackSubmit = async () => {
-    submitFeedback({
-      rating: selectedRating,
-      tags: selectedTags,
-    })
     const payload = {
       rating: selectedRating,
       tags: selectedTags,
@@ -366,6 +373,8 @@ export function OrderTrackingView({
     setFeedbackSubmitted(true) // optimistic; rolled back below if the server refuses
     try {
       await api.orders.submitFeedback(order.id, payload)
+      // kept on this device only once the restaurant has it, so a failed save never shows as recorded after a reload
+      submitFeedback({ rating: selectedRating, tags: selectedTags })
     } catch (err) {
       setFeedbackSubmitted(false)
       toast.error(errMsg(err, "We couldn't save your feedback. Please try again."))
@@ -633,10 +642,12 @@ export function OrderTrackingView({
                       const isSelected = selectedTags.includes(tag)
                       return (
                         <button
+                          type="button"
                           key={tag}
+                          aria-pressed={isSelected}
                           onClick={() => toggleTag(tag)}
                           className={cn(
-                            "px-3 py-1 rounded-full text-xs font-semibold border transition-all duration-200",
+                            "min-h-10 px-3.5 rounded-full text-xs font-semibold border transition-all duration-200",
                             isSelected
                               ? "bg-amber-400/20 border-amber-400 text-amber-300"
                               : "bg-zinc-800/80 border-zinc-700 text-zinc-400 hover:text-zinc-200"
@@ -653,7 +664,7 @@ export function OrderTrackingView({
                 {/* Custom feedback comment input (strictly max 250 characters) */}
                 <div className="space-y-1.5 pt-1">
                   <div className="flex items-center justify-between text-xs">
-                    <label className="text-zinc-400 font-medium">
+                    <label htmlFor="feedback-note" className="text-zinc-400 font-medium">
                       Add a quick note / compliment
                     </label>
                     <span className="text-[10px] text-zinc-500 font-mono">
@@ -661,6 +672,7 @@ export function OrderTrackingView({
                     </span>
                   </div>
                   <textarea
+                    id="feedback-note"
                     value={feedbackComment}
                     onChange={(e) => setFeedbackComment(e.target.value.slice(0, 250))}
                     maxLength={250}
@@ -673,7 +685,7 @@ export function OrderTrackingView({
                 {/* Submit Feedback */}
                 <button
                   onClick={handleFeedbackSubmit}
-                  className="w-full h-11 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-zinc-950 font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-amber-500/20 transition-all active:scale-[0.98] cursor-pointer"
+                  className="w-full h-11 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-amber-500/20 transition-all active:scale-[0.98] cursor-pointer"
                 >
                   <Heart className="h-3.5 w-3.5 fill-current" />
                   Submit Feedback
@@ -711,6 +723,8 @@ export function OrderTrackingView({
                     ? "Paid at Counter • Thank You!"
                     : order.paymentMethod === "COD"
                     ? "Paid on Delivery • Thank You!"
+                    : order.paymentMethod === "ONLINE"
+                    ? "Paid online • Thank You!"
                     : "Paid via UPI • Thank You!"}
                 </span>
                 <span className="text-[11px] text-zinc-400">
@@ -729,14 +743,14 @@ export function OrderTrackingView({
         {/* Pay at Counter Outstanding Action Card */}
         {isPayAtCounterPending && (
           <div className="bg-amber-950/20 border border-amber-500/40 rounded-2xl p-4 space-y-3.5 shadow-lg">
-            <div className="flex items-start justify-between">
+            <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Store className="h-4 w-4 text-amber-400" />
                 <span className="text-xs font-bold text-amber-300 uppercase tracking-wider">
                   Pay at Billing Counter
                 </span>
               </div>
-              <span className="text-xs font-bold text-amber-400 bg-amber-400/10 px-2.5 py-0.5 rounded-full border border-amber-400/20">
+              <span className="shrink-0 text-xs font-bold text-amber-400 bg-amber-400/10 px-2.5 py-0.5 rounded-full border border-amber-400/20">
                 ₹{Number(order.totalAmount || 0).toFixed(2)}
               </span>
             </div>
@@ -745,7 +759,7 @@ export function OrderTrackingView({
               <div className="flex items-center justify-between text-zinc-300">
                 <span className="text-zinc-400">Order Token:</span>
                 <span className="font-mono font-bold text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded">
-                  #{order.id.slice(-6).toUpperCase()}
+                  #{tokenId}
                 </span>
               </div>
               {order.tableNumber && (
@@ -789,14 +803,14 @@ export function OrderTrackingView({
         {/* Cash on Delivery Outstanding Action Card */}
         {isCodPending && (
           <div className="bg-purple-950/20 border border-purple-500/40 rounded-2xl p-4 space-y-3.5 shadow-lg">
-            <div className="flex items-start justify-between">
+            <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Bike className="h-4 w-4 text-purple-400" />
                 <span className="text-xs font-bold text-purple-300 uppercase tracking-wider">
                   Cash on Delivery (Pending)
                 </span>
               </div>
-              <span className="text-xs font-bold text-purple-400 bg-purple-400/10 px-2.5 py-0.5 rounded-full border border-purple-400/20">
+              <span className="shrink-0 text-xs font-bold text-purple-400 bg-purple-400/10 px-2.5 py-0.5 rounded-full border border-purple-400/20">
                 ₹{Number(order.totalAmount || 0).toFixed(2)}
               </span>
             </div>
@@ -868,6 +882,8 @@ export function OrderTrackingView({
                       ? "Pay at Counter Pending"
                       : order.paymentMethod === "COD"
                       ? "Cash on Delivery Pending"
+                      : order.paymentMethod === "ONLINE"
+                      ? "Online Payment Pending"
                       : "UPI Payment Pending"}
                   </span>
                 )}
@@ -876,8 +892,8 @@ export function OrderTrackingView({
 
             <div className="space-y-2">
               {order.items.map((item, idx) => (
-                <div key={idx} className="flex justify-between text-sm">
-                  <div>
+                <div key={idx} className="flex justify-between gap-3 text-sm">
+                  <div className="min-w-0 break-words">
                     <span className="text-zinc-200 font-medium">
                       {item.quantity}× {item.name}
                     </span>
@@ -887,8 +903,8 @@ export function OrderTrackingView({
                       </p>
                     )}
                   </div>
-                  <span className="text-zinc-300 font-semibold">
-                    ₹{fmtRupees((Number(item.price || 0) + item.selectedModifiers.reduce((s, m) => s + Number(m.price || 0), 0)) * item.quantity)}
+                  <span className="shrink-0 text-zinc-300 font-semibold tabular-nums">
+                    ₹{rupees(fromPaise(linePaise(item.price, item.selectedModifiers.map((m) => m.price), item.quantity)))}
                   </span>
                 </div>
               ))}
@@ -896,9 +912,10 @@ export function OrderTrackingView({
 
             <div className="border-t border-zinc-800 pt-2.5 space-y-1 text-xs text-zinc-400">
               {Number(order.subtotal || 0) > 0 && <div className="flex justify-between"><span>Subtotal</span><span>₹{Number(order.subtotal).toFixed(2)}</span></div>}
-              {Number(order.gstAmount || 0) > 0 && <div className="flex justify-between"><span>Taxes &amp; GST</span><span>₹{Number(order.gstAmount).toFixed(2)}</span></div>}
-              {Number(order.serviceChargeAmount || 0) > 0 && <div className="flex justify-between"><span>Service charge</span><span>₹{Number(order.serviceChargeAmount).toFixed(2)}</span></div>}
+              {/* GST is charged on food + service charge + delivery fee, so the charges come before it, as on the printed bill */}
+              <ServiceChargeLine order={order} token={(order.trackingToken || trackingToken) as string | undefined} />
               {Number(order.deliveryFee || 0) > 0 && <div className="flex justify-between"><span>Delivery fee</span><span>₹{Number(order.deliveryFee).toFixed(2)}</span></div>}
+              {Number(order.gstAmount || 0) > 0 && <div className="flex justify-between"><span>Taxes &amp; GST</span><span>₹{Number(order.gstAmount).toFixed(2)}</span></div>}
             </div>
 
             <div className="border-t border-zinc-800 pt-2.5 flex justify-between items-center">
@@ -966,14 +983,15 @@ export function OrderTrackingView({
             </p>
 
             {/* Copyable UPI VPA ID */}
-            <div className="flex items-center justify-between p-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs">
-              <div className="text-left">
+            <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs">
+              <div className="min-w-0 flex-1 text-left">
                 <p className="text-[10px] text-zinc-500 uppercase tracking-wider font-semibold">UPI ID / VPA</p>
-                <p className="font-mono font-bold text-zinc-200">{vpa}</p>
+                <p className="font-mono font-bold text-zinc-200 break-all">{vpa}</p>
               </div>
               <button
+                type="button"
                 onClick={handleCopyVpa}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 font-medium transition-colors"
+                className="flex shrink-0 min-h-10 items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 font-medium transition-colors"
               >
                 {copiedVpa ? (
                   <>
@@ -1009,6 +1027,66 @@ export function OrderTrackingView({
         </Dialog>
       </div>
       )}
+    </div>
+  )
+}
+
+/**
+ * The optional service charge on the guest's bill. It is never added by default (CCPA guidelines, 4 July 2022); while the bill is unpaid
+ * the guest can remove it, or add it if they want to, and the server re-prices the bill.
+ */
+function ServiceChargeLine({ order, token }: { order: Order; token?: string }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const amount = Number(order.serviceChargeAmount || 0)
+  const included = order.serviceChargeIncluded ?? amount > 0
+  const offered = Number(order.serviceChargeOffered || order.serviceChargePercent || 0)
+  const canChange = Boolean(order.serviceChargeChangeable && token && (included || offered > 0))
+  if (!included && !canChange) return null
+
+  const change = async (include: boolean) => {
+    if (!token) return
+    setBusy(true)
+    setError(null)
+    try {
+      const fresh = await api.orders.setServiceCharge(order.id, include, token)
+      useOrderTrackingStore.setState((s) => (s.order ? {
+        order: {
+          ...s.order,
+          serviceChargeAmount: fresh.serviceChargeAmount,
+          gstAmount: fresh.gstAmount,
+          totalAmount: fresh.totalAmount,
+          serviceChargeIncluded: fresh.serviceChargeIncluded,
+          serviceChargeOffered: fresh.serviceChargeOffered,
+          serviceChargeChangeable: fresh.serviceChargeChangeable,
+        },
+      } : s))
+    } catch (e) {
+      setError(errMsg(e, "Could not change the service charge. Please ask the staff."))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center justify-between gap-2">
+        <span>{included ? "Service charge (optional)" : `Service charge (${offered}%, optional)`}</span>
+        <span className="flex items-center gap-2">
+          {canChange && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => change(!included)}
+              className="inline-flex min-h-11 min-w-16 justify-center items-center rounded-lg border border-zinc-700 px-2.5 text-[11px] font-semibold text-zinc-200 hover:border-emerald-500/60 disabled:opacity-50"
+            >
+              {busy ? <Loader2 className="h-3 w-3 animate-spin" aria-label="Updating" /> : included ? "Remove" : "Add"}
+            </button>
+          )}
+          <span className="tabular-nums">{included ? `₹${amount.toFixed(2)}` : "Not added"}</span>
+        </span>
+      </div>
+      {error && <p role="alert" className="text-[11px] text-rose-300">{error}</p>}
     </div>
   )
 }

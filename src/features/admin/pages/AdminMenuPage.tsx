@@ -140,7 +140,7 @@ function ModifierBuilder({ modifiers, onChange }: ModifierBuilderProps) {
                     type="button"
                     onClick={() => updateGroup(gIdx, { isRequired: !group.isRequired })}
                     className={cn(
-                      "px-2 py-1 rounded text-[11px] font-semibold border transition-colors min-h-[32px] sm:min-h-0",
+                      "px-2 py-1 rounded text-[11px] font-semibold border transition-colors min-h-10",
                       group.isRequired
                         ? "bg-amber-500/15 border-amber-500/40 text-amber-300"
                         : "bg-slate-100 dark:bg-zinc-800 border-slate-300 dark:border-zinc-700 text-zinc-500"
@@ -151,7 +151,7 @@ function ModifierBuilder({ modifiers, onChange }: ModifierBuilderProps) {
                   <button
                     type="button"
                     onClick={() => removeGroup(gIdx)}
-                    className="p-1 rounded text-zinc-500 hover:text-rose-400 min-h-[32px] sm:min-h-0 flex items-center justify-center"
+                    className="p-1 rounded text-zinc-500 hover:text-rose-400 min-h-10 flex items-center justify-center"
                     title="Remove group"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -386,7 +386,7 @@ export function AdminMenuPage() {
           <Button
             onClick={() => setShowCategoryDialog(true)}
             variant="outline"
-            className="flex-1 sm:flex-none gap-1.5 border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white bg-white dark:bg-zinc-900 text-xs font-semibold shadow-xs min-h-[36px]"
+            className="flex-1 sm:flex-none gap-1.5 border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white bg-white dark:bg-zinc-900 text-xs font-semibold shadow-xs min-h-10"
           >
             <FolderPlus className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
             <span>Category</span>
@@ -395,7 +395,7 @@ export function AdminMenuPage() {
           <Button
             variant="outline"
             onClick={() => setShowImport(true)}
-            className="flex-1 sm:flex-none gap-1.5 text-xs font-bold min-h-[36px] cursor-pointer"
+            className="flex-1 sm:flex-none gap-1.5 text-xs font-bold min-h-10 cursor-pointer"
           >
             <FileUp className="h-3.5 w-3.5" />
             <span>Import CSV</span>
@@ -407,7 +407,7 @@ export function AdminMenuPage() {
               }
               setShowAddDialog(true)
             }}
-            className="flex-1 sm:flex-none gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs cursor-pointer min-h-[36px]"
+            className="flex-1 sm:flex-none gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs cursor-pointer min-h-10"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Add Dish</span>
@@ -643,13 +643,32 @@ export function AdminMenuPage() {
                   <div className="flex items-center justify-between gap-2 pt-1 border-t border-zinc-100 dark:border-zinc-800/60">
                     <div className="flex items-center gap-1.5">
                       <span className="text-xs text-zinc-500 font-medium">Price:</span>
+                      {/* the phone card edits the price in place too (the editor used to exist only in the desktop table) */}
+                      {editingPrice?.id === item.id ? (
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          aria-label={`Price of ${item.name}`}
+                          className="w-24 min-h-10 bg-white dark:bg-zinc-800 border border-emerald-500 rounded-lg px-2 text-base text-zinc-900 dark:text-zinc-100 focus:outline-none"
+                          value={editingPrice.value}
+                          onChange={(e) => setEditingPrice({ id: item.id, value: e.target.value })}
+                          onBlur={() => handleSavePrice(item.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") handleSavePrice(item.id)
+                            if (e.key === "Escape") setEditingPrice(null)
+                          }}
+                          autoFocus
+                        />
+                      ) : (
                       <button
+                        type="button"
                         onClick={() => setEditingPrice({ id: item.id, value: String(item.price) })}
-                        className="font-bold text-sm text-zinc-900 dark:text-white tabular-nums flex items-center gap-1 bg-zinc-100 dark:bg-zinc-800/80 px-2 py-0.5 rounded border border-zinc-200 dark:border-zinc-700"
+                        className="min-h-10 font-bold text-sm text-zinc-900 dark:text-white tabular-nums flex items-center gap-1 bg-zinc-100 dark:bg-zinc-800/80 px-2.5 rounded border border-zinc-200 dark:border-zinc-700"
                       >
                         ₹{item.price}
                         <Pencil className="h-2.5 w-2.5 text-zinc-400" />
                       </button>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-3">

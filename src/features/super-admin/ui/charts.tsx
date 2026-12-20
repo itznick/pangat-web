@@ -11,7 +11,8 @@ export const BRAND = 'var(--sa-brand)'
 function useWidth<T extends HTMLElement>(): [React.RefObject<T | null>, number] {
   const ref = React.useRef<T>(null)
   const [w, setW] = React.useState(600)
-  React.useEffect(() => {
+  // measured before the first paint, so a phone never flashes a 600px-wide chart
+  React.useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
     const ro = new ResizeObserver(([e]) => setW(Math.max(200, Math.round(e.contentRect.width))))
@@ -64,7 +65,9 @@ export function LineChart({ labels, series, height = 240, format = (n) => n.toLo
         aria-label={ariaLabel}
         className="touch-pan-y overflow-visible"
         onPointerMove={onMove}
-        onPointerLeave={() => setHover(null)}
+        onPointerDown={onMove}
+        // a finger lifting fires pointerleave at once: keep the value on screen for touch, clear it for a mouse
+        onPointerLeave={(e) => { if (e.pointerType === 'mouse') setHover(null) }}
         tabIndex={0}
         onKeyDown={(e) => {
           if (e.key === 'ArrowRight') setHover((h) => Math.min(n - 1, (h ?? -1) + 1))
@@ -159,7 +162,7 @@ export function BarChart({ data, height = 200, format = (n) => n.toLocaleString(
   const empty = data.every((d) => !d.value && !d.extra)
   return (
     <div ref={ref} className="sa-viz relative w-full">
-      <svg width={width} height={height} role="img" aria-label={ariaLabel} onPointerLeave={() => setHover(null)}>
+      <svg width={width} height={height} role="img" aria-label={ariaLabel} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setHover(null) }}>
         {[0, 0.5, 1].map((t) => (
           <g key={t}>
             <line x1={pad.l} x2={width - pad.r} y1={y(t * max)} y2={y(t * max)} stroke="var(--sa-grid)" />
@@ -171,7 +174,7 @@ export function BarChart({ data, height = 200, format = (n) => n.toLocaleString(
           const h1 = (d.value / max) * ih
           const h2 = ((d.extra ?? 0) / max) * ih
           return (
-            <g key={i} onPointerEnter={() => setHover(i)} opacity={hover === null || hover === i ? 1 : 0.55}>
+            <g key={i} onPointerEnter={() => setHover(i)} onPointerDown={() => setHover(i)} opacity={hover === null || hover === i ? 1 : 0.55}>
               <rect x={cx - slot / 2} y={pad.t} width={slot} height={ih} fill="transparent" />
               <rect x={cx - bw / 2} y={y(d.value)} width={bw} height={Math.max(0, h1)} rx={Math.min(4, bw / 2)} fill={color} />
               {h2 > 0 && <rect x={cx - bw / 2} y={y(d.value) - h2 - 2} width={bw} height={h2} rx={Math.min(4, bw / 2)} fill={secondary?.color ?? 'var(--sa-s2)'} />}

@@ -150,7 +150,7 @@ function Visual({ k, active }: { k: string; active: boolean }) {
       )
     case "prepare":
       return (
-        <div className="w-full min-w-[430px] max-w-[620px]">
+        <div className="w-full min-w-0 max-w-[620px]">
           <TabletFrame>
             <KdsScreen stage={stage} chime={chime} />
           </TabletFrame>

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { sa } from '../api'
 import { useCsvExport } from '../useCsvExport'
 import { useFetch, useListState, usePerms } from '../hooks'
-import { ago, dateOnly, dateTime, daysAgoDay, daysAgoIso, inr, num, titleCase } from '../format'
+import { ago, dateOnly, dateTime, dayEndIso, dayStartIso, daysAgoDay, daysAgoIso, inr, num, titleCase } from '../format'
 import { DataTable, Drawer, ErrorState, FilterSelect, KV, Notice, Page, Pager, Panel, Pill, SearchBox, Segmented, Skeleton, Spinner, Stat, StatusPill, Tabs, TextInput, Toolbar } from '../ui/kit'
 import { BarChart, Donut, SERIES } from '../ui/charts'
 
@@ -30,7 +30,7 @@ export function PaymentsPage() {
 function Transactions() {
   const navigate = useNavigate()
   const st = useListState({ status: '', method: '', from: '', to: '' }, { sort: 'date', order: 'desc' })
-  const list = useFetch(() => sa.payments({ ...st.params, to: st.filters.to ? `${st.filters.to}T23:59:59` : undefined }), [JSON.stringify(st.params)])
+  const list = useFetch(() => sa.payments({ ...st.params, from: dayStartIso(st.filters.from), to: dayEndIso(st.filters.to) }), [JSON.stringify(st.params)])
   const [open, setOpen] = React.useState<any | null>(null)
   const t = list.data?.totals
   return (
@@ -167,7 +167,7 @@ function Reports() {
   const [from, setFrom] = React.useState(() => daysAgoDay(30))
   const [to, setTo] = React.useState(() => daysAgoDay(0))
   const csv = useCsvExport()
-  const go = (kind: 'payments' | 'revenue-by-month' | 'subscriptions') => csv.run(kind, 'rows', kind === 'payments' ? { from, to: `${to}T23:59:59` } : {})
+  const go = (kind: 'payments' | 'revenue-by-month' | 'subscriptions') => csv.run(kind, 'rows', kind === 'payments' ? { from: dayStartIso(from), to: dayEndIso(to) } : {})
   const cards = [
     { kind: 'payments' as const, title: 'Payment transactions', desc: 'Every invoice with status, gateway references, GST split and refunds for the date range.' },
     { kind: 'revenue-by-month' as const, title: 'Revenue by month', desc: 'Collected revenue split into base amount and GST, by month.' },

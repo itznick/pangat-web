@@ -173,7 +173,7 @@ export function AdminInventoryPage() {
             size="sm"
             onClick={loadData}
             disabled={loading}
-            className="border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-semibold h-8 rounded-lg shadow-xs min-h-[40px] sm:min-h-0"
+            className="border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-semibold h-8 rounded-lg shadow-xs min-h-10"
           >
             <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${loading ? "animate-spin" : ""}`} />
             Refresh
@@ -184,7 +184,7 @@ export function AdminInventoryPage() {
             size="sm"
             onClick={() => setShowReceiveModal(true)}
             disabled={!restaurantId || ingredients.length === 0}
-            className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 text-xs font-semibold h-8 rounded-lg shadow-xs cursor-pointer min-h-[40px] sm:min-h-0"
+            className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 text-xs font-semibold h-8 rounded-lg shadow-xs cursor-pointer min-h-10"
           >
             <PackagePlus className="w-3.5 h-3.5 mr-1.5" />
             Receive Delivery
@@ -194,7 +194,7 @@ export function AdminInventoryPage() {
             size="sm"
             onClick={() => setShowAddModal(true)}
             disabled={!restaurantId}
-            className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold h-8 rounded-lg shadow-xs cursor-pointer min-h-[40px] sm:min-h-0"
+            className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold h-8 rounded-lg shadow-xs cursor-pointer min-h-10"
           >
             <Plus className="w-3.5 h-3.5 mr-1" />
             Add Ingredient
@@ -304,7 +304,7 @@ export function AdminInventoryPage() {
             aria-selected={activeTab === "INGREDIENTS"}
             onClick={() => setActiveTab("INGREDIENTS")}
             className={cn(
-              "px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap min-h-[40px] sm:min-h-0",
+              "px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap min-h-10",
               activeTab === "INGREDIENTS"
                 ? "bg-emerald-600 text-white shadow-xs"
                 : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
@@ -320,7 +320,7 @@ export function AdminInventoryPage() {
             aria-selected={activeTab === "RECIPES"}
             onClick={() => setActiveTab("RECIPES")}
             className={cn(
-              "px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap min-h-[40px] sm:min-h-0",
+              "px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap min-h-10",
               activeTab === "RECIPES"
                 ? "bg-emerald-600 text-white shadow-xs"
                 : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
@@ -336,7 +336,7 @@ export function AdminInventoryPage() {
             aria-selected={activeTab === "LEDGER"}
             onClick={() => setActiveTab("LEDGER")}
             className={cn(
-              "px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap min-h-[40px] sm:min-h-0",
+              "px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap min-h-10",
               activeTab === "LEDGER"
                 ? "bg-emerald-600 text-white shadow-xs"
                 : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
@@ -377,7 +377,7 @@ export function AdminInventoryPage() {
                     key={f.key}
                     onClick={() => setStockFilter(f.key)}
                     className={cn(
-                      "px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer min-h-[32px] sm:min-h-0",
+                      "px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer min-h-10",
                       stockFilter === f.key
                         ? "bg-emerald-600 border-emerald-600 text-white shadow-xs"
                         : "bg-white dark:bg-zinc-900/60 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:border-zinc-300 dark:hover:border-zinc-700 hover:text-zinc-900 dark:hover:text-zinc-200"
@@ -600,7 +600,7 @@ export function AdminInventoryPage() {
                           size="sm"
                           onClick={() => setEditingIngredient(ing)}
                           aria-label={`Edit ${ing.name}`}
-                          className="h-8 text-xs"
+                          className="h-10 text-xs"
                         >
                           Edit
                         </Button>
@@ -608,7 +608,7 @@ export function AdminInventoryPage() {
                           variant="outline"
                           size="sm"
                           onClick={() => setAdjustingIngredient(ing)}
-                          className="h-8 text-xs border-zinc-200 dark:border-zinc-700 inline-flex items-center gap-1.5 w-full sm:w-auto justify-center"
+                          className="h-10 text-xs border-zinc-200 dark:border-zinc-700 inline-flex items-center gap-1.5 w-full sm:w-auto justify-center"
                         >
                           <SlidersHorizontal className="w-3.5 h-3.5 text-zinc-500" />
                           <span>Adjust Stock</span>
@@ -766,7 +766,7 @@ export function AdminInventoryPage() {
                           variant="outline"
                           size="sm"
                           onClick={() => setRecipeMenuItem(item)}
-                          className="h-8 text-xs border-slate-300 dark:border-zinc-700 hover:bg-slate-100 dark:hover:bg-zinc-800 text-slate-800 dark:text-zinc-200 inline-flex items-center gap-1.5 w-full sm:w-auto justify-center"
+                          className="h-10 text-xs border-slate-300 dark:border-zinc-700 hover:bg-slate-100 dark:hover:bg-zinc-800 text-slate-800 dark:text-zinc-200 inline-flex items-center gap-1.5 w-full sm:w-auto justify-center"
                         >
                           <ChefHat className="w-3.5 h-3.5 text-amber-500" />
                           <span>{recipe ? "Edit Recipe" : "Attach Recipe"}</span>

@@ -555,7 +555,7 @@ export function KdsScreen({ stage = "new", chime = false }: { stage?: KdsStage; 
 
 export function DaySummary({ className = "" }: { className?: string }) {
   return (
-    <div className={`w-[290px] overflow-hidden rounded-[1.6rem] border border-white/10 bg-zinc-950 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.9)] ${className}`}>
+    <div className={`w-[290px] max-w-full overflow-hidden rounded-[1.6rem] border border-white/10 bg-zinc-950 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.9)] ${className}`}>
       <div className="flex items-center gap-2.5 border-b border-white/5 bg-zinc-900 px-3.5 py-2.5">
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-[11px] font-bold text-white">P</span>
         <div>

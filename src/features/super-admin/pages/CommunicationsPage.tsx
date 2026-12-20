@@ -58,12 +58,16 @@ function Compose({ onSent }: { onSent: () => void }) {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
+    // only the Send button sends: Enter in a field, or a half-filled form, never broadcasts
+    if (!valid || busy) return
     let res: any
     const ok = await run(async () => {
       res = await sa.send({ subject, body, channels, audience, targetIds: needTargets ? picked.map((p) => p.id) : undefined, templateKey: templateKey || undefined })
     })
     if (ok) {
       setResult(res)
+      // cleared so a second tap cannot send the same message again
+      setSubject(''); setBody(''); setPicked([]); setTemplateKey('')
       toast.success(`Sent to ${res.recipients} recipient${res.recipients === 1 ? '' : 's'}`)
     }
   }

@@ -167,14 +167,14 @@ function Alerts() {
           {h.ok ? `${h.sentLast7Days} sent in the last 7 days.` : h.problems.join(' ')}
         </Notice>
       )}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Stat label="Failed" value={num(h?.failed ?? 0)} tone={h?.failed ? 'rose' : 'zinc'} hint="need a retry" />
         <Stat label="Waiting to retry" value={num(h?.pending ?? 0)} tone="zinc" hint="automatic back-off" />
         <Stat label="Sent" value={num(h?.sentLast7Days ?? 0)} tone="emerald" hint="last 7 days" />
       </div>
       <Panel flush title="Alert email deliveries" description="New leads, plan-change requests, important support tickets and critical events. A failed delivery is retried automatically a few times, then waits here for you.">
         <div className="px-4 pt-3 sm:px-5">
-          <FilterSelect label="Status" value={status} onChange={setStatus} options={[{ value: 'FAILED', label: 'Failed' }, { value: 'PENDING', label: 'Waiting to retry' }, { value: 'SENT', label: 'Sent' }, { value: '', label: 'All' }]} />
+          <FilterSelect label="Status" value={status} onChange={setStatus} options={[{ value: 'FAILED', label: 'Failed' }, { value: 'PENDING', label: 'Waiting to retry' }, { value: 'SENT', label: 'Sent' }]} />
         </div>
         <div className="mt-3">
           <DataTable rows={list.data ?? undefined} loading={list.loading} error={list.error} onRetry={list.reload} rowKey={(r: any) => r.id} emptyTitle="Nothing here" emptyHint="No deliveries match this filter."

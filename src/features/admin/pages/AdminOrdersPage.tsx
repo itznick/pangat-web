@@ -1,4 +1,5 @@
 import { BillView } from "../components/BillView"
+import { ServiceChargeToggle } from "../components/ServiceChargeToggle"
 import { useQuery } from "@/hooks/useQuery"
 import { keyFor, releaseKey } from "@/lib/idempotency"
 import { resolveOps } from "../settings/operations"
@@ -121,9 +122,29 @@ export function AdminOrdersPage() {
   const staffRole = useAuthStore((s) => s.user?.role)
   // Owners and managers can refund part of a bill that was paid and served, e.g. for a cold dish (T-089)
   const canRefundPaid = staffRole === "SUPER_OWNER" || staffRole === "STORE_MANAGER"
+  // Refunds are owner/manager only on the server, whatever the order's state
   const showRefund = (o: { paymentStatus?: string; orderStatus?: string }) =>
-    o.paymentStatus === "REFUND_PENDING" || o.paymentStatus === "PARTIALLY_REFUNDED" ||
-    (canRefundPaid && o.paymentStatus === "PAID" && o.orderStatus === "COMPLETED")
+    canRefundPaid && (o.paymentStatus === "REFUND_PENDING" || o.paymentStatus === "PARTIALLY_REFUNDED" ||
+    (o.paymentStatus === "PAID" && o.orderStatus === "COMPLETED"))
+  // A cashier settles bills; moving, cancelling or archiving orders is for the floor team and managers (the API refuses cashiers)
+  const canMoveOrders = staffRole !== "CASHIER"
+  // Only an unpaid bill can be marked paid: the server refuses refunded and refund-pending ones
+  const canMarkPaid = (o: { paymentStatus?: string }) => o.paymentStatus === "PENDING" || o.paymentStatus === "FAILED"
+  const [payingId, setPayingId] = useState<string | null>(null)
+  const markPaid = async (id: string) => {
+    if (payingId) return
+    setPayingId(id)
+    try { await settleOrder(id, "PAID") } finally { setPayingId(null) }
+  }
+  const refreshActive = () => { void useAdminStore.getState().resyncOrders(outletSlug) }
+  const clearFilters = () => {
+    setSearch("")
+    setStatusFilter("all")
+    setTypeFilter("all")
+    setStartDate("")
+    setEndDate("")
+  }
+  const [submittingDialog, setSubmittingDialog] = useState(false)
   const outletSlug = currentOutlet?.slug || "pangat"
 
   // Sub-tab: "active" | "archived"
@@ -147,12 +168,19 @@ export function AdminOrdersPage() {
   const [refundAmount, setRefundAmount] = useState("")
   const [refundReason, setRefundReason] = useState("")
   const [refundMethod, setRefundMethod] = useState<'COUNTER_CASH' | 'GATEWAY_VERIFIED' | 'RAZORPAY'>('COUNTER_CASH')
+  // The server refuses a refund above what is left on the bill; say so before the request
+  const maxRefund = Math.max(0, Number(refundOrder?.totalAmount || 0) - Number(refundOrder?.refundAmount || 0))
 
   // Archived orders from the API, only while that tab is open. If the API cannot be reached, fall back to what this screen already knows.
   const archivedQuery = useQuery(
     async () => {
       try {
-        return await api.orders.list(outletSlug, { status: "ARCHIVED", startDate: startDate || undefined, endDate: endDate || undefined })
+        return await api.orders.list(outletSlug, {
+          status: "ARCHIVED",
+          // whole days in the outlet's time zone (IST): a bare date would be read as UTC midnight and cut 5½ hours off each end
+          startDate: startDate ? `${startDate}T00:00:00+05:30` : undefined,
+          endDate: endDate ? `${endDate}T23:59:59.999+05:30` : undefined,
+        })
       } catch (err) {
         console.warn("Failed to fetch archived orders from API:", err)
         return activeOrders.filter((o) => o.orderStatus === "COMPLETED")
@@ -171,7 +199,7 @@ export function AdminOrdersPage() {
       if (order.orderStatus === "COMPLETED" || order.orderStatus === "CANCELLED") return false
       const matchSearch =
         order.id.toLowerCase().includes(search.toLowerCase()) ||
-        (order.tableNumber ?? "").includes(search) ||
+        (order.tableNumber ?? "").toLowerCase().includes(search.toLowerCase()) ||
         (order.customerName ?? "").toLowerCase().includes(search.toLowerCase()) ||
         order.items.some((i) => i.name.toLowerCase().includes(search.toLowerCase()))
       const matchStatus = statusFilter === "all" || order.paymentStatus === statusFilter
@@ -186,7 +214,7 @@ export function AdminOrdersPage() {
       if (order.orderStatus !== "COMPLETED" && order.orderStatus !== "CANCELLED") return false
       const matchSearch =
         order.id.toLowerCase().includes(search.toLowerCase()) ||
-        (order.tableNumber ?? "").includes(search) ||
+        (order.tableNumber ?? "").toLowerCase().includes(search.toLowerCase()) ||
         (order.customerName ?? "").toLowerCase().includes(search.toLowerCase()) ||
         order.items.some((i) => i.name.toLowerCase().includes(search.toLowerCase()))
       const matchStatus = statusFilter === "all" || order.paymentStatus === statusFilter
@@ -244,21 +272,21 @@ export function AdminOrdersPage() {
               type="button"
               onClick={() => setActiveTab("active")}
               className={cn(
-                "px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center gap-2",
+                "min-h-10 px-3.5 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center gap-2",
                 activeTab === "active"
                   ? "bg-emerald-600 text-white shadow-xs"
                   : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
               )}
             >
               <Clock className="w-3.5 h-3.5" />
-              <span>Active ({activeOrders.filter((o) => o.orderStatus !== "COMPLETED").length})</span>
+              <span>Active ({activeOrders.filter((o) => o.orderStatus !== "COMPLETED" && o.orderStatus !== "CANCELLED").length})</span>
             </button>
 
             <button
               type="button"
               onClick={() => setActiveTab("archived")}
               className={cn(
-                "px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center gap-2",
+                "min-h-10 px-3.5 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center gap-2",
                 activeTab === "archived"
                   ? "bg-emerald-600 text-white shadow-xs"
                   : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
@@ -301,8 +329,9 @@ export function AdminOrdersPage() {
                     setStartDate("")
                     setEndDate("")
                   }}
-                  className="p-1.5 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors cursor-pointer"
+                  className="flex h-10 w-10 items-center justify-center text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors cursor-pointer"
                   title="Clear Dates"
+                  aria-label="Clear dates"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
@@ -333,7 +362,7 @@ export function AdminOrdersPage() {
                 aria-pressed={typeFilter === t}
                 onClick={() => setTypeFilter(t)}
                 className={cn(
-                  "shrink-0 whitespace-nowrap px-3 py-1.5 sm:py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer flex items-center gap-1.5 min-h-[40px] sm:min-h-0",
+                  "shrink-0 whitespace-nowrap px-3 py-1.5 sm:py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer flex items-center gap-1.5 min-h-10",
                   typeFilter === t
                     ? "bg-emerald-600 border-emerald-600 text-white shadow-xs"
                     : "bg-white dark:bg-zinc-900/60 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:border-zinc-300 dark:hover:border-zinc-700 hover:text-zinc-900 dark:hover:text-zinc-200"
@@ -356,20 +385,20 @@ export function AdminOrdersPage() {
 
             {/* Payment Filter */}
             <ScrollRow aria-label="Filter by payment status" className="-mx-4 flex items-center gap-2 px-4 sm:mx-0 sm:px-0 sm:overflow-visible">
-            {(["all", "PAID", "PENDING", "FAILED"] as const).map((s) => (
+            {(["all", "PAID", "PENDING", "FAILED", "PARTIALLY_REFUNDED", "REFUNDED"] as const).map((s) => (
               <button
                 key={s}
                 type="button"
                 aria-pressed={statusFilter === s}
                 onClick={() => setStatusFilter(s)}
                 className={cn(
-                  "shrink-0 whitespace-nowrap px-3 py-1.5 sm:py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer min-h-[40px] sm:min-h-0",
+                  "shrink-0 whitespace-nowrap px-3 py-1.5 sm:py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer min-h-10",
                   statusFilter === s
                     ? "bg-emerald-600 border-emerald-600 text-white shadow-xs"
                     : "bg-white dark:bg-zinc-900/60 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:border-zinc-300 dark:hover:border-zinc-700 hover:text-zinc-900 dark:hover:text-zinc-200"
                 )}
               >
-                {s === "all" ? "All Payments" : s}
+                {s === "all" ? "All Payments" : PAYMENT_CONFIG[s]?.label ?? s}
               </button>
             ))}
             </ScrollRow>
@@ -503,24 +532,28 @@ export function AdminOrdersPage() {
 
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1.5 flex-wrap">
-                        {order.paymentStatus !== "PAID" && activeTab === "active" && (
+                        {activeTab === "active" && (
+                          <ServiceChargeToggle order={order} outletRate={currentOutlet?.serviceChargePercentage} role={staffRole} />
+                        )}
+                        {canMarkPaid(order) && activeTab === "active" && (
                           <button
                             type="button"
-                            onClick={() => settleOrder(order.id, "PAID")}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors cursor-pointer shadow-xs"
+                            onClick={() => markPaid(order.id)}
+                            disabled={payingId === order.id}
+                            className="inline-flex min-h-9 items-center gap-1 px-2.5 py-1 rounded-lg disabled:opacity-60 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors cursor-pointer shadow-xs"
                           >
                             <Check className="h-3 w-3" />
                             <span>Mark Paid</span>
                           </button>
                         )}
 
-                        {activeTab === "active" && order.orderType === "DELIVERY" && order.orderStatus === "READY" && (
+                        {canMoveOrders && activeTab === "active" && order.orderType === "DELIVERY" && order.orderStatus === "READY" && (
                           <button
                             type="button"
                             onClick={async () => {
                               try {
                                 await api.orders.updateStatus(order.id, "DISPATCHED")
-                                fetchArchivedOrders()
+                                refreshActive()
                               } catch (e) {
                                 toast.error(errMsg(e, "Failed to dispatch order"))
                               }
@@ -533,7 +566,7 @@ export function AdminOrdersPage() {
                           </button>
                         )}
 
-                        {activeTab === "active" && order.orderType === "DELIVERY" && order.orderStatus === "DISPATCHED" && (
+                        {canMoveOrders && activeTab === "active" && order.orderType === "DELIVERY" && order.orderStatus === "DISPATCHED" && (
                           <button
                             type="button"
                             onClick={async () => {
@@ -543,7 +576,7 @@ export function AdminOrdersPage() {
                               }
                               try {
                                 await api.orders.updateStatus(order.id, "COMPLETED")
-                                fetchArchivedOrders()
+                                refreshActive()
                               } catch (e) {
                                 toast.error(errMsg(e, "Failed to mark delivered"))
                               }
@@ -556,7 +589,7 @@ export function AdminOrdersPage() {
                           </button>
                         )}
 
-                        {activeTab === "active" && order.orderStatus !== "COMPLETED" && (
+                        {canMoveOrders && activeTab === "active" && order.orderStatus !== "COMPLETED" && (
                           <button
                             type="button"
                             onClick={() => {
@@ -589,7 +622,7 @@ export function AdminOrdersPage() {
                           </button>
                         )}
 
-                        {activeTab === "active" && order.paymentStatus !== "PENDING" && (
+                        {canMoveOrders && activeTab === "active" && order.paymentStatus !== "PENDING" && (
                           <button
                             type="button"
                             onClick={async () => {
@@ -654,16 +687,11 @@ export function AdminOrdersPage() {
                           ? "No active orders match current search filters."
                           : "No past or archived orders found for selected date filters."}
                       </p>
-                      {(search || statusFilter !== "all" || startDate || endDate) && (
+                      {(search || statusFilter !== "all" || typeFilter !== "all" || startDate || endDate) && (
                         <button
                           type="button"
-                          onClick={() => {
-                            setSearch("")
-                            setStatusFilter("all")
-                            setStartDate("")
-                            setEndDate("")
-                          }}
-                          className="mt-3 text-xs font-semibold text-emerald-400 hover:text-emerald-300 cursor-pointer"
+                          onClick={clearFilters}
+                          className="mt-3 min-h-10 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 dark:hover:text-emerald-300 cursor-pointer"
                         >
                           Clear All Filters
                         </button>
@@ -740,12 +768,12 @@ export function AdminOrdersPage() {
                   <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200/60 dark:border-zinc-800/60 text-xs space-y-1">
                     {order.items.map((item, i) => (
                       <div key={i} className="flex items-center justify-between text-zinc-700 dark:text-zinc-300">
-                        <div className="truncate mr-2">
+                        <div className="min-w-0 truncate mr-2">
                           <strong className="text-emerald-600 dark:text-emerald-400 font-bold">{item.quantity}×</strong>{" "}
                           <span>{item.name}</span>
                         </div>
                         <span className="font-medium text-zinc-900 dark:text-zinc-100 tabular-nums text-[11px]">
-                          ₹{((Number(item.price || 0)) * item.quantity).toFixed(0)}
+                          ₹{((Number(item.price || 0) + (item.selectedModifiers ?? []).reduce((sum, m) => sum + Number(m.price || 0), 0)) * item.quantity).toFixed(2)}
                         </span>
                       </div>
                     ))}
@@ -759,61 +787,69 @@ export function AdminOrdersPage() {
 
                   {/* Actions Bar */}
                   <div className="flex items-center gap-1.5 flex-wrap pt-1">
-                    {order.paymentStatus !== "PAID" && activeTab === "active" && (
+                    {activeTab === "active" && (
+                      <ServiceChargeToggle order={order} outletRate={currentOutlet?.serviceChargePercentage} role={staffRole} className="min-h-10" />
+                    )}
+                    {canMarkPaid(order) && activeTab === "active" && (
                       <button
                         type="button"
-                        onClick={() => settleOrder(order.id, "PAID")}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold min-h-[36px]"
+                        onClick={() => markPaid(order.id)}
+                        disabled={payingId === order.id}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold min-h-10 disabled:opacity-60"
                       >
                         <Check className="h-3.5 w-3.5" />
                         <span>Mark Paid</span>
                       </button>
                     )}
 
-                    {activeTab === "active" && order.orderType === "DELIVERY" && order.orderStatus === "READY" && (
+                    {canMoveOrders && activeTab === "active" && order.orderType === "DELIVERY" && order.orderStatus === "READY" && (
                       <button
                         type="button"
                         onClick={async () => {
                           try {
                             await api.orders.updateStatus(order.id, "DISPATCHED")
-                            fetchArchivedOrders()
+                            refreshActive()
                           } catch (e) {
                             toast.error(errMsg(e, "Failed to dispatch order"))
                           }
                         }}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-purple-600/15 border border-purple-500/30 text-purple-700 dark:text-purple-300 text-xs font-semibold min-h-[36px]"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-purple-600/15 border border-purple-500/30 text-purple-700 dark:text-purple-300 text-xs font-semibold min-h-10"
                       >
                         <Bike className="h-3.5 w-3.5" />
                         <span>Dispatch</span>
                       </button>
                     )}
 
-                    {activeTab === "active" && order.orderType === "DELIVERY" && order.orderStatus === "DISPATCHED" && (
+                    {canMoveOrders && activeTab === "active" && order.orderType === "DELIVERY" && order.orderStatus === "DISPATCHED" && (
                       <button
                         type="button"
                         onClick={async () => {
+                          if (order.paymentStatus === "PENDING") {
+                            toast.error("The bill is still unpaid. Mark it paid before completing this delivery.")
+                            return
+                          }
                           try {
                             await api.orders.updateStatus(order.id, "COMPLETED")
-                            fetchArchivedOrders()
+                            refreshActive()
                           } catch (e) {
                             toast.error(errMsg(e, "Failed to mark delivered"))
                           }
                         }}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold min-h-[36px]"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold min-h-10"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         <span>Delivered</span>
                       </button>
                     )}
 
-                    {activeTab === "active" && order.orderStatus !== "COMPLETED" && (
+                    {canMoveOrders && activeTab === "active" && order.orderStatus !== "COMPLETED" && (
                       <button
                         type="button"
                         onClick={() => {
                           setCancellingOrder(order)
                           setCancelReason("")
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20 text-xs font-semibold min-h-[36px]"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20 text-xs font-semibold min-h-10"
                       >
                         <XCircle className="h-3.5 w-3.5" />
                         <span>Cancel</span>
@@ -830,21 +866,21 @@ export function AdminOrdersPage() {
                           setRefundReason("")
                           setRefundMethod(order.paymentMethod === "ONLINE" ? "RAZORPAY" : "COUNTER_CASH")
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-purple-600/15 text-purple-700 dark:text-purple-300 border border-purple-500/30 text-xs font-semibold min-h-[36px]"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-purple-600/15 text-purple-700 dark:text-purple-300 border border-purple-500/30 text-xs font-semibold min-h-10"
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
                         <span>Refund</span>
                       </button>
                     )}
 
-                    {activeTab === "active" && (
+                    {canMoveOrders && activeTab === "active" && order.paymentStatus !== "PENDING" && (
                       <button
                         type="button"
                         onClick={async () => {
                           await archiveOrder(order.id)
                           fetchArchivedOrders()
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 text-xs font-semibold min-h-[36px]"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 text-xs font-semibold min-h-10"
                       >
                         <Archive className="h-3.5 w-3.5 text-zinc-400" />
                         <span>Archive</span>
@@ -855,7 +891,7 @@ export function AdminOrdersPage() {
                       type="button"
                       onClick={() => setSelectedFeedbackOrder(order)}
                       className={cn(
-                        "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-semibold min-h-[36px]",
+                        "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-semibold min-h-10",
                         order.feedback
                           ? "bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-300"
                           : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700"
@@ -868,7 +904,7 @@ export function AdminOrdersPage() {
                     <button
                       type="button"
                       onClick={() => setSelectedReceiptOrder(order)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 text-xs font-semibold min-h-[36px]"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 text-xs font-semibold min-h-10"
                     >
                       <Receipt className="h-3.5 w-3.5 text-zinc-400" />
                       <span>Receipt</span>
@@ -889,6 +925,11 @@ export function AdminOrdersPage() {
                     ? "No active orders match current search filters."
                     : "No past or archived orders found for selected date filters."}
                 </p>
+                {(search || statusFilter !== "all" || typeFilter !== "all" || startDate || endDate) && (
+                  <button type="button" onClick={clearFilters} className="min-h-10 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                    Clear All Filters
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -947,7 +988,7 @@ export function AdminOrdersPage() {
                   <div>
                     <h2 className="text-base font-bold text-zinc-900 dark:text-white">Diner Feedback & Rating</h2>
                     <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                      Table {selectedFeedbackOrder.tableNumber} • #{selectedFeedbackOrder.id.slice(-6).toUpperCase()}
+                      {selectedFeedbackOrder.tableNumber ? `Table ${selectedFeedbackOrder.tableNumber}` : (selectedFeedbackOrder.customerName || "Takeaway")} • #{selectedFeedbackOrder.id.slice(-6).toUpperCase()}
                     </p>
                   </div>
                 </div>
@@ -1031,7 +1072,7 @@ export function AdminOrdersPage() {
                       No feedback submitted yet
                     </p>
                     <p className="text-xs text-zinc-500 max-w-xs mx-auto">
-                      The diner has not submitted a rating or review for Table {selectedFeedbackOrder.tableNumber} yet.
+                      The diner has not submitted a rating or review for {selectedFeedbackOrder.tableNumber ? `Table ${selectedFeedbackOrder.tableNumber}` : "this order"} yet.
                     </p>
                   </div>
                 )}
@@ -1077,14 +1118,17 @@ export function AdminOrdersPage() {
             </Button>
             <Button
               size="sm"
-              disabled={!cancelReason.trim()}
+              disabled={!cancelReason.trim() || submittingDialog}
               onClick={async () => {
-                if (cancellingOrder && cancelReason.trim()) {
+                if (cancellingOrder && cancelReason.trim() && !submittingDialog) {
+                  setSubmittingDialog(true)
                   try {
                     await cancelOrder(cancellingOrder.id, cancelReason.trim())
                     setCancellingOrder(null)
                   } catch (e) {
                     toast.error(errMsg(e, 'Failed to cancel order'))
+                  } finally {
+                    setSubmittingDialog(false)
                   }
                 }
               }}
@@ -1111,6 +1155,7 @@ export function AdminOrdersPage() {
               <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Refund Amount (₹)</label>
               <Input
                 type="number"
+                max={maxRefund}
                 step="0.01"
                 placeholder="Amount"
                 value={refundAmount}
@@ -1147,9 +1192,10 @@ export function AdminOrdersPage() {
             </Button>
             <Button
               size="sm"
-              disabled={!refundAmount || Number(refundAmount) <= 0 || !refundReason.trim()}
+              disabled={!refundAmount || Number(refundAmount) <= 0 || Number(refundAmount) > maxRefund + 0.001 || !refundReason.trim() || submittingDialog}
               onClick={async () => {
-                if (refundOrder && refundAmount && refundReason.trim()) {
+                if (refundOrder && refundAmount && refundReason.trim() && !submittingDialog) {
+                  setSubmittingDialog(true)
                   try {
                     const refundScope = `refund:${refundOrder.id}`
                     const refundBody = { refundMethod, amount: Number(refundAmount), reason: refundReason.trim() }
@@ -1159,6 +1205,8 @@ export function AdminOrdersPage() {
                     setRefundOrder(null)
                   } catch (e) {
                     toast.error(errMsg(e, 'Failed to process refund'))
+                  } finally {
+                    setSubmittingDialog(false)
                   }
                 }
               }}

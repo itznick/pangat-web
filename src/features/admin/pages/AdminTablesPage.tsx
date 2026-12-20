@@ -72,6 +72,9 @@ export function AdminTablesPage() {
   const [isRefreshing, setIsRefreshing] = useState(false)
 
   const currentOutlet = useAuthStore((s) => s.currentOutlet)
+  // Adding and removing tables is for the owner and manager (the API refuses other roles)
+  const role = useAuthStore((s) => s.user?.role)
+  const canEditFloor = role === "SUPER_OWNER" || role === "STORE_MANAGER" || role === "PLATFORM_SUPER_ADMIN"
   const outletSlug = currentOutlet?.slug || "pangat"
   const outletName = currentOutlet?.name || "Pangat Dining"
 
@@ -84,7 +87,8 @@ export function AdminTablesPage() {
   // Compute live effective status aligned with open kitchen tickets and settlements
   const effectiveTables = tables.map((t) => {
     const tableOrders = activeOrders.filter((o) => isSameTableNumber(o.tableNumber, t.tableNumber))
-    const openOrders = tableOrders.filter((o) => o.orderStatus !== "COMPLETED")
+    // a cancelled order is closed: it never keeps a table occupied
+    const openOrders = tableOrders.filter((o) => o.orderStatus !== "COMPLETED" && o.orderStatus !== "CANCELLED")
     if (openOrders.length > 0) {
       const hasCooking = openOrders.some(
         (o) => o.orderStatus === "RECEIVED" || o.orderStatus === "PREPARING"
@@ -218,7 +222,7 @@ export function AdminTablesPage() {
             size="sm"
             onClick={() => setBatchPrintOpen(true)}
             variant="outline"
-            className="flex-1 sm:flex-none gap-1.5 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-semibold cursor-pointer shadow-xs min-h-[40px] sm:min-h-0"
+            className="flex-1 sm:flex-none gap-1.5 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-semibold cursor-pointer shadow-xs min-h-10"
           >
             <Printer className="h-3.5 w-3.5" />
             <span>Print All QRs</span>
@@ -232,23 +236,25 @@ export function AdminTablesPage() {
               )}
             </span>
           )}
+          {canEditFloor && (
           <Button
             size="sm"
             onClick={handleOpenAddModal}
             disabled={atTableLimit && !canOverride}
             title={atTableLimit && !canOverride ? "Your plan's table limit is reached. Upgrade to add more." : undefined}
-            className="flex-1 sm:flex-none gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-xs min-h-[40px] sm:min-h-0"
+            className="flex-1 sm:flex-none gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-xs min-h-10"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Add Table</span>
           </Button>
+          )}
 
           <Button
             variant="outline"
             size="sm"
             onClick={handleRefresh}
             disabled={isRefreshing}
-            className="gap-2 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 text-xs shadow-xs min-h-[40px] sm:min-h-0"
+            className="gap-2 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 text-xs shadow-xs min-h-10"
           >
             <RefreshCw className={cn("h-3.5 w-3.5", isRefreshing && "animate-spin")} />
             <span>Refresh</span>
@@ -264,7 +270,7 @@ export function AdminTablesPage() {
               key={status}
               onClick={() => setFilterStatus(status)}
               className={cn(
-                "px-3 py-1.5 rounded-full text-xs font-semibold border transition-all duration-200 capitalize cursor-pointer min-h-[32px] sm:min-h-0",
+                "px-3 py-1.5 rounded-full text-xs font-semibold border transition-all duration-200 capitalize cursor-pointer min-h-10",
                 filterStatus === status
                   ? "bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-900 dark:border-zinc-100 shadow-xs"
                   : "bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:border-zinc-300 dark:hover:border-zinc-700 hover:text-zinc-900 dark:hover:text-zinc-200 shadow-xs"
@@ -309,7 +315,9 @@ export function AdminTablesPage() {
                       </span>
                     </div>
 
+                    {canEditFloor && (
                     <button
+                      type="button"
                       onClick={() => handleDelete(table.id, displayName)}
                       disabled={deletingId === table.id}
                       className="md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 flex h-9 w-9 items-center justify-center -mr-2 -mt-2 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-all cursor-pointer"
@@ -322,6 +330,7 @@ export function AdminTablesPage() {
                         <Trash2 className="h-3.5 w-3.5" />
                       )}
                     </button>
+                    )}
                   </div>
 
                   <div className="flex items-center">
@@ -377,6 +386,7 @@ export function AdminTablesPage() {
                 : "No tables currently match this filter. Select 'All Tables' to view the complete floor plan."}
             </p>
             {tables.length === 0 ? (
+              canEditFloor && (
               <Button
                 size="sm"
                 onClick={handleOpenAddModal}
@@ -385,6 +395,7 @@ export function AdminTablesPage() {
                 <Plus className="h-3.5 w-3.5 mr-1" />
                 Add Your First Table
               </Button>
+              )
             ) : (
               <Button
                 variant="outline"

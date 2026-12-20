@@ -25,7 +25,8 @@ function Stars({ value, size = 14 }: { value: number; size?: number }) {
 }
 
 /** Tables may arrive as "04" or "T04"; show both consistently. */
-const tcode = (t: string) => `T${String(t ?? "").replace(/^t/i, "")}`
+// "05" -> "T05", "T05" stays, an outdoor "OD05" stays "OD05" (it used to become "TOD05")
+const tcode = (t: string) => { const v = String(t ?? "").toUpperCase(); return /^(T|OD)/.test(v) ? v : `T${v}` }
 const tnum = (t: string) => String(t ?? "").replace(/^t/i, "")
 
 const avg = (rs: CustomerReviewItem[]) => (rs.length ? rs.reduce((s, r) => s + r.rating, 0) / rs.length : 0)

@@ -70,7 +70,7 @@ export function Proof() {
             delay={i * 120}
             className={`md:px-10 ${i > 0 ? "md:border-l md:border-white/[0.07]" : "md:pl-0"}`}
           >
-            <p className="lp-display lp-grad-text text-[4rem] sm:text-[5.2rem]">
+            <p className="lp-display lp-grad-text text-[4rem] md:text-[3.6rem] lg:text-[5.2rem]">
               <CountUp to={s.to} prefix={s.prefix} suffix={s.suffix} />
             </p>
             <p className="mt-2 text-[1.05rem] font-medium text-white">{s.label}</p>

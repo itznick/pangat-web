@@ -1,5 +1,5 @@
 import { billTotals, fromPaise, linePaise, rupees, toPaise } from "@/lib/money"
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useOnChange } from "@/hooks/useOnChange"
 import { ConsentCheckbox } from "@/features/legal/ConsentCheckbox"
 import {
@@ -40,6 +40,11 @@ interface CheckoutDrawerProps {
   /** The outlet's GST rate, so the bill shown matches what the server charges */
   gstPercentage?: number
   serviceChargePercentage?: number
+  /** The guest's choice of the optional service charge. Held by the menu page so the cart pill shows the same total. */
+  addServiceCharge?: boolean
+  onAddServiceChargeChange?: (add: boolean) => void
+  /** Ordering is paused or the outlet is closed: the order cannot be placed */
+  orderingClosed?: boolean
   onProceedToPay: (data: {
     mobile?: string
     paymentMethod: PaymentMethod
@@ -49,6 +54,7 @@ interface CheckoutDrawerProps {
     deliveryAddress?: string
     deliveryInstructions?: string
     consentAccepted?: boolean
+    addServiceCharge?: boolean
   }) => void
 }
 
@@ -61,6 +67,9 @@ export function CheckoutDrawer({
   operations = null,
   gstPercentage = 5,
   serviceChargePercentage = 0,
+  addServiceCharge = false,
+  onAddServiceChargeChange,
+  orderingClosed = false,
   onProceedToPay,
 }: CheckoutDrawerProps) {
   const ops = resolveOps(operations)
@@ -73,6 +82,9 @@ export function CheckoutDrawer({
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("UPI_INSTANT")
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false)
   const [consent, setConsent] = useState(false)
+  // The service charge is optional and off until the guest chooses it (CCPA guidelines, 4 July 2022)
+  const setAddServiceCharge = (v: boolean) => onAddServiceChargeChange?.(v)
+  const offersServiceCharge = Number(serviceChargePercentage) > 0
 
   // scanning a table QR puts the guest at that table
   useOnChange(tableId, (id) => {
@@ -114,7 +126,7 @@ export function CheckoutDrawer({
   const deliveryMin = orderType === "DELIVERY" ? Number(ops.delivery.minOrderRupees) || 0 : 0
   const isMinOrderMet = subtotal >= deliveryMin
   // The whole bill in paise, as the server prices it: GST is on food + service charge + delivery fee (T-097)
-  const bill = billTotals(toPaise(subtotal), gstPercentage, serviceChargePercentage, deliveryFee)
+  const bill = billTotals(toPaise(subtotal), gstPercentage, offersServiceCharge && addServiceCharge ? serviceChargePercentage : 0, deliveryFee)
   const gst = bill.gst
   const serviceCharge = bill.serviceCharge
   const finalTotal = bill.total
@@ -123,8 +135,8 @@ export function CheckoutDrawer({
   const cleanedPhone = mobile.replace(/\D/g, "")
   const isMobileValid =
     orderType === "DELIVERY"
-      ? cleanedPhone.length >= 10
-      : cleanedPhone.length === 0 || cleanedPhone.length >= 10
+      ? /^[6-9]\d{9}$/.test(cleanedPhone)
+      : cleanedPhone.length === 0 || /^[6-9]\d{9}$/.test(cleanedPhone)
 
   const isTableValid = orderType !== "DINE_IN" || Boolean(tableId || tableNumber.trim())
   const isNameValid = orderType === "DINE_IN" || customerName.trim().length > 0
@@ -135,11 +147,17 @@ export function CheckoutDrawer({
   const isConsentValid = !collectsPersonalData || consent
 
   const handleMobileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value.replace(/\D/g, "").slice(0, 10)
-    setMobile(val)
+    // A pasted "+91 98765 43210" or "098765 43210" keeps its 10-digit number instead of being cut short
+    let d = e.target.value.replace(/\D/g, "")
+    if (d.length > 10 && d.startsWith("91")) d = d.slice(2)
+    if (d.length > 10 && d.startsWith("0")) d = d.slice(1)
+    setMobile(d.slice(0, 10))
   }
 
   const bodyRef = useRef<HTMLDivElement>(null)
+
+  // Removing the last dish closes checkout instead of leaving an empty sheet with a disabled button
+  useEffect(() => { if (open && entries.length === 0) onClose() }, [open, entries.length, onClose])
 
   // payment cards behave as one radio group: reachable and operable from the keyboard / screen readers too
   const radioProps = (m: PaymentMethod) => ({
@@ -176,6 +194,7 @@ export function CheckoutDrawer({
       deliveryAddress: orderType === "DELIVERY" ? deliveryAddress.trim() : undefined,
       deliveryInstructions: orderType === "DELIVERY" ? deliveryInstructions.trim() : undefined,
       consentAccepted: collectsPersonalData ? true : undefined,
+      addServiceCharge: offersServiceCharge && addServiceCharge ? true : undefined,
     })
   }
 
@@ -267,10 +286,11 @@ export function CheckoutDrawer({
               </p>
             ) : (
               <div className="space-y-1 bg-zinc-900/40 p-3 rounded-xl border border-zinc-800">
-                <label className="text-xs font-semibold text-zinc-300 block">
+                <label htmlFor="co-table" className="text-xs font-semibold text-zinc-300 block">
                   Table Number <span className="text-rose-400">*</span>
                 </label>
                 <input
+                  id="co-table"
                   type="text"
                   placeholder="e.g. T01 or 1"
                   value={tableNumber}
@@ -295,10 +315,11 @@ export function CheckoutDrawer({
         {orderType !== "DINE_IN" && (
           <div className="space-y-3 bg-zinc-900/40 p-3.5 rounded-2xl border border-zinc-800/80">
             <div>
-              <label className="text-xs font-semibold text-zinc-300 block mb-1">
+              <label htmlFor="co-name" className="text-xs font-semibold text-zinc-300 block mb-1">
                 {orderType === "TAKEAWAY" ? "Pickup Customer Name *" : "Customer Name *"}
               </label>
               <input
+                id="co-name"
                 type="text"
                 placeholder="e.g. Priya Sharma"
                 value={customerName}
@@ -317,10 +338,11 @@ export function CheckoutDrawer({
             {orderType === "DELIVERY" && (
               <>
                 <div>
-                  <label className="text-xs font-semibold text-zinc-300 block mb-1">
+                  <label htmlFor="co-address" className="text-xs font-semibold text-zinc-300 block mb-1">
                     Delivery Address *
                   </label>
                   <textarea
+                    id="co-address"
                     rows={2}
                     placeholder="Flat/House number, Building, Street, Landmark"
                     value={deliveryAddress}
@@ -336,10 +358,11 @@ export function CheckoutDrawer({
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-zinc-300 block mb-1">
+                  <label htmlFor="co-notes" className="text-xs font-semibold text-zinc-300 block mb-1">
                     Delivery Instructions (Optional)
                   </label>
                   <input
+                    id="co-notes"
                     type="text"
                     placeholder="e.g. Leave with security, gate code 1234"
                     value={deliveryInstructions}
@@ -399,7 +422,7 @@ export function CheckoutDrawer({
                       type="button"
                       aria-label={`Remove one ${entry.name}`}
                       onClick={() => decrementItem(entry._localId)}
-                      className="w-10 h-10 sm:w-8 sm:h-8 rounded-lg bg-zinc-800 border border-zinc-700 flex items-center justify-center hover:bg-zinc-700 transition-colors touch-manipulation"
+                      className="w-10 h-10 rounded-lg bg-zinc-800 border border-zinc-700 flex items-center justify-center hover:bg-zinc-700 transition-colors touch-manipulation"
                     >
                       <Minus className="h-3 w-3 text-zinc-300" />
                     </button>
@@ -411,7 +434,7 @@ export function CheckoutDrawer({
                       aria-label={`Add one more ${entry.name}`}
                       onClick={() => incrementItem(entry._localId)}
                       disabled={entry.quantity >= MAX_LINE_QTY}
-                      className="w-10 h-10 sm:w-8 sm:h-8 rounded-lg bg-zinc-800 border border-zinc-700 flex items-center justify-center hover:bg-zinc-700 transition-colors touch-manipulation"
+                      className="w-10 h-10 rounded-lg bg-zinc-800 border border-zinc-700 flex items-center justify-center hover:bg-zinc-700 transition-colors touch-manipulation"
                     >
                       <Plus className="h-3 w-3 text-zinc-300" />
                     </button>
@@ -432,18 +455,26 @@ export function CheckoutDrawer({
             <span className="text-zinc-400">Subtotal</span>
             <span className="text-zinc-200 font-medium">₹{Number(subtotal || 0).toFixed(2)}</span>
           </div>
-          <div className="flex justify-between text-sm">
-            <span className="text-zinc-400 flex items-center gap-1">
-              <IndianRupee className="h-3 w-3 text-zinc-500" />
-              Taxes & GST ({gstPercentage}%)
-            </span>
-            <span className="text-zinc-200 font-medium">₹{Number(gst || 0).toFixed(2)}</span>
-          </div>
-          {serviceChargePercentage > 0 && (
-            <div className="flex justify-between text-sm">
-              <span className="text-zinc-400">Service charge ({serviceChargePercentage}%)</span>
-              <span className="text-zinc-200 font-medium">₹{Number(serviceCharge || 0).toFixed(2)}</span>
-            </div>
+          {offersServiceCharge && (
+            <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-zinc-800 bg-zinc-950/40 p-3">
+              <input
+                type="checkbox"
+                checked={addServiceCharge}
+                onChange={(e) => setAddServiceCharge(e.target.checked)}
+                className="mt-0.5 h-5 w-5 shrink-0 accent-emerald-500"
+              />
+              <span className="min-w-0 flex-1">
+                <span className="flex justify-between gap-2 text-sm">
+                  <span className="text-zinc-300">Add {serviceChargePercentage}% service charge</span>
+                  <span className={cn("font-medium tabular-nums", addServiceCharge ? "text-zinc-200" : "text-zinc-500")}>
+                    ₹{Number(addServiceCharge ? serviceCharge : billTotals(toPaise(subtotal), 0, serviceChargePercentage).serviceCharge).toFixed(2)}
+                  </span>
+                </span>
+                <span className="mt-0.5 block text-[11px] leading-snug text-zinc-500">
+                  Optional, and only added if you tick it. You can also remove it before you pay.
+                </span>
+              </span>
+            </label>
           )}
           {orderType === "DELIVERY" && (
             <div className="flex justify-between text-sm">
@@ -454,6 +485,14 @@ export function CheckoutDrawer({
               <span className="text-purple-300 font-medium">₹{deliveryFee.toFixed(2)}</span>
             </div>
           )}
+          {/* GST is charged on the food, the service charge and the delivery fee together, so it comes after them */}
+          <div className="flex justify-between text-sm">
+            <span className="text-zinc-400 flex items-center gap-1">
+              <IndianRupee className="h-3 w-3 text-zinc-500" />
+              Taxes & GST ({gstPercentage}%)
+            </span>
+            <span className="text-zinc-200 font-medium">₹{Number(gst || 0).toFixed(2)}</span>
+          </div>
           {orderType === "DELIVERY" && !isMinOrderMet && (
             <p role="alert" className="text-xs text-amber-300">
               The minimum order for delivery is ₹{deliveryMin.toFixed(2)}. Add ₹{(deliveryMin - subtotal).toFixed(2)} more or choose takeaway.
@@ -650,7 +689,7 @@ export function CheckoutDrawer({
 
         {/* Mobile Number Input Section */}
         <div className="space-y-2 pt-1">
-          <label className="flex flex-col gap-0.5 text-xs font-semibold text-zinc-300">
+          <label htmlFor="co-mobile" className="flex flex-col gap-0.5 text-xs font-semibold text-zinc-300">
             <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
               <Smartphone className="h-3.5 w-3.5 text-emerald-400" />
               Mobile Number {orderType === "DELIVERY" ? <span className="text-rose-400">*</span> : <span className="text-zinc-500 font-normal">(Optional)</span>}
@@ -667,8 +706,8 @@ export function CheckoutDrawer({
             </span>
             <input
               type="tel"
+              id="co-mobile"
               inputMode="numeric"
-              maxLength={10}
               placeholder="Enter 10-digit mobile number"
               value={mobile}
               aria-invalid={hasAttemptedSubmit && !isMobileValid}
@@ -721,13 +760,15 @@ export function CheckoutDrawer({
               ? "bg-gradient-to-r from-sky-600 to-sky-500 hover:from-sky-500 hover:to-sky-400 text-white shadow-xl shadow-sky-600/30 border border-sky-500/50"
               : paymentMethod === "COD"
               ? "bg-gradient-to-r from-purple-600 to-purple-500 hover:from-purple-500 hover:to-purple-400 text-white shadow-xl shadow-purple-600/30 border border-purple-500/50"
-              : "bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-zinc-950 shadow-xl shadow-amber-600/30 border border-amber-500/50",
-            "transition-all duration-200 active:scale-[0.98]"
+              : "bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-black shadow-xl shadow-amber-600/30 border border-amber-500/50",
+            "whitespace-normal leading-tight text-center transition-all duration-200 active:scale-[0.98]"
           )}
           onClick={handleSubmit}
-          disabled={entries.length === 0 || isSubmitting}
+          disabled={entries.length === 0 || isSubmitting || orderingClosed}
         >
-          {isSubmitting ? (
+          {orderingClosed ? (
+            "Ordering is paused right now"
+          ) : isSubmitting ? (
             <>
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
               Firing order to kitchen...

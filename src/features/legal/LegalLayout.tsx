@@ -1,19 +1,26 @@
-import type { ReactNode } from 'react'
-import { Link } from 'react-router'
+import { useEffect, type ReactNode } from 'react'
+import { Link, useLocation } from 'react-router'
 import { ArrowLeft } from 'lucide-react'
 import { PangatLogo } from '@/components/ui/PangatLogo'
 import '@/features/landing/landing.css'
 
 /** Shared frame for the Privacy Policy and Terms: readable, dark like the rest of the public site. */
 export function LegalLayout({ title, updated, children }: { title: string; updated: string; children: ReactNode }) {
+  // Privacy and Terms link to each other: open each at the top, or at the section the link names (#request)
+  const { hash, pathname } = useLocation()
+  useEffect(() => {
+    const el = hash ? document.getElementById(hash.slice(1)) : null
+    if (el) el.scrollIntoView()
+    else window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [pathname, hash])
   return (
-    <div className="lp min-h-screen">
+    <div className="lp min-h-dvh">
       <header className="mx-auto flex max-w-3xl items-center justify-between px-5 py-6 sm:px-8">
         <Link to="/" className="flex items-center gap-2.5">
           <PangatLogo size="sm" />
           <span className="font-heading text-xl font-semibold tracking-tight text-white">Pangat</span>
         </Link>
-        <Link to="/" className="inline-flex items-center gap-1.5 text-[13px] text-zinc-400 transition-colors hover:text-white">
+        <Link to="/" className="inline-flex min-h-10 items-center gap-1.5 text-[13px] text-zinc-400 transition-colors hover:text-white">
           <ArrowLeft className="h-3.5 w-3.5" /> Back to home
         </Link>
       </header>

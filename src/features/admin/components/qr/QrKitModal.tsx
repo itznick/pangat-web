@@ -128,7 +128,7 @@ export function QrKitModal({ open, onClose, outletName, outletSlug, upiVpa, tabl
                 <p className="text-[13px] text-zinc-500">{outletName}{many ? ` · ${tables.length} tables` : ""}</p>
               </div>
             </div>
-            <button onClick={onClose} className="rounded-full p-2 text-zinc-500 transition-colors hover:bg-white/10 hover:text-white" aria-label="Close"><X className="h-5 w-5" /></button>
+            <button onClick={onClose} type="button" className="flex h-11 w-11 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-white/10 hover:text-white" aria-label="Close"><X className="h-5 w-5" /></button>
           </div>
 
           <div className="grid max-h-[calc(100dvh-9rem)] gap-0 overflow-y-auto md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">

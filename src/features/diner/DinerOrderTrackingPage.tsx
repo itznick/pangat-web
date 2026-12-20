@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, useLayoutEffect } from "react"
 import { useParams, useSearchParams } from "react-router"
 import { OrderTrackingView } from "./components/OrderTrackingView"
 import { useOrderTrackingStore } from "@/stores/useCartStore"
@@ -12,6 +12,8 @@ export function DinerOrderTrackingPage() {
   const trackingToken = searchParams.get("token") || undefined
 
   const order = useOrderTrackingStore((s) => s.order)
+  // The tracker opens at the top (the token and progress), not at the scroll position of the menu the guest ordered from
+  useLayoutEffect(() => { window.scrollTo({ top: 0, behavior: "instant" }) }, [orderId])
   const clear = useOrderTrackingStore((s) => s.clear)
 
   // The browser remembers the last order it placed. A link to a different order (or another restaurant) must show THAT order,

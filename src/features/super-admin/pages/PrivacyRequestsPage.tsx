@@ -113,9 +113,9 @@ function PhoneTools() {
   return (
     <Panel title="Find and erase by phone number" description="Shows every order and demo request linked to a number. Erasing removes the name, number and address from the orders (the bill amounts stay for tax records) and deletes demo requests.">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <Field label="Phone number" className="sm:w-[260px]"><TextInput value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="98765 43210" /></Field>
+        <Field label="Phone number" className="sm:w-[260px]"><TextInput value={phone} onChange={(e) => { setPhone(e.target.value); setFound(null) /* results belong to the number that was looked up */ }} inputMode="tel" placeholder="98765 43210" /></Field>
         <Field label="Request reference (optional)" className="sm:w-[220px]"><TextInput value={ref} onChange={(e) => setRef(e.target.value.toUpperCase())} placeholder="PR-XXXXXXXX" /></Field>
-        <Button onClick={search} disabled={phone.replace(/\D/g, '').length < 10}><Search className="h-4 w-4" /> Look up</Button>
+        <Button onClick={search} disabled={busy || phone.replace(/\D/g, '').length < 10}><Search className="h-4 w-4" /> Look up</Button>
       </div>
       {found && (
         <div className="mt-5 space-y-3">

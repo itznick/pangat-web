@@ -36,6 +36,8 @@ interface CartStore {
   clearCart: () => void
   /** Drop cart lines whose dish is not on the live menu (e.g. a cart saved before the menu was rebuilt). Returns how many were removed. */
   pruneMissing: (validMenuItemIds: Iterable<string>) => number
+  /** Bring each line's dish and add-on prices up to the live menu, so checkout shows what the server will charge. Returns how many lines changed. */
+  reprice: (items: { id: string; price: number; modifiers?: { id: string; options: { name: string; price: number }[] }[] }[]) => number
   setDietaryFilter: (filter: DietaryFilter) => void
 
   // ── Computed selectors ─────────────────────────────────────────────────────
@@ -144,6 +146,27 @@ export const useCartStore = create<CartStore>()(
         const kept = get().entries.filter((e) => valid.has(e.menuItemId))
         if (kept.length !== before) set({ entries: kept })
         return before - kept.length
+      },
+
+      reprice: (items) => {
+        const byId = new Map(items.map((i) => [i.id, i]))
+        let changed = 0
+        const next = get().entries.map((e) => {
+          const live = byId.get(e.menuItemId)
+          if (!live) return e
+          const mods = e.selectedModifiers.map((m) => {
+            const group = (live.modifiers || []).find((g) => g.id === m.modifierId) ?? (live.modifiers || []).find((g) => g.options.some((o) => o.name === m.name))
+            const opt = group?.options.find((o) => o.name === m.name)
+            return opt && Number(opt.price) !== Number(m.price) ? { ...m, price: Number(opt.price) } : m
+          })
+          const priceChanged = Number(live.price) !== Number(e.price)
+          const modsChanged = mods.some((m, i) => m !== e.selectedModifiers[i])
+          if (!priceChanged && !modsChanged) return e
+          changed++
+          return { ...e, price: Number(live.price), selectedModifiers: mods }
+        })
+        if (changed) set({ entries: next })
+        return changed
       },
 
       toOrderItems: (): OrderItem[] =>

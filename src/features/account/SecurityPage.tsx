@@ -32,7 +32,7 @@ export function SecurityPage() {
   }, [token])
 
   if (!token || !user) return <Navigate to="/login" replace />
-  const home = user.role === 'PLATFORM_SUPER_ADMIN' ? '/super-admin' : user.role === 'CHEF' ? (user.restaurantSlug ? `/kds/${user.restaurantSlug}` : '/login') : '/admin'
+  const home = user.role === 'PLATFORM_SUPER_ADMIN' ? '/super-admin' : user.role === 'CHEF' ? (user.restaurantSlug ? `/kds/${user.restaurantSlug}` : '/admin') : '/admin'
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true)
@@ -80,7 +80,7 @@ export function SecurityPage() {
               <div className="flex justify-center rounded-2xl bg-white p-3"><QrCodeImage value={setup.otpauthUrl} size={200} /></div>
               <p className="break-all rounded-xl border border-white/10 bg-white/[0.03] p-3 text-center font-mono text-[13px] tracking-wider text-zinc-300">{setup.secret.match(/.{1,4}/g)?.join(' ')}</p>
               <Input inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={code} onChange={(e) => setCode(e.target.value.replace(/[^\d ]/g, ''))} placeholder="123456" className={field} />
-              <button type="button" disabled={busy || code.replace(/\s/g, '').length !== 6} onClick={() => void run(async () => { const r = await api.auth.twoFactorEnable(code); setRecovery(r.recoveryCodes); refreshFlags(true); setCode(''); setPhase('codes') })} className="lp-btn lp-btn-primary w-full !h-12 disabled:opacity-40">
+              <button type="button" disabled={busy || code.replace(/\s/g, '').length !== 6} onClick={() => void run(async () => { const r = await api.auth.twoFactorEnable(code.replace(/\s/g, '')); setRecovery(r.recoveryCodes); refreshFlags(true); setCode(''); setPhase('codes') })} className="lp-btn lp-btn-primary w-full !h-12 disabled:opacity-40">
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Verify and turn on'}
               </button>
             </div>
@@ -104,7 +104,7 @@ export function SecurityPage() {
                 <summary className="cursor-pointer text-[14px] text-zinc-300">Turn it off</summary>
                 <div className="mt-4 space-y-3">
                   <PasswordInput autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Your password" className="h-12 rounded-xl border-white/10 bg-white/[0.04] text-white" />
-                  <Input inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Code from your app (or a recovery code)" className="h-12 rounded-xl border-white/10 bg-white/[0.04] text-white" />
+                  <Input inputMode="text" autoCapitalize="characters" autoCorrect="off" spellCheck={false} value={code} onChange={(e) => setCode(e.target.value)} placeholder="Code from your app (or a recovery code)" className="h-12 rounded-xl border-white/10 bg-white/[0.04] text-white" />
                   <button type="button" disabled={busy || !password || !code} onClick={() => void run(async () => { await api.auth.twoFactorDisable(password, code); refreshFlags(false); setPassword(''); setCode(''); setPhase('off'); toast.success('Two-factor sign-in is off') })} className="lp-btn lp-btn-ghost w-full !h-11 disabled:opacity-40">Turn off two-factor</button>
                 </div>
               </details>

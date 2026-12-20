@@ -24,7 +24,11 @@ export function ago(v?: string | Date | null): string {
 
 export const titleCase = (s?: string | null) => (s ? s.toLowerCase().replace(/_/g, ' ').replace(/^\w|\s\w/g, (c) => c.toUpperCase()) : '—')
 
-export const isoDay = (d: Date) => d.toISOString().slice(0, 10)
+/** The calendar day in the browser's own time zone (IST for the team): toISOString gave yesterday between midnight and 5:30 */
+export const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+/** A day picked in a date box as the exact start / end instant in the browser's time zone, for filters */
+export const dayStartIso = (day: string) => (day ? new Date(`${day}T00:00:00`).toISOString() : undefined)
+export const dayEndIso = (day: string) => (day ? new Date(`${day}T23:59:59.999`).toISOString() : undefined)
 
 export function downloadText(filename: string, content: string, mime = 'text/plain') {
   const blob = new Blob([content], { type: `${mime};charset=utf-8` })

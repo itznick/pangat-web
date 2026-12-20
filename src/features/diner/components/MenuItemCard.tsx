@@ -31,8 +31,8 @@ function MenuItemCardBase({ item, isOutOfStock = false, orderingClosed = false, 
       )}
     >
       {/* Emoji thumbnail */}
-      <div className="flex-shrink-0 w-16 h-16 rounded-xl bg-zinc-800 flex items-center justify-center text-3xl border border-zinc-700">
-        {item.imageUrl}
+      <div className="flex-shrink-0 w-16 h-16 overflow-hidden rounded-xl bg-zinc-800 flex items-center justify-center text-3xl border border-zinc-700">
+        {item.imageUrl || "🍽️"}
       </div>
 
       {/* Content */}

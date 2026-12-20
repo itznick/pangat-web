@@ -34,7 +34,7 @@ export function DinerTopBar({ cafeName, tableId, vegOnly = false, closed = false
   }
 
   return (
-    <div id="diner-topbar" className="sticky top-0 z-30 bg-zinc-950/80 backdrop-blur-xl border-b border-white/[0.07] px-4 py-3 space-y-2.5">
+    <div id="diner-topbar" className="sticky top-0 [@media(max-height:500px)]:static z-30 bg-zinc-950/80 backdrop-blur-xl border-b border-white/[0.07] px-4 py-3 space-y-2.5">
       {/* Row 1: Cafe name + Table ID + Live connectivity */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3 min-w-0">
@@ -47,7 +47,7 @@ export function DinerTopBar({ cafeName, tableId, vegOnly = false, closed = false
 
         {/* Connectivity status pill */}
         <div className="flex shrink-0 items-center gap-1.5">
-        <ThemeToggle className="!h-8 !w-8" />
+        <ThemeToggle className="!h-10 !w-10" />
         <div
           className={cn(
             "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors",
