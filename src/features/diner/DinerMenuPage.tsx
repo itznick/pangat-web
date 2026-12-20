@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react"
+import { useState, useMemo, useEffect, useLayoutEffect } from "react"
 import { useOnChange } from "@/hooks/useOnChange"
 import { keyFor, releaseKey } from "@/lib/idempotency"
 import { useParams, useNavigate } from "react-router"
@@ -55,6 +55,11 @@ export function DinerMenuPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [loadFailed, setLoadFailed] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
+  // The guest's choice of the optional service charge (never on by default), shared by checkout and the cart pill
+  const [addServiceCharge, setAddServiceCharge] = useState(false)
+
+  // A new menu page opens at the top, not at the scroll position of the page before it
+  useLayoutEffect(() => { window.scrollTo({ top: 0, behavior: "instant" }) }, [restaurantSlug])
 
   const outOfStockIds = useKdsStore((s) => s.outOfStockIds)
   const { dietaryFilter, addItem, toOrderItems, clearCart } = useCartStore()
@@ -77,6 +82,9 @@ export function DinerMenuPage() {
           // A cart saved in this browser can hold dishes that no longer exist (menu rebuilt, dish deleted)
           const removed = useCartStore.getState().pruneMissing(data.items.map((i) => i.id))
           if (removed > 0) toast.info(`${removed} item${removed === 1 ? "" : "s"} in your cart ${removed === 1 ? "is" : "are"} no longer on the menu and ${removed === 1 ? "was" : "were"} removed.`)
+          // ...and a saved cart can carry old prices: show the prices the bill will use
+          const repriced = useCartStore.getState().reprice(data.items)
+          if (repriced > 0) toast.info("Some prices on the menu have changed. Your cart now shows the current prices.")
         }
         setIsLoading(false)
       })
@@ -106,11 +114,12 @@ export function DinerMenuPage() {
         activeCategoryId === "all" ||
         item.categoryId === activeCategoryId
 
-      // Dietary filter
+      // Dietary filter. A "Non-veg" choice saved at another outlet means nothing at a pure-veg one (its pill is hidden there)
+      const effFilter = restaurant.isVegOnly && dietaryFilter === "NON_VEG" ? "ALL" : dietaryFilter
       const dietaryMatch =
-        dietaryFilter === "ALL" ||
-        (dietaryFilter === "VEG" && item.isVeg) ||
-        (dietaryFilter === "NON_VEG" && !item.isVeg)
+        effFilter === "ALL" ||
+        (effFilter === "VEG" && item.isVeg) ||
+        (effFilter === "NON_VEG" && !item.isVeg)
 
       // Search matching (fuzzy/includes check across title, desc, category, modifiers)
       let searchMatch = true
@@ -130,7 +139,7 @@ export function DinerMenuPage() {
 
       return categoryMatch && dietaryMatch && searchMatch
     })
-  }, [menuItems, activeCategoryId, dietaryFilter, searchQuery, categoryNameMap])
+  }, [menuItems, activeCategoryId, dietaryFilter, searchQuery, categoryNameMap, restaurant.isVegOnly])
 
   // Group by category when "all" is active and not searching
   const groupedItems = useMemo(() => {
@@ -195,6 +204,7 @@ export function DinerMenuPage() {
     deliveryAddress?: string
     deliveryInstructions?: string
     consentAccepted?: boolean
+    addServiceCharge?: boolean
   }) => {
     const orderItems = toOrderItems()
     const finalTableNumber =
@@ -219,6 +229,7 @@ export function DinerMenuPage() {
           deliveryInstructions: data.deliveryInstructions,
           consentAccepted: data.consentAccepted,
           paymentMethod: data.paymentMethod,
+          addServiceCharge: data.addServiceCharge === true ? true : undefined,
           items: orderItems,
         },
         idempotencyKey,
@@ -230,6 +241,7 @@ export function DinerMenuPage() {
 
       // 3. Reset cart & navigate to live order tracking with token
       clearCart()
+      setAddServiceCharge(false)
       setShowCheckout(false)
       navigate(`/r/${restaurantSlug}/order/${placedOrder.id}?token=${placedOrder.trackingToken || ""}`)
     } catch (err) {
@@ -256,7 +268,7 @@ export function DinerMenuPage() {
       <div className="max-w-md mx-auto relative min-h-dvh bg-zinc-950 sm:border-x sm:border-white/[0.06]">
         <DinerTopBar
           cafeName={restaurant.name || (isLoading ? "Loading..." : "Pangat Dining")}
-          tableId={tableId || (activeOrder?.tableNumber ?? "Takeaway")}
+          tableId={tableId && !/^takeaway$/i.test(tableId) ? tableId : "Takeaway"}
           vegOnly={Boolean(restaurant.isVegOnly)}
           closed={orderingClosed}
         />
@@ -428,8 +440,9 @@ export function DinerMenuPage() {
               </p>
               {searchQuery && (
                 <button
+                  type="button"
                   onClick={() => setSearchQuery("")}
-                  className="mt-3 px-3.5 py-1.5 rounded-lg bg-zinc-800 text-xs font-semibold text-emerald-400 border border-zinc-700 hover:bg-zinc-700 transition-colors"
+                  className="mt-3 min-h-10 px-3.5 py-1.5 rounded-lg bg-zinc-800 text-xs font-semibold text-emerald-400 border border-zinc-700 hover:bg-zinc-700 transition-colors"
                 >
                   Clear Search
                 </button>
@@ -442,10 +455,7 @@ export function DinerMenuPage() {
         <CustomizationDrawer
           item={selectedItem}
           open={showCustomization}
-          onClose={() => {
-            setShowCustomization(false)
-            setSelectedItem(null)
-          }}
+          onClose={() => setShowCustomization(false)}
           onConfirm={handleConfirmCustomization}
         />
 
@@ -462,11 +472,14 @@ export function DinerMenuPage() {
           operations={restaurant.operations}
           gstPercentage={restaurant.gstPercentage}
           serviceChargePercentage={restaurant.serviceChargePercentage}
+          addServiceCharge={addServiceCharge}
+          onAddServiceChargeChange={setAddServiceCharge}
+          orderingClosed={orderingClosed}
           onProceedToPay={handleProceedToPay}
         />
 
         {/* Floating Cart Pill */}
-        {!showCheckout && !showCustomization && <FloatingCartPill gstPercentage={restaurant.gstPercentage} serviceChargePercentage={restaurant.serviceChargePercentage} onViewOrder={() => {
+        {!showCheckout && !showCustomization && <FloatingCartPill gstPercentage={restaurant.gstPercentage} serviceChargePercentage={addServiceCharge ? restaurant.serviceChargePercentage : 0} onViewOrder={() => {
           setOrderError(null)
           setShowCheckout(true)
         }} />}

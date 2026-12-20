@@ -226,6 +226,8 @@ export interface CreateOrderPayload {
   /** The diner agreed to the Privacy Notice (required whenever personal details are sent) */
   consentAccepted?: boolean
   paymentMethod?: PaymentMethod
+  /** The guest chose the optional service charge. Never sent as true unless they ticked it: it may not be added by default. */
+  addServiceCharge?: boolean
   items: {
     menuItemId: string
     name: string
@@ -500,6 +502,9 @@ export const api = {
       apiClient.post(`/orders/${id}/refund`, data),
     markPaid: (id: string): Promise<Order> =>
       apiClient.patch(`/orders/${id}/mark-paid`),
+    /** Add or remove the optional service charge on an unpaid bill: the guest passes the tracking token (in the body), staff pass none */
+    setServiceCharge: (id: string, include: boolean, token?: string): Promise<Order> =>
+      apiClient.patch(`/orders/${id}/service-charge`, token ? { include, token } : { include }),
     submitFeedback: (
       id: string,
       data: { rating: number; tags?: string[]; comment?: string; token?: string }

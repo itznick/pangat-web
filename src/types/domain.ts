@@ -240,6 +240,13 @@ export interface Order {
   totalAmount: number
   gstAmount: number
   serviceChargeAmount?: number
+  /** The guest chose the optional service charge (it is never added by default) */
+  serviceChargeIncluded?: boolean
+  /** The rate the order was offered, as a percentage; staff orders carry it as serviceChargePercent */
+  serviceChargeOffered?: number
+  serviceChargePercent?: number | null
+  /** The service charge can still be added or removed: the bill is unpaid, unnumbered and the order is open */
+  serviceChargeChangeable?: boolean
   subtotal?: number
   paymentStatus: PaymentStatus
   paymentMethod?: PaymentMethod

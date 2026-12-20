@@ -49,7 +49,7 @@ export function SupportPage() {
         </div>
         {list.data && <Pager page={list.data.page} limit={list.data.limit} total={list.data.total} onPage={st.setPage} />}
       </Panel>
-      <TicketDrawer id={open} meta={meta.data} canManage={can('support.manage')} onClose={() => setOpen(null)} onChanged={list.reload} />
+      <TicketDrawer key={open ?? ''} id={open} meta={meta.data} canManage={can('support.manage')} onClose={() => setOpen(null)} onChanged={list.reload} />
       {creating && <CreateTicket meta={meta.data} onClose={() => setCreating(false)} onCreated={() => { setCreating(false); list.reload() }} />}
     </Page>
   )
@@ -99,7 +99,7 @@ function TicketDrawer({ id, meta, canManage, onClose, onChanged }: { id: string 
           </section>
           {canManage && tk.status !== 'CLOSED' && (
             <form className="space-y-2" onSubmit={async (e) => { e.preventDefault(); if (await run(() => sa.ticketEvent(id!, kind, text), kind === 'NOTE' ? 'Note saved' : 'Reply sent')) { setText(''); after() } }}>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="inline-flex rounded-xl bg-zinc-500/10 p-0.5 text-[12.5px]">
                   {(['REPLY', 'NOTE'] as const).map((k) => <button type="button" key={k} onClick={() => setKind(k)} className={`rounded-[10px] px-3 py-1 font-medium ${kind === k ? 'bg-white shadow-sm dark:bg-white/[0.12]' : 'text-zinc-500'}`}>{k === 'REPLY' ? 'Reply to restaurant' : 'Internal note'}</button>)}
                 </div>

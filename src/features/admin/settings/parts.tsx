@@ -36,6 +36,34 @@ export function Input({ value, onChange, className, ...rest }: { value: string; 
   )
 }
 
+/**
+ * A number field that can hold a part-typed value such as "7." or an empty box while typing (the plain field turned "7." back into
+ * 7, so 7.5% could never be entered, and an emptied box snapped back to 0). It reports the number; an empty box counts as 0.
+ */
+export function DecimalInput({ value, onValue, ...rest }: { value: number; onValue: (n: number) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange">) {
+  const [text, setText] = React.useState(String(value))
+  const [seen, setSeen] = React.useState(value)
+  if (seen !== value) {
+    // the number changed from outside (a reset or a reload): show it, unless it is what the box already says
+    setSeen(value)
+    if ((text === "" || text === "." ? 0 : Number(text)) !== value) setText(String(value))
+  }
+  return (
+    <Input
+      value={text}
+      inputMode="decimal"
+      onChange={(v) => {
+        const t = v.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1")
+        setText(t)
+        const n = t === "" || t === "." ? 0 : Number(t)
+        setSeen(n)
+        onValue(n)
+      }}
+      {...rest}
+    />
+  )
+}
+
 export function Switch({ checked, onChange, label, desc, tone }: { checked: boolean; onChange: (v: boolean) => void; label: string; desc?: string; tone?: "good" | "warn" }) {
   return (
     <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="flex w-full items-start justify-between gap-5 text-left">

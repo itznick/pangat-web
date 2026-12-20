@@ -173,7 +173,7 @@ export function Navbar({ onOpenPilot }: NavbarProps) {
         onClick={() => setOpen(false)}
       >
         <nav
-          className="mx-auto flex h-full max-w-md flex-col justify-center gap-1 overflow-y-auto px-8 pb-10 pt-24"
+          className="mx-auto flex h-full max-w-md flex-col justify-center-safe gap-1 overflow-y-auto px-8 pb-10 pt-24"
           onClick={(e) => e.stopPropagation()}
         >
           {LINKS.map((l, i) => (

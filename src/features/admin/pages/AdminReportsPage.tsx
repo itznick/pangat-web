@@ -106,7 +106,7 @@ export function AdminReportsPage() {
             {data.daily.every((d) => d.sales === 0) ? (
               <Empty text="No paid sales in this period." />
             ) : (
-              <div className="flex h-44 items-end gap-1.5 sm:gap-2" role="img" aria-label="Daily sales bar chart">
+              <div className={cn("flex h-44 items-end", data.daily.length > 31 ? "gap-px" : "gap-1.5 sm:gap-2")} role="img" aria-label="Daily sales bar chart">
                 {data.daily.map((d) => (
                   <div key={d.day} className="group relative flex h-full min-w-0 flex-1 flex-col justify-end">
                     <div className="rounded-t-md bg-emerald-400/70 transition-colors group-hover:bg-emerald-300" style={{ height: `${Math.max(2, (d.sales / maxDaily) * 100)}%` }} title={`${d.day}: ${inr(d.sales)} · ${d.orders} orders`} />
@@ -126,7 +126,7 @@ export function AdminReportsPage() {
                       <span className="w-5 text-xs tabular-nums text-zinc-600">{i + 1}</span>
                       <span className="min-w-0 flex-1 truncate">{it.name}</span>
                       <span className="tabular-nums text-zinc-400">{it.quantity} sold</span>
-                      <span className="w-20 text-right tabular-nums text-zinc-200">{inr(it.revenue)}</span>
+                      <span className="min-w-20 shrink-0 text-right tabular-nums text-zinc-200">{inr(it.revenue)}</span>
                     </li>
                   ))}
                 </ol>
@@ -167,9 +167,9 @@ export function AdminReportsPage() {
 
 function Kpi({ label, value, note, accent, warn }: { label: string; value: string; note?: string; accent?: boolean; warn?: boolean }) {
   return (
-    <div className="console-card rounded-2xl p-4 sm:p-5">
+    <div className="console-card min-w-0 rounded-2xl p-4 sm:p-5">
       <p className="text-xs text-zinc-500">{label}</p>
-      <p className={cn("mt-1.5 text-[1.45rem] font-semibold tabular-nums tracking-tight sm:text-[1.65rem]", accent ? "text-emerald-300" : warn ? "text-amber-200" : "text-white")}>{value}</p>
+      <p className={cn("mt-1.5 break-words text-[1.15rem] font-semibold tabular-nums tracking-tight min-[400px]:text-[1.45rem] sm:text-[1.65rem]", accent ? "text-emerald-300" : warn ? "text-amber-200" : "text-white")}>{value}</p>
       {note && <p className="mt-1 text-xs text-zinc-500">{note}</p>}
     </div>
   )

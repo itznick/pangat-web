@@ -27,7 +27,7 @@ export function SettingsModal() {
               <p className="text-sm text-zinc-500">Outlet details, tax and kitchen alerts</p>
             </div>
           </div>
-          <button onClick={close} className="rounded-full p-2 text-zinc-500 transition-colors hover:bg-white/10 hover:text-white" aria-label="Close">
+          <button onClick={close} type="button" className="flex h-11 w-11 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-white/10 hover:text-white" aria-label="Close">
             <X className="h-5 w-5" />
           </button>
         </div>

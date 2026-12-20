@@ -72,7 +72,7 @@ function MetricCard({
   iconBgClass,
 }: MetricCardProps) {
   return (
-    <div className={cn("console-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between transition-all hover:-translate-y-0.5 dark:hover:border-white/[0.14]")} data-tone={bgClass ? "tinted" : undefined}>
+    <div className={cn("console-card min-w-0 rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between transition-all hover:-translate-y-0.5 dark:hover:border-white/[0.14]")} data-tone={bgClass ? "tinted" : undefined}>
       <div className="flex items-start justify-between gap-2">
         <div className={cn("w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0", iconBgClass)}>
           <Icon className={cn("h-4.5 w-4.5", accentClass)} />
@@ -92,7 +92,7 @@ function MetricCard({
         )}
       </div>
       <div className="mt-2.5">
-        <p className="font-heading text-[1.7rem] font-semibold tracking-tight tabular-nums text-zinc-900 dark:text-zinc-50">{value}</p>
+        <p className="font-heading break-words text-[1.3rem] min-[400px]:text-[1.5rem] sm:text-[1.7rem] font-semibold tracking-tight tabular-nums text-zinc-900 dark:text-zinc-50">{value}</p>
         <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 mt-1">{title}</p>
         <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">{subtitle}</p>
       </div>
@@ -130,14 +130,17 @@ function WalkInDialog({ open, onClose }: WalkInDialogProps) {
   const [submitting, setSubmitting] = useState(false)
   const [dishSearch, setDishSearch] = useState("")
   const [error, setError] = useState<string | null>(null)
+  // The service charge is optional: staff add it only when the guest asks for it (CCPA guidelines, 4 July 2022)
+  const [addService, setAddService] = useState(false)
+  const servicePct = Number(restaurant.serviceChargePercentage ?? 0)
 
   const vacantTables = tables.filter((t) => t.status === "VACANT")
 
   // The bill the kitchen ticket will carry: in paise, with GST and service charge, exactly as the server prices it (T-094, T-095)
   const totals = useMemo(() => {
     const subtotalPaise = lines.reduce((sum, l) => sum + linePaise(l.price, l.mods.map((m) => m.price), l.qty), 0)
-    return billTotals(subtotalPaise, restaurant.gstPercentage ?? 5, restaurant.serviceChargePercentage ?? 0)
-  }, [lines, restaurant.gstPercentage, restaurant.serviceChargePercentage])
+    return billTotals(subtotalPaise, restaurant.gstPercentage ?? 5, addService && servicePct > 0 ? servicePct : 0)
+  }, [lines, restaurant.gstPercentage, addService, servicePct])
 
   const itemCount = lines.reduce((s, l) => s + l.qty, 0)
   const qtyOf = (id: string) => lines.filter((l) => l.menuItemId === id).reduce((s, l) => s + l.qty, 0)
@@ -191,6 +194,7 @@ function WalkInDialog({ open, onClose }: WalkInDialogProps) {
       orderType,
       ...(targetTable ? { tableNumber: targetTable.tableNumber } : {}),
       paymentMethod: 'PAY_AT_COUNTER' as const,
+      ...(addService && servicePct > 0 ? { addServiceCharge: true } : {}),
       items: orderItems,
     }
     setSubmitting(true)
@@ -205,6 +209,7 @@ function WalkInDialog({ open, onClose }: WalkInDialogProps) {
       onClose()
       setSelectedTable("")
       setLines([])
+      setAddService(false)
     } catch (err) {
       setError(errMsg(err, "The order could not be placed. Nothing was sent to the kitchen. Check the details and try again."))
     } finally {
@@ -261,7 +266,7 @@ function WalkInDialog({ open, onClose }: WalkInDialogProps) {
               <label className="text-xs font-semibold text-zinc-400 mb-2 block">
                 Select Table
               </label>
-              <div className="grid grid-cols-6 gap-2">
+              <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
                 {vacantTables.length === 0 ? (
                   <p className="col-span-6 text-xs text-zinc-500 text-center py-4">
                     No vacant tables available.
@@ -321,7 +326,7 @@ function WalkInDialog({ open, onClose }: WalkInDialogProps) {
                             <button
                               aria-label={`Remove one ${item.name}`}
                               onClick={() => removeOne(item.id)}
-                              className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-zinc-800 border border-slate-300 dark:border-zinc-700 flex items-center justify-center text-slate-700 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-zinc-700 transition-colors text-sm font-bold"
+                              className="w-10 h-10 rounded-lg bg-slate-100 dark:bg-zinc-800 border border-slate-300 dark:border-zinc-700 flex items-center justify-center text-slate-700 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-zinc-700 transition-colors text-sm font-bold"
                             >
                               −
                             </button>
@@ -332,7 +337,7 @@ function WalkInDialog({ open, onClose }: WalkInDialogProps) {
                           aria-label={`Add one ${item.name}`}
                           onClick={() => addOne(item)}
                           className={cn(
-                            "w-8 h-8 rounded-lg border flex items-center justify-center text-sm font-bold transition-colors",
+                            "w-10 h-10 rounded-lg border flex items-center justify-center text-sm font-bold transition-colors",
                             qty > 0
                               ? "bg-emerald-600/20 border-emerald-500/40 text-emerald-400 hover:bg-emerald-600/30"
                               : "bg-slate-100 dark:bg-zinc-800 border-slate-300 dark:border-zinc-700 text-zinc-400 hover:bg-slate-200 dark:hover:bg-zinc-700"
@@ -346,6 +351,13 @@ function WalkInDialog({ open, onClose }: WalkInDialogProps) {
                 })}
             </div>
           </div>
+
+          {servicePct > 0 && (
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-slate-200 dark:border-zinc-800 px-3 py-2 text-xs text-slate-700 dark:text-zinc-300">
+              <input type="checkbox" checked={addService} onChange={(e) => setAddService(e.target.checked)} className="h-5 w-5 shrink-0 accent-emerald-500" />
+              <span>Guest asked for the {servicePct}% service charge <span className="text-slate-500 dark:text-zinc-500">(optional, never added by default)</span></span>
+            </label>
+          )}
 
           {/* Cart summary */}
           {itemCount > 0 && (
@@ -406,15 +418,23 @@ interface StockTogglePanelProps {
 
 function StockTogglePanel({ open, onClose }: StockTogglePanelProps) {
   const menuItems = useAdminStore((s) => s.menuItems)
-  const outOfStockIds = useKdsStore((s) => s.outOfStockIds)
-  const toggleOutOfStock = useKdsStore((s) => s.toggleOutOfStock)
   const toggleMenuAvailability = useAdminStore((s) => s.toggleMenuAvailability)
 
   useEscapeKey(open, onClose)
 
+  // One source of truth: the dish's own availability. This used to flip the kitchen's list and the menu separately, each with its
+  // own request, so a dish already hidden showed "In stock" and a tap could leave the two disagreeing.
   const handleToggle = (id: string) => {
-    toggleOutOfStock(id)
-    toggleMenuAvailability(id)
+    const item = menuItems.find((m) => m.id === id)
+    if (!item) return
+    const goingOut = item.isAvailable
+    void toggleMenuAvailability(id)
+    useKdsStore.setState((st) => {
+      const next = new Set(st.outOfStockIds)
+      if (goingOut) next.add(id)
+      else next.delete(id)
+      return { outOfStockIds: next }
+    })
   }
 
   return (
@@ -431,7 +451,7 @@ function StockTogglePanel({ open, onClose }: StockTogglePanelProps) {
         aria-hidden={!open}
         inert={!open}
         className={cn(
-          "absolute top-full right-0 mt-2 w-[calc(100vw-2rem)] sm:w-80 max-w-[340px] bg-[#ffffff] dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 rounded-2xl shadow-2xl z-50 overflow-hidden transition-all duration-200",
+          "absolute top-full left-0 right-0 mt-2 sm:left-auto sm:right-0 sm:w-80 sm:max-w-[340px] bg-[#ffffff] dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 rounded-2xl shadow-2xl z-50 overflow-hidden transition-all duration-200",
           open
             ? "opacity-100 translate-y-0 pointer-events-auto"
             : "opacity-0 -translate-y-2 pointer-events-none"
@@ -453,7 +473,7 @@ function StockTogglePanel({ open, onClose }: StockTogglePanelProps) {
         </div>
         <div className="max-h-72 overflow-y-auto p-2 space-y-1">
           {menuItems.map((item) => {
-            const isOutOfStock = outOfStockIds.has(item.id)
+            const isOutOfStock = !item.isAvailable
             return (
               <button
                 key={item.id}
@@ -590,7 +610,7 @@ export function AdminDashboardPage() {
         </div>
 
         {/* Header Actions */}
-        <div className="flex items-center flex-wrap gap-2 w-full sm:w-auto">
+        <div className="relative flex items-center flex-wrap gap-2 w-full sm:w-auto">
           {/* Live badge: driven by the same connection state as the warning banner (T-067) */}
           {connStatus === "offline" || connStatus === "reconnecting" ? (
             <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30" role="status">
@@ -608,11 +628,11 @@ export function AdminDashboardPage() {
           )}
 
           {/* Stock Status Quick Toggle */}
-          <div className="relative">
+          <div className="sm:relative">
             <button
               onClick={() => setShowStockToggle((p) => !p)}
               className={cn(
-                "flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer min-h-[38px]",
+                "flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer min-h-10",
                 showStockToggle
                   ? "bg-rose-600/20 border-rose-500/60 text-rose-600 dark:text-rose-300"
                   : "bg-white dark:bg-zinc-800 border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:border-zinc-400 dark:hover:border-zinc-600 hover:text-zinc-900 dark:hover:text-zinc-100"
@@ -630,7 +650,7 @@ export function AdminDashboardPage() {
           {/* Quick Walk-in Order */}
           <button
             onClick={() => setShowWalkIn(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white border border-emerald-500/50 shadow-md shadow-emerald-950/20 transition-all cursor-pointer min-h-[38px] ml-auto sm:ml-0"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white border border-emerald-500/50 shadow-md shadow-emerald-950/20 transition-all cursor-pointer min-h-10 ml-auto sm:ml-0"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Walk-in Order</span>
@@ -653,7 +673,7 @@ export function AdminDashboardPage() {
             {restaurant?.id && <GoLiveChecklist outletId={restaurant.id} role={authUser?.role} />}
 
             {/* ── Metric Cards ──────────────────────────────────────────────────────── */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <MetricCard
             title="Today's Sales"
             value={ordersLoadFailed && !todayTotals ? "–" : `₹${(todayTotals?.netSales ?? todaySales.totalRevenue).toLocaleString("en-IN")}`}
@@ -715,7 +735,7 @@ export function AdminDashboardPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5 flex-1 content-start">
+              <div className="grid grid-cols-2 min-[420px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5 flex-1 content-start">
                 {tables.length === 0 ? (
                   <div className="col-span-full py-8 text-center text-xs text-zinc-500" aria-live="polite">
                     {dataLoading

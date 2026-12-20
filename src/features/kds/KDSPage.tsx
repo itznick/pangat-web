@@ -22,6 +22,8 @@ export function KDSPage() {
   const [mobileStage, setMobileStage] = useState<"NEW" | "PREP" | "READY">("NEW")
 
   const tickets = useKdsStore((s) => s.tickets)
+  // the first load says so instead of showing an "All clear" kitchen that has not been read yet
+  const firstLoad = useKdsStore((s) => s.isLoading) && tickets.length === 0
   const advanceTicket = useKdsStore((s) => s.advanceTicket)
   const sendBackTicket = useKdsStore((s) => s.sendBackTicket)
   const archiveTicket = useKdsStore((s) => s.archiveTicket)
@@ -82,18 +84,22 @@ export function KDSPage() {
   const connStatus = useConnectionStore((s) => s.status)
   const lastSyncedAt = useConnectionStore((s) => s.lastSyncedAt)
 
-  // Chime + banner when the store counts a new alert (the store already applied the sound and outlet preferences).
-  // Only a change of chimeCount counts: flipping the Sound switch must not replay the last alert.
+  // Chime when the store counts a sound alert (it already applied the sound and outlet preferences); the banner shows for every new
+  // order the outlet wants flagged, sound or not, so a muted kitchen still sees it. Only a change of the counters counts: flipping
+  // the Sound switch must not replay the last alert.
+  const newOrderSeq = useKdsStore((s) => s.newOrderSeq)
   const lastChime = useRef(chimeCount)
-  useOnChange(chimeCount, (c) => { if (c !== 0) setShowChimeToast(true) })
   useEffect(() => {
     if (chimeCount === lastChime.current) return
     lastChime.current = chimeCount
-    if (chimeCount === 0) return
-    playKitchenChime()
+    if (chimeCount !== 0) playKitchenChime()
+  }, [chimeCount])
+  useOnChange(newOrderSeq, (c) => { if (c !== 0) setShowChimeToast(true) })
+  useEffect(() => {
+    if (newOrderSeq === 0) return
     const timer = setTimeout(() => setShowChimeToast(false), 2500)
     return () => clearTimeout(timer)
-  }, [chimeCount])
+  }, [newOrderSeq])
 
   // Oldest first in every column: the order that has waited longest is always at the top, never buried under newer ones
   const oldestFirst = useMemo(() => [...tickets].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()), [tickets])
@@ -149,7 +155,7 @@ export function KDSPage() {
 
       {/* Audio alert chime visual indicator */}
       {showChimeToast && (
-        <div className="absolute top-16 right-3 sm:right-6 z-50 flex items-center gap-2.5 bg-emerald-500 text-zinc-950 px-4 py-2.5 rounded-xl font-semibold text-xs shadow-xl shadow-emerald-950/50 border border-emerald-400/50 animate-in fade-in slide-in-from-top-2 duration-200">
+        <div role="status" className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 lg:left-auto lg:translate-x-0 lg:right-6 lg:top-20 lg:bottom-auto z-50 flex items-center gap-2.5 bg-emerald-500 text-zinc-950 px-4 py-2.5 rounded-xl font-semibold text-xs shadow-xl shadow-emerald-950/50 border border-emerald-400/50 animate-in fade-in slide-in-from-top-2 duration-200">
           <BellRing className="h-4 w-4 animate-pulse" />
           <span>New Order Received</span>
         </div>
@@ -179,7 +185,7 @@ export function KDSPage() {
               role="tab"
               aria-selected={mobileStage === col.id}
               onClick={() => setMobileStage(col.id)}
-              className={`flex-1 min-w-0 min-h-10 py-1.5 px-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 whitespace-nowrap ${
+              className={`flex-1 min-w-0 min-h-11 py-1.5 px-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 whitespace-nowrap ${
                 mobileStage === col.id
                   ? "bg-zinc-800 text-white shadow-xs"
                   : "text-zinc-500 hover:text-zinc-300"
@@ -187,7 +193,7 @@ export function KDSPage() {
             >
               <div className={`w-1.5 h-1.5 rounded-full ${col.dotColor}`} />
               <span>{col.short}</span>
-              <span className="text-[10px] font-mono opacity-80">({col.count})</span>
+              <span className="text-[11px] font-mono opacity-80">({col.count})</span>
             </button>
           ))}
         </ScrollRow>
@@ -196,7 +202,7 @@ export function KDSPage() {
           variant="outline"
           size="sm"
           onClick={() => setShowOutOfStock(true)}
-          className="gap-1.5 border-amber-500/30 text-amber-400 hover:bg-amber-500/10 hover:border-amber-500/50 text-xs font-medium shadow-xs shrink-0 h-10 sm:h-8"
+          className="gap-1.5 border-amber-500/30 text-amber-400 hover:bg-amber-500/10 hover:border-amber-500/50 text-xs font-medium shadow-xs shrink-0 h-11"
         >
           <AlertTriangle className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Out of Stock Items</span>
@@ -213,7 +219,7 @@ export function KDSPage() {
               <div className={`w-2 h-2 rounded-full ${col.dotColor}`} />
               <h2 className={`text-sm font-semibold tracking-tight ${col.color}`}>{col.label}</h2>
               <span className="ml-auto text-xs font-medium text-zinc-500">
-                {col.count === 0 ? "All clear" : `${col.count} ticket${col.count > 1 ? "s" : ""}`}
+                {firstLoad ? "Loading…" : col.count === 0 ? "All clear" : `${col.count} ticket${col.count > 1 ? "s" : ""}`}
               </span>
             </div>
 
@@ -222,7 +228,7 @@ export function KDSPage() {
               {col.tickets.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-10 text-zinc-700">
                   <LayoutGrid className="h-8 w-8 mb-2" />
-                  <p className="text-xs font-medium">No tickets</p>
+                  <p className="text-xs font-medium">{firstLoad ? "Loading tickets…" : "No tickets"}</p>
                 </div>
               ) : (
                 col.tickets.map((ticket) => (
@@ -247,7 +253,7 @@ export function KDSPage() {
             <div className={`w-2 h-2 rounded-full ${activeMobileColumn.dotColor}`} />
             <h2 className={`text-sm font-semibold tracking-tight ${activeMobileColumn.color}`}>{activeMobileColumn.label}</h2>
             <span className="ml-auto text-xs font-medium text-zinc-500">
-              {activeMobileColumn.count === 0 ? "All clear" : `${activeMobileColumn.count} ticket${activeMobileColumn.count > 1 ? "s" : ""}`}
+              {firstLoad ? "Loading…" : activeMobileColumn.count === 0 ? "All clear" : `${activeMobileColumn.count} ticket${activeMobileColumn.count > 1 ? "s" : ""}`}
             </span>
           </div>
 
@@ -255,7 +261,7 @@ export function KDSPage() {
             {activeMobileColumn.tickets.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 text-zinc-700 md:col-span-2">
                 <LayoutGrid className="h-8 w-8 mb-2" />
-                <p className="text-xs font-medium">No tickets in this stage</p>
+                <p className="text-xs font-medium">{firstLoad ? "Loading tickets…" : "No tickets in this stage"}</p>
               </div>
             ) : (
               activeMobileColumn.tickets.map((ticket) => (

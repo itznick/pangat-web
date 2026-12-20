@@ -8,7 +8,7 @@ import { api, errMsg } from "@/lib/api"
 import { cn } from "@/lib/utils"
 import type { DayKey, OutletOperations } from "@/types/domain"
 import { DAY_ORDER, HHMM, resolveOps } from "../settings/operations"
-import { Card, Field, Input, Switch } from "../settings/parts"
+import { Card, DecimalInput, Field, Input, Switch } from "../settings/parts"
 import { PageHeader, PageShell } from "@/components/console/PageHeader"
 import { TeamSection } from "../settings/TeamSection"
 import { UpiConfirmation } from "../settings/UpiConfirmation"
@@ -319,10 +319,10 @@ export function AdminSettingsPage({ embedded = false }: { embedded?: boolean } =
                 {ops.orderTypes.delivery && (
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Field label="Delivery fee (₹)" error={problems.deliveryFee} hint="Added to every delivery order. Use 0 for free delivery.">
-                      <Input value={String(ops.delivery.feeRupees)} onChange={(v) => setOps({ delivery: { ...ops.delivery, feeRupees: Number(v.replace(/[^\d.]/g, "")) || 0 } })} inputMode="decimal" className="!w-32" />
+                      <DecimalInput value={ops.delivery.feeRupees} onValue={(n) => setOps({ delivery: { ...ops.delivery, feeRupees: n } })} className="!w-32" />
                     </Field>
                     <Field label="Minimum order for delivery (₹)" error={problems.deliveryMin} hint="Food total before tax. Use 0 for no minimum.">
-                      <Input value={String(ops.delivery.minOrderRupees)} onChange={(v) => setOps({ delivery: { ...ops.delivery, minOrderRupees: Number(v.replace(/[^\d.]/g, "")) || 0 } })} inputMode="decimal" className="!w-32" />
+                      <DecimalInput value={ops.delivery.minOrderRupees} onValue={(n) => setOps({ delivery: { ...ops.delivery, minOrderRupees: n } })} className="!w-32" />
                     </Field>
                   </div>
                 )}
@@ -347,14 +347,14 @@ export function AdminSettingsPage({ embedded = false }: { embedded?: boolean } =
               <Card title="GST" desc={isOwner ? "Applied to every guest bill and printed on receipts." : "Applied to every guest bill. Only the owner can change tax details."}>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_140px]">
                   <Field label="GSTIN" optional error={problems.gstin}><Input value={form.gstin} onChange={(v) => set("gstin", v.toUpperCase())} disabled={!isOwner} className="font-mono uppercase" maxLength={15} placeholder="27AAAAA0000A1Z5" /></Field>
-                  <Field label="GST rate (%)" error={problems.gst}><Input value={String(form.gstPercentage)} onChange={(v) => set("gstPercentage", Number(v.replace(/[^\d.]/g, "")) || 0)} disabled={!isOwner} inputMode="decimal" /></Field>
+                  <Field label="GST rate (%)" error={problems.gst}><DecimalInput value={form.gstPercentage} onValue={(n) => set("gstPercentage", n)} disabled={!isOwner} /></Field>
                 </div>
                 <Field label="HSN / SAC code" optional hint="9963 is the usual code for restaurant services."><Input value={form.hsnSac} onChange={(v) => set("hsnSac", v)} disabled={!isOwner} className="!w-40 font-mono" maxLength={10} /></Field>
                 <Field label="FSSAI licence number" optional error={problems.fssai} hint="14 digits. The law requires it on every bill; it is printed on yours automatically."><Input value={form.fssaiLicense} onChange={(v) => set("fssaiLicense", v.replace(/\D/g, "").slice(0, 14))} disabled={!isOwner} className="!w-56 font-mono" inputMode="numeric" maxLength={14} placeholder="12345678901234" /></Field>
               </Card>
-              <Card title="Service charge" desc="An optional percentage of the bill, shown to guests as its own line before they pay. Set 0 to turn it off.">
-                <Field label="Service charge (%)" error={problems.service} hint="GST is calculated on the food total; service charge is added on top.">
-                  <Input value={String(form.serviceChargePercentage)} onChange={(v) => set("serviceChargePercentage", Number(v.replace(/[^\d.]/g, "")) || 0)} disabled={!isOwner} inputMode="decimal" className="!w-32" />
+              <Card title="Service charge" desc="Offered to guests as an optional line they can choose at checkout. By law it is never added to a bill by default, and a guest can remove it before paying. Set 0 to stop offering it.">
+                <Field label="Service charge (%)" error={problems.service} hint="When a guest chooses it, GST is charged on the food, the service charge and any delivery fee together.">
+                  <DecimalInput value={form.serviceChargePercentage} onValue={(n) => set("serviceChargePercentage", n)} disabled={!isOwner} className="!w-32" />
                 </Field>
               </Card>
               <Card title="Settlement" desc="Where guest payments land.">

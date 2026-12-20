@@ -161,15 +161,14 @@ export function CustomizationDrawer({ item, open, onClose, onConfirm }: Customiz
       </DrawerContent>
 
       <DrawerFooter className="shrink-0 border-t border-zinc-800/80 pt-3 pb-6 sm:pb-4">
-        {/* Quantity selector */}
-        <div className="flex items-center justify-between mb-4">
-          <span className="text-sm font-medium text-zinc-300">Quantity</span>
-          <div className="flex items-center gap-3">
+        {/* Quantity and Add on one row, so a phone held sideways keeps room for the options above */}
+        <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2" role="group" aria-label="Quantity">
             <button
               type="button"
               aria-label="Decrease quantity"
               onClick={() => setQuantity(Math.max(1, quantity - 1))}
-              className="w-11 h-11 min-w-[44px] min-h-[44px] sm:w-9 sm:h-9 sm:min-w-0 sm:min-h-0 rounded-lg bg-zinc-800 flex items-center justify-center text-zinc-300 hover:bg-zinc-700 transition-colors border border-zinc-700 touch-manipulation"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg bg-zinc-800 flex items-center justify-center text-zinc-300 hover:bg-zinc-700 transition-colors border border-zinc-700 touch-manipulation"
             >
               <Minus className="h-3.5 w-3.5" />
             </button>
@@ -179,20 +178,20 @@ export function CustomizationDrawer({ item, open, onClose, onConfirm }: Customiz
               aria-label="Increase quantity"
               onClick={() => setQuantity(Math.min(MAX_LINE_QTY, quantity + 1))}
               disabled={quantity >= MAX_LINE_QTY}
-              className="w-11 h-11 min-w-[44px] min-h-[44px] sm:w-9 sm:h-9 sm:min-w-0 sm:min-h-0 rounded-lg bg-emerald-600 flex items-center justify-center text-white hover:bg-emerald-500 transition-colors touch-manipulation disabled:opacity-40"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg bg-emerald-600 flex items-center justify-center text-white hover:bg-emerald-500 transition-colors touch-manipulation disabled:opacity-40"
             >
               <Plus className="h-3.5 w-3.5" />
             </button>
           </div>
-        </div>
 
         <Button
-          className="w-full h-12 text-sm font-bold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/30 min-h-[44px] touch-manipulation disabled:bg-zinc-800 disabled:text-zinc-400 disabled:shadow-none disabled:opacity-100"
+          className="h-12 min-w-0 flex-1 whitespace-normal leading-tight text-sm font-bold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/30 min-h-[44px] touch-manipulation disabled:bg-zinc-800 disabled:text-zinc-400 disabled:shadow-none disabled:opacity-100"
           onClick={handleConfirm}
           disabled={Boolean(missingRequired)}
         >
           {missingRequired ? `Choose ${missingRequired.name} to continue` : `Add to Order • ₹${Number.isInteger(totalPrice) ? totalPrice : totalPrice.toFixed(2)}`}
         </Button>
+        </div>
       </DrawerFooter>
     </Drawer>
   )

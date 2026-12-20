@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { errMsg } from '@/lib/api'
 import { sa } from '../api'
 import { useFetch, usePerms } from '../hooks'
-import { dateOnly, inr } from '../format'
+import { dateOnly, inr, isoDay } from '../format'
 import { DataTable, Field, Modal, Notice, Panel, Pill, SelectInput, Spinner, TextInput, useAction, type Column } from '../ui/kit'
 import { usePlans } from '../shared'
 
@@ -66,7 +66,8 @@ function CouponEditor({ coupon, onClose, onSaved }: { coupon: any | null; onClos
   const { busy, run } = useAction()
   const plans = usePlans()
   const used = Number(coupon?.redemptionCount ?? 0) > 0
-  const toLocal = (v?: string | null) => (v ? new Date(v).toISOString().slice(0, 10) : '')
+  // the coupon's day as the team reads it (local time), not the UTC day
+  const toLocal = (v?: string | null) => (v ? isoDay(new Date(v)) : '')
   const [f, setF] = React.useState({
     code: coupon?.code ?? '', description: coupon?.description ?? '', discountType: coupon?.discountType ?? 'PERCENT', discountValue: String(coupon?.discountValue ?? ''),
     duration: coupon?.duration ?? 'ONCE', durationCycles: String(coupon?.durationCycles ?? 3), validFrom: toLocal(coupon?.validFrom), validUntil: toLocal(coupon?.validUntil),
@@ -85,7 +86,7 @@ function CouponEditor({ coupon, onClose, onSaved }: { coupon: any | null; onClos
     const body: any = {
       description: f.description.trim() || undefined, discountType: f.discountType, discountValue: Number(f.discountValue), duration: f.duration,
       ...(f.duration === 'REPEATING' ? { durationCycles: Number(f.durationCycles) } : {}),
-      validFrom: f.validFrom ? new Date(f.validFrom).toISOString() : coupon ? null : undefined,
+      validFrom: f.validFrom ? new Date(`${f.validFrom}T00:00:00`).toISOString() : coupon ? null : undefined, // local midnight, not 05:30 IST
       validUntil: f.validUntil ? new Date(`${f.validUntil}T23:59:59`).toISOString() : coupon ? null : undefined,
       maxRedemptions: f.maxRedemptions ? Number(f.maxRedemptions) : coupon ? null : undefined, perOrgLimit: Number(f.perOrgLimit) || 1,
       applicablePlanCodes: f.plans, applicableIntervals: f.intervals,

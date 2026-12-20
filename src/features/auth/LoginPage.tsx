@@ -43,9 +43,11 @@ export function LoginPage() {
   const existingToken = useAuthStore((s) => s.token)
 
   // Already signed in: don't make people sign in again, send them where they work
-  if (existingUser && existingToken && !isLoading) {
+  // A kitchen account without a known outlet stays on this page (sending it to /login again looped forever).
+  const kitchenSlug = useAuthStore.getState().currentOutlet?.slug || existingUser?.restaurantSlug
+  if (existingUser && existingToken && !isLoading && (existingUser.role !== 'CHEF' || kitchenSlug)) {
     const role = existingUser.role
-    const home = role === 'PLATFORM_SUPER_ADMIN' ? '/super-admin' : role === 'CHEF' ? (existingUser.restaurantSlug ? `/kds/${existingUser.restaurantSlug}` : '/login') : '/admin'
+    const home = role === 'PLATFORM_SUPER_ADMIN' ? '/super-admin' : role === 'CHEF' ? `/kds/${kitchenSlug}` : '/admin'
     return <Navigate to={home} replace />
   }
 
@@ -178,7 +180,8 @@ export function LoginPage() {
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string | string[] } }; message?: string }
       const m = e.response?.data?.message
-      setErrorMsg((Array.isArray(m) ? m.join('. ') : m) || e.message || 'Login failed. Please check your credentials.')
+      // errMsg keeps the reference number of a server fault, so the owner can quote it to support
+      setErrorMsg((Array.isArray(m) ? m.join('. ') : m) || errMsg(err, 'Login failed. Please check your credentials.'))
     } finally {
       setIsLoading(false)
     }
@@ -188,7 +191,7 @@ export function LoginPage() {
     'h-12 rounded-xl border-white/10 bg-white/[0.04] pl-10 text-[15px] text-white placeholder:text-zinc-600 transition-colors focus-visible:border-emerald-400/60 focus-visible:bg-white/[0.06] focus-visible:ring-2 focus-visible:ring-emerald-400/20'
 
   return (
-    <div className="lp relative grid min-h-screen overflow-hidden lg:grid-cols-[1.05fr_1fr]">
+    <div className="lp relative grid min-h-dvh overflow-hidden lg:grid-cols-[1.05fr_1fr]">
       {/* Brand side */}
       <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-white/[0.06] p-12 lg:flex">
         <div className="lp-aurora" aria-hidden>
@@ -277,6 +280,8 @@ export function LoginPage() {
                   onClick={() => {
                     setMode(m)
                     setErrorMsg(null)
+                    // a code step belongs to the account it was asked for: switching tabs starts over
+                    setOtpStep(false); setTotpStep(false); setOtp(''); setTotp('')
                   }}
                   className={`relative z-10 min-h-11 cursor-pointer rounded-full py-2 text-[13px] font-medium transition-colors ${mode === m ? 'text-white' : 'text-zinc-500 hover:text-zinc-300'}`}
                 >
@@ -330,7 +335,7 @@ export function LoginPage() {
                         type="email"
                         autoComplete="email"
                         value={email}
-                        onChange={(e) => setEmail(e.target.value)}
+                        onChange={(e) => { setEmail(e.target.value); setOtpStep(false); setTotpStep(false); setOtp(''); setTotp('') }}
                         placeholder="owner@yourbrand.com"
                         className={field}
                         required
@@ -407,7 +412,7 @@ export function LoginPage() {
                         id="pin"
                         type="password"
                         inputMode="numeric"
-                        autoComplete="one-time-code"
+                        autoComplete="off"
                         maxLength={6}
                         value={pinCode}
                         onChange={(e) => setPinCode(e.target.value.replace(/\D/g, ''))}
@@ -427,7 +432,7 @@ export function LoginPage() {
                   <label htmlFor="totp" className="mb-1.5 block text-[13px] text-zinc-400">Code from your authenticator app</label>
                   <div className="relative">
                     <KeyRound className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-                    <Input id="totp" inputMode="numeric" autoComplete="one-time-code" value={totp} onChange={(e) => setTotp(e.target.value)} placeholder="123456" className={`${field} text-center font-mono text-lg tracking-[0.3em]`} required autoFocus />
+                    <Input id="totp" inputMode="text" autoCapitalize="characters" autoCorrect="off" spellCheck={false} autoComplete="one-time-code" value={totp} onChange={(e) => setTotp(e.target.value)} placeholder="123456" className={`${field} text-center font-mono text-lg tracking-[0.3em]`} required autoFocus />
                   </div>
                   <p className="mt-1.5 text-[12px] text-zinc-600">Lost your phone? Enter one of your recovery codes instead.</p>
                 </div>

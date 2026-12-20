@@ -78,7 +78,7 @@ export function OutOfStockDrawer({ open, onClose }: OutOfStockDrawerProps) {
                   )}
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="text-lg">{item.imageUrl}</span>
+                    <span className="w-7 shrink-0 overflow-hidden whitespace-nowrap text-lg">{item.imageUrl || "🍽️"}</span>
                     <div className="min-w-0">
                       <p className={cn("truncate text-sm font-medium", is86d ? "text-rose-300 line-through" : "text-zinc-200")}>
                         {item.name}

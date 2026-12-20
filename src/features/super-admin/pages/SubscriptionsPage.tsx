@@ -42,7 +42,7 @@ function SubsTab({ canExport }: { canExport: boolean }) {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Stat label="Active" value={num(counts.ACTIVE)} loading={!sum} onClick={() => st.setFilter('status', 'ACTIVE')} />
         <Stat label="On trial" value={num(counts.TRIAL)} tone="sky" loading={!sum} onClick={() => st.setFilter('status', 'TRIAL')} />
-        <Stat label="Grace period" value={num((counts.GRACE_PERIOD ?? 0) + (counts.PAST_DUE ?? 0))} tone="amber" loading={!sum} hint="renewal not yet collected" onClick={() => st.setFilter('status', 'GRACE_PERIOD')} />
+        <Stat label="Grace period" value={num(counts.GRACE_PERIOD ?? 0)} tone="amber" loading={!sum} hint={counts.PAST_DUE ? `${num(counts.PAST_DUE)} more past due` : 'renewal not yet collected'} onClick={() => st.setFilter('status', 'GRACE_PERIOD')} />
         <Stat label="Expired" value={num(counts.EXPIRED)} tone="rose" loading={!sum} hint={`${num(counts.CANCELLED)} cancelled`} onClick={() => st.setFilter('status', 'EXPIRED')} />
         <Stat label="Ending in 7 days" value={num(sum?.expiringIn7Days)} tone="violet" loading={!sum} hint={sum?.withoutSubscription ? `${sum.withoutSubscription} restaurants have no plan` : 'active + trial'} />
       </div>
@@ -50,7 +50,7 @@ function SubsTab({ canExport }: { canExport: boolean }) {
         <div className="space-y-3 px-4 pt-4 sm:px-5">
           <div className="flex flex-wrap gap-1.5">
             {CHIPS.map(([v, l]) => (
-              <button key={v} onClick={() => st.setFilter('status', v)} className={`rounded-full px-3 py-1 text-[12.5px] font-medium transition-colors ${st.filters.status === v ? 'bg-emerald-500/15 text-emerald-700 ring-1 ring-emerald-500/30 dark:text-emerald-300' : 'bg-zinc-500/10 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100'}`}>{l}{v && counts[v] !== undefined ? ` · ${counts[v]}` : ''}</button>
+              <button type="button" key={v} onClick={() => st.setFilter('status', v)} className={`min-h-9 rounded-full px-3 py-2 text-[12.5px] font-medium transition-colors ${st.filters.status === v ? 'bg-emerald-500/15 text-emerald-700 ring-1 ring-emerald-500/30 dark:text-emerald-300' : 'bg-zinc-500/10 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100'}`}>{l}{v && counts[v] !== undefined ? ` · ${counts[v]}` : ''}</button>
             ))}
           </div>
           <Toolbar onReset={st.reset} active={st.active}>
@@ -264,7 +264,8 @@ function PlanEditor({ plan, features, unavailable, onClose, onSaved }: { plan: a
     }
     if (plan) body.isActive = f.isActive
     if (plan && termsChanged && ack) body.acknowledgeSubscriberImpact = true
-    else body.code = f.code.trim().toUpperCase()
+    // the code is set when a plan is created; an update may not send it (the API refuses unknown fields)
+    if (!plan) body.code = f.code.trim().toUpperCase()
     try {
       let over: any[] = []
       const ok = await run(async () => {

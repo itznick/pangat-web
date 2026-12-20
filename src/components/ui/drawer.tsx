@@ -40,7 +40,7 @@ const Drawer = ({ open, onClose, children, className }: DrawerProps) => {
           className
         )}
       >
-        <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-zinc-700 mb-4" />
+        <div className="mx-auto mt-2 h-1.5 w-12 shrink-0 rounded-full bg-zinc-700 mb-2 [@media(min-height:500px)]:mt-3 [@media(min-height:500px)]:mb-4" />
         {children}
       </div>
     </>

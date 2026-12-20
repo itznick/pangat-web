@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { sa } from '../api'
 import { useFetch, useListState } from '../hooks'
 import { useCsvExport } from '../useCsvExport'
-import { ago, dateTime, titleCase } from '../format'
+import { ago, dateTime, dayEndIso, dayStartIso, titleCase } from '../format'
 import { DataTable, Drawer, FilterSelect, KV, Notice, Page, Pager, Panel, Pill, SearchBox, TextInput, Toolbar, type Tone } from '../ui/kit'
 
 const CAT_TONE: Record<string, Tone> = { RESTAURANT: 'info', SUBSCRIPTION: 'good', PLAN: 'good', USER: 'violet', PAYMENT: 'warn', SETTINGS: 'warn', SECURITY: 'bad', SUPPORT: 'neutral', COMMUNICATION: 'neutral', SYSTEM: 'neutral' }
@@ -14,12 +14,12 @@ const CAT_TONE: Record<string, Tone> = { RESTAURANT: 'info', SUBSCRIPTION: 'good
 export function AuditPage() {
   const navigate = useNavigate()
   const st = useListState({ category: '', action: '', from: '', to: '' }, { limit: 30 })
-  const list = useFetch(() => sa.audit({ ...st.params, to: st.filters.to ? `${st.filters.to}T23:59:59` : undefined }), [JSON.stringify(st.params)])
+  const list = useFetch(() => sa.audit({ ...st.params, from: dayStartIso(st.filters.from), to: dayEndIso(st.filters.to) }), [JSON.stringify(st.params)])
   const [open, setOpen] = React.useState<any | null>(null)
   const facets = list.data?.facets as { actions: string[]; categories: string[] } | undefined
 
   const csv = useCsvExport()
-  const exportCsv = () => csv.run('audit', 'entries', { q: st.q, category: st.filters.category, action: st.filters.action, from: st.filters.from, to: st.filters.to ? `${st.filters.to}T23:59:59` : undefined })
+  const exportCsv = () => csv.run('audit', 'entries', { q: st.q, category: st.filters.category, action: st.filters.action, from: dayStartIso(st.filters.from), to: dayEndIso(st.filters.to) })
 
   return (
     <Page title="Audit log" description="Who did what, to which record, and when. Entries are append-only: the database itself refuses edits and deletions." actions={<Button variant="outline" onClick={exportCsv} disabled={csv.exporting}><Download className="h-4 w-4" /> Export CSV</Button>}>

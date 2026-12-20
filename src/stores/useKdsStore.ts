@@ -36,6 +36,8 @@ interface KdsStore {
   /** The server refused the kitchen feed (plan / switch): the page shows the upgrade notice */
   accessDenied: boolean
   chimeCount: number
+  /** Counts new orders the kitchen should see a banner for, whether or not sound is on (a muted kitchen still needs to see it) */
+  newOrderSeq: number
   outOfStockIds: Set<string>
   /** The outlet's dishes and category names, for the Out of Stock sheet (a chef on this screen never opens the admin app) */
   menuItems: MenuItem[]
@@ -97,6 +99,7 @@ export const useKdsStore = create<KdsStore>((set, get) => ({
   wakeLock: 'inactive' as WakeLockState,
   accessDenied: false,
   chimeCount: 0,
+  newOrderSeq: 0,
   outOfStockIds: new Set<string>(),
   menuItems: [],
   categoryNames: {},
@@ -167,7 +170,8 @@ export const useKdsStore = create<KdsStore>((set, get) => ({
         set((s) => {
           const r = reconcileTickets(s.tickets, list, startedAt, arrivedAt)
           const ring = r.missedNew.length > 0 && s.soundEnabled && s.alertNewOrders
-          return { tickets: r.tickets, accessDenied: false, chimeCount: ring ? s.chimeCount + 1 : s.chimeCount }
+          const seen = r.missedNew.length > 0 && s.alertNewOrders
+          return { tickets: r.tickets, accessDenied: false, chimeCount: ring ? s.chimeCount + 1 : s.chimeCount, newOrderSeq: seen ? s.newOrderSeq + 1 : s.newOrderSeq }
         })
         useConnectionStore.getState().syncFinished(true)
       } catch (err) {
@@ -209,6 +213,7 @@ export const useKdsStore = create<KdsStore>((set, get) => ({
         return {
           tickets: [order, ...s.tickets.filter((t) => t.id !== order.id)],
           chimeCount: !already && s.soundEnabled && s.alertNewOrders ? s.chimeCount + 1 : s.chimeCount,
+          newOrderSeq: !already && s.alertNewOrders ? s.newOrderSeq + 1 : s.newOrderSeq,
         }
       })
     })
@@ -231,7 +236,7 @@ export const useKdsStore = create<KdsStore>((set, get) => ({
           return { tickets: s.tickets.filter((t) => t.id !== orderId) }
         }
         const updated = s.tickets.map((t) =>
-          t.id === orderId ? { ...t, orderStatus: status } : t
+          t.id === orderId ? { ...t, orderStatus: status, ...(status === 'READY' && !t.readyAt ? { readyAt: new Date().toISOString() } : {}) } : t
         )
         // The kitchen display never chimes for READY: the cook just tapped it. The ready chime is for front-of-house (admin board).
         return { tickets: updated }
@@ -258,7 +263,8 @@ export const useKdsStore = create<KdsStore>((set, get) => ({
     // Optimistic regression
     set((s) => ({
       tickets: s.tickets.map((t) =>
-        t.id === orderId ? { ...t, orderStatus: targetStatus } : t
+        // a dish sent back is not ready any more: forget the old ready time so a later "ready" shows the new one
+        t.id === orderId ? { ...t, orderStatus: targetStatus, readyAt: targetStatus === 'READY' ? t.readyAt : null } : t
       ),
     }))
 
@@ -285,7 +291,8 @@ export const useKdsStore = create<KdsStore>((set, get) => ({
     set((s) => {
       const tickets = s.tickets.map((t) => {
         if (t.id !== orderId) return t
-        return { ...t, orderStatus: nextStatus }
+        // the card's timer stops at readyAt: set it now, or a ready ticket keeps counting and can flash OVERDUE
+        return { ...t, orderStatus: nextStatus, ...(nextStatus === 'READY' ? { readyAt: new Date().toISOString() } : {}) }
       })
       const filtered = tickets.filter((t) => t.orderStatus !== 'COMPLETED')
       return { tickets: filtered }

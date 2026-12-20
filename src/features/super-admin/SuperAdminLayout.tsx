@@ -84,6 +84,9 @@ const SaSidebar = React.memo(function SaSidebar({ menuEntries, name, email, role
           <SidebarMenu>
             <SidebarMenuItem>
               <button
+                type="button"
+                title={collapsed ? 'Merchant portal' : undefined}
+                aria-label="Merchant portal"
                 onClick={() => {
                   closeMobile()
                   navigate('/admin/dashboard')

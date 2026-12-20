@@ -134,6 +134,8 @@ interface AdminStore {
   archiveOrder: (orderId: string) => Promise<void>
   cancelOrder: (orderId: string, reason: string) => Promise<void>
   editOrderItems: (orderId: string, items: EditOrderItems) => Promise<void>
+  /** Add or remove the optional service charge on an unpaid bill, at the guest's request; the server re-prices it */
+  setServiceCharge: (orderId: string, include: boolean) => Promise<void>
   processRefund: (orderId: string, refundData: RefundRequest) => Promise<void>
 
   // ── Outlet switching ───────────────────────────────────────────────────────
@@ -663,6 +665,14 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
       console.error('Failed to cancel order via API:', err)
       throw err
     }
+  },
+
+  setServiceCharge: async (orderId: string, include: boolean) => {
+    const updated = await api.orders.setServiceCharge(orderId, include)
+    set((s) => {
+      const nextOrders = s.activeOrders.map((o) => (o.id === orderId ? { ...o, ...updated } : o))
+      return { activeOrders: nextOrders, todaySales: computeSalesSummary(nextOrders) }
+    })
   },
 
   editOrderItems: async (orderId: string, items: EditOrderItems) => {

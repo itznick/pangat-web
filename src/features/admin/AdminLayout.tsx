@@ -109,7 +109,7 @@ const GO_LABEL: Record<string, string> = {
 function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void }) {
   const location = useLocation()
   const navigate = useNavigate()
-  const { collapsed, closeMobile } = useSidebar()
+  const { collapsed, closeMobile, setCollapsed } = useSidebar()
 
   const outlets = useAuthStore((s) => s.outlets)
   const currentOutlet = useAuthStore((s) => s.currentOutlet)
@@ -138,9 +138,13 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
   const setBilling = useConsoleUi((s) => s.setBilling)
   const billing = useBilling()
 
+  // Settings and billing are owner/manager screens (the API refuses other roles), so other roles don't see them
+  const canAdminOutlet = user?.role === "SUPER_OWNER" || user?.role === "STORE_MANAGER" || user?.role === "PLATFORM_SUPER_ADMIN"
   const menuEntries: MenuEntry[] = [
-    { label: "Settings", icon: Settings, shortcut: "G S", onSelect: () => setSettings(true) },
-    { label: "Plan & billing", icon: CreditCard, shortcut: "G B", onSelect: () => setBilling(true) },
+    ...(canAdminOutlet ? [
+      { label: "Settings", icon: Settings, shortcut: "G S", onSelect: () => setSettings(true) },
+      { label: "Plan & billing", icon: CreditCard, shortcut: "G B", onSelect: () => setBilling(true) },
+    ] : []),
     { label: "Two-factor sign-in", icon: ShieldCheck, onSelect: () => navigate("/account/security") },
     { label: "Keyboard shortcuts", icon: Keyboard, shortcut: "?", onSelect: () => setShortcuts(true), divider: true },
     { label: "What’s new", icon: Sparkles, onSelect: () => setChangelog(true) },
@@ -177,7 +181,20 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
       {/* Brand / Dynamic Outlet Switcher */}
       <SidebarHeader>
         <div className="flex items-center gap-2.5 w-full min-w-0">
-          <PangatLogo size="sm" className="shrink-0" />
+          {collapsed ? (
+            // On tablets the rail starts collapsed: the logo opens it, so the outlet in use and the switcher are one tap away
+            <button
+              type="button"
+              onClick={() => setCollapsed(false)}
+              title={`${currentOutlet?.name || activeOutletName || "Outlet"}: show outlets and menu`}
+              aria-label={`Current outlet ${currentOutlet?.name || activeOutletName || ""}. Expand the sidebar to switch outlets`}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl hover:bg-zinc-500/10"
+            >
+              <PangatLogo size="sm" className="shrink-0" />
+            </button>
+          ) : (
+            <PangatLogo size="sm" className="shrink-0" />
+          )}
           {!collapsed && (
             <OutletSwitcher
               outlets={outlets}
@@ -350,7 +367,7 @@ function SubscriptionBanner({ onManage }: { onManage: () => void }) {
   const warn = b.status === "GRACE_PERIOD" || b.status === "PAST_DUE" || (b.status === "TRIAL" && b.daysLeft !== null && b.daysLeft <= 3 && b.daysLeft >= 0)
   if (!lapsed && !warn) return null
   return (
-    <div role="status" className={cn("flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-2.5 text-[13px]", lapsed ? "border-rose-500/30 bg-rose-500/10 text-rose-100" : "border-amber-300/25 bg-amber-300/10 text-amber-100")}>
+    <div role="status" className={cn("flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-2.5 text-[13px]", lapsed ? "border-rose-500/30 bg-rose-500/10 text-rose-900 dark:text-rose-100" : "border-amber-300/25 bg-amber-300/10 text-amber-900 dark:text-amber-100")}>
       <span>
         {lapsed
           ? "Your subscription has ended: guests can’t place new orders and editing is paused. Existing orders can still be settled."
@@ -518,8 +535,12 @@ export function AdminLayout() {
   Object.entries(GO_KEYS).forEach(([k, path]) => {
     if (visibleNav.some((n) => n.path === path)) goTo[k] = () => navigate(path)
   })
-  goTo.s = () => useConsoleUi.getState().setSettings(true)
-  goTo.b = () => useConsoleUi.getState().setBilling(true)
+  const canAdminOutlet = user?.role === "SUPER_OWNER" || user?.role === "STORE_MANAGER" || user?.role === "PLATFORM_SUPER_ADMIN"
+  const canAddOutlet = user?.role === "SUPER_OWNER" || user?.role === "PLATFORM_SUPER_ADMIN"
+  if (canAdminOutlet) {
+    goTo.s = () => useConsoleUi.getState().setSettings(true)
+    goTo.b = () => useConsoleUi.getState().setBilling(true)
+  }
   const pageTitle = visibleNav.find((n) => location.pathname.startsWith(n.path))?.label ||
     (location.pathname.startsWith("/admin/subscription") ? "Plan & billing" : location.pathname.startsWith("/admin/settings") ? "Settings" : "")
   const commandItems: CommandItem[] = [
@@ -560,10 +581,12 @@ export function AdminLayout() {
           useAdminStore.getState().fetchDashboardData(o.slug)
         },
       })),
-    { id: "settings", label: "Settings", group: "Account", icon: Settings, shortcut: "G S", keywords: "outlet gst upi alerts", run: () => useConsoleUi.getState().setSettings(true) },
-    { id: "billing", label: "Plan & billing", group: "Account", icon: CreditCard, shortcut: "G B", keywords: "subscription invoice gst payment", run: () => useConsoleUi.getState().setBilling(true) },
-    { id: "billing-console", label: "Open billing console", group: "Account", icon: CreditCard, keywords: "invoices plans usage", run: () => navigate("/admin/subscription") },
-    { id: "add-outlet", label: "Add a new outlet", group: "Outlets", icon: Plus, keywords: "branch", run: () => setAddOutletOpen(true) },
+    ...(canAdminOutlet ? [
+      { id: "settings", label: "Settings", group: "Account", icon: Settings, shortcut: "G S", keywords: "outlet gst upi alerts", run: () => useConsoleUi.getState().setSettings(true) },
+      { id: "billing", label: "Plan & billing", group: "Account", icon: CreditCard, shortcut: "G B", keywords: "subscription invoice gst payment", run: () => useConsoleUi.getState().setBilling(true) },
+      { id: "billing-console", label: "Open billing console", group: "Account", icon: CreditCard, keywords: "invoices plans usage", run: () => navigate("/admin/subscription") },
+    ] : []),
+    ...(canAddOutlet ? [{ id: "add-outlet", label: "Add a new outlet", group: "Outlets", icon: Plus, keywords: "branch", run: () => setAddOutletOpen(true) }] : []),
     { id: "shortcuts", label: "Keyboard shortcuts", group: "Help", icon: Keyboard, shortcut: "?", run: () => useConsoleUi.getState().setShortcuts(true) },
     { id: "changelog", label: "What’s new", group: "Help", icon: Sparkles, keywords: "changelog updates", run: () => useConsoleUi.getState().setChangelog(true) },
     { id: "support", label: "Help & support", group: "Help", icon: LifeBuoy, keywords: "ticket contact issue bug complaint", run: () => navigate("/admin/support") },
@@ -630,7 +653,7 @@ export function AdminLayout() {
         )}
         {/* Impersonation Banner for Super-Admin */}
         {isPlatformSuperAdmin && impersonatingOutlet && (
-          <div className="sticky top-0 z-50 bg-amber-400 text-zinc-950 px-4 py-2.5 text-xs font-semibold flex items-center justify-between border-b border-amber-500 shadow-md">
+          <div className="sticky top-0 z-50 bg-amber-400 text-zinc-950 px-4 py-2.5 text-xs font-semibold flex flex-wrap items-center justify-between gap-2 border-b border-amber-500 shadow-md">
             <div className="flex items-center gap-2.5">
               <span className="font-bold text-[10px] bg-black text-amber-300 px-2 py-0.5 rounded uppercase tracking-wider font-mono">
                 Super-Admin Impersonation Mode

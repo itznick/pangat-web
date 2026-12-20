@@ -76,20 +76,28 @@ let timer: number | undefined
 let tickNow = Date.now()
 const TICK_MS = 1000
 
+let wakeListening = false
+const wake = () => {
+  if (document.visibilityState === "visible") {
+    tickNow = Date.now()
+    listeners.forEach((l) => l())
+  }
+}
+
 function start() {
   if (timer !== undefined) return
+  // a restarted ticker begins at the real time: a card that mounts now must not show the time the ticker last stopped at
+  tickNow = Date.now()
   timer = window.setInterval(() => {
     tickNow = Date.now()
     listeners.forEach((l) => l())
   }, TICK_MS)
-  const wake = () => {
-    if (document.visibilityState === "visible") {
-      tickNow = Date.now()
-      listeners.forEach((l) => l())
-    }
+  // registered once for the page, not again on every restart
+  if (!wakeListening) {
+    wakeListening = true
+    window.addEventListener("focus", wake)
+    document.addEventListener("visibilitychange", wake)
   }
-  window.addEventListener("focus", wake)
-  document.addEventListener("visibilitychange", wake)
 }
 
 /** Current time, re-rendering the caller every second from ONE shared timer (also resyncs after sleep / tab switch). */

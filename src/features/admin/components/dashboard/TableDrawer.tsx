@@ -3,7 +3,10 @@
 // Shows items, payment status, and Settle / Clear actions.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { useState } from "react"
+import { createPortal } from "react-dom"
 import { useModal } from "@/hooks/useModal"
+import { toast } from "@/components/ui/toast"
 import { TimeAgo } from "@/components/TimeAgo"
 import { X, CheckCircle2, Trash2, IndianRupee, Clock, Hash } from "lucide-react"
 import { cn, isSameTableNumber } from "@/lib/utils"
@@ -32,7 +35,8 @@ export function TableDrawer({ table, onClose }: TableDrawerProps) {
     ? activeOrders.filter(
         (o) =>
           isSameTableNumber(o.tableNumber, table.tableNumber) &&
-          o.orderStatus !== "COMPLETED"
+          o.orderStatus !== "COMPLETED" &&
+          o.orderStatus !== "CANCELLED" // a cancelled order is closed: it is never billed or settled here
       )
     : []
 
@@ -40,19 +44,32 @@ export function TableDrawer({ table, onClose }: TableDrawerProps) {
     .filter((o) => o.paymentStatus === "PENDING")
     .reduce((sum, o) => sum + Number(o.totalAmount || 0), 0)
 
+  const [settlingId, setSettlingId] = useState<string | null>(null)
+  const [clearing, setClearing] = useState(false)
+
+  // settleOrder works out the table's status itself (still cooking, waiting or free), so nothing is forced here
   const handleSettle = async (orderId: string) => {
-    await settleOrder(orderId, "PAID")
-    if (table) {
-      await updateTableStatus(table.id, "SERVED")
+    if (settlingId) return
+    setSettlingId(orderId)
+    try {
+      await settleOrder(orderId, "PAID")
+    } finally {
+      setSettlingId(null)
     }
   }
 
+  // Clearing a table never takes money: every bill must be settled first (it used to mark unpaid bills PAID without asking)
   const handleClearTable = async () => {
-    if (!table) return
+    if (!table || clearing) return
+    if (tableOrders.some((o) => o.paymentStatus === "PENDING")) {
+      toast.error("Settle the unpaid bills before clearing this table.")
+      return
+    }
+    if (tableOrders.some((o) => o.orderStatus === "RECEIVED" || o.orderStatus === "PREPARING")
+      && !window.confirm("Some dishes for this table are still in the kitchen. Clear the table and close those tickets anyway?")) return
+    setClearing(true)
+    try {
     for (const o of tableOrders) {
-      if (o.paymentStatus !== "PAID") {
-        await settleOrder(o.id, "PAID")
-      }
       try {
         await api.orders.updateStatus(o.id, "COMPLETED")
       } catch {
@@ -61,11 +78,15 @@ export function TableDrawer({ table, onClose }: TableDrawerProps) {
     }
     await updateTableStatus(table.id, "VACANT")
     onClose()
+    } finally {
+      setClearing(false)
+    }
   }
 
   const isOpen = Boolean(table)
 
-  return (
+  // Drawn on <body> so the console's side rail never sits above it (tablets and desktops)
+  return createPortal(
     <>
       {/* Backdrop */}
       <div
@@ -153,7 +174,7 @@ export function TableDrawer({ table, onClose }: TableDrawerProps) {
                     <div className="flex items-center gap-2">
                       <Hash className="h-3.5 w-3.5 text-zinc-400 dark:text-zinc-500" />
                       <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200">
-                        Order #{order.id.slice(-4).toUpperCase()}
+                        Order #{order.id.slice(-3).toUpperCase()}
                       </span>
                       <span
                         className={cn(
@@ -199,11 +220,20 @@ export function TableDrawer({ table, onClose }: TableDrawerProps) {
                             (Number(item.price || 0) +
                               item.selectedModifiers.reduce((s, m) => s + Number(m.price || 0), 0)) *
                             item.quantity
-                          ).toFixed(0)}
+                          ).toFixed(2)}
                         </span>
                       </div>
                     ))}
                   </div>
+
+                  {/* Charges, so the lines add up to the total */}
+                  {(Number(order.serviceChargeAmount || 0) > 0 || Number(order.gstAmount || 0) > 0 || Number(order.deliveryFee || 0) > 0) && (
+                    <div className="px-4 pb-2 space-y-0.5 text-xs text-zinc-500 tabular-nums">
+                      {Number(order.serviceChargeAmount || 0) > 0 && <div className="flex justify-between"><span>Service charge (optional)</span><span>₹{Number(order.serviceChargeAmount).toFixed(2)}</span></div>}
+                      {Number(order.deliveryFee || 0) > 0 && <div className="flex justify-between"><span>Delivery fee</span><span>₹{Number(order.deliveryFee).toFixed(2)}</span></div>}
+                      {Number(order.gstAmount || 0) > 0 && <div className="flex justify-between"><span>GST</span><span>₹{Number(order.gstAmount).toFixed(2)}</span></div>}
+                    </div>
+                  )}
 
                   {/* Order footer */}
                   <div className="flex items-center justify-between px-4 py-3 border-t border-zinc-200 dark:border-zinc-700/60 bg-zinc-100/40 dark:bg-zinc-900/40">
@@ -216,15 +246,17 @@ export function TableDrawer({ table, onClose }: TableDrawerProps) {
                     <div className="flex items-center gap-2">
                       {isPending ? (
                         <>
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 border border-amber-500/30 text-amber-300">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 border border-amber-500/30 text-amber-700 dark:text-amber-300">
                             {order.paymentMethod === "PAY_AT_COUNTER"
                               ? "Pay at Counter"
                               : "Unpaid"}
                           </span>
                           {canSettle ? (
                           <button
+                            type="button"
                             onClick={() => handleSettle(order.id)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors shadow-lg shadow-emerald-900/40"
+                            disabled={settlingId === order.id}
+                            className="flex min-h-10 items-center gap-1.5 px-3.5 rounded-lg disabled:opacity-60 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors shadow-lg shadow-emerald-900/40"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             Settle
@@ -234,7 +266,7 @@ export function TableDrawer({ table, onClose }: TableDrawerProps) {
                           )}
                         </>
                       ) : (
-                        <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 flex items-center gap-1.5">
+                        <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/20 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           Settled
                         </span>
@@ -249,20 +281,23 @@ export function TableDrawer({ table, onClose }: TableDrawerProps) {
 
         {/* Footer Actions */}
         {tableOrders.length > 0 && (
-          <div className="flex-shrink-0 px-5 py-4 border-t border-slate-200 dark:border-zinc-800 space-y-2.5 bg-zinc-950/50">
+          <div className="flex-shrink-0 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-slate-200 dark:border-zinc-800 space-y-2.5 bg-zinc-50 dark:bg-zinc-950/50">
             {totalUnbilled > 0 && (
-              <div className="flex items-center justify-between p-3 rounded-xl bg-amber-950/30 border border-amber-500/30">
-                <span className="text-xs font-semibold text-amber-300">
+              <div className="flex items-center justify-between p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-500/30">
+                <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">
                   Unbilled Balance
                 </span>
-                <span className="text-base font-black text-amber-400">
+                <span className="text-base font-black text-amber-700 dark:text-amber-400">
                   ₹{Number(totalUnbilled || 0).toFixed(2)}
                 </span>
               </div>
             )}
             <button
+              type="button"
               onClick={handleClearTable}
-              className="w-full flex items-center justify-center gap-2 h-11 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-300 font-semibold text-sm transition-colors"
+              disabled={clearing}
+              title={totalUnbilled > 0 ? "Settle the unpaid bills first" : undefined}
+              className="w-full flex items-center justify-center gap-2 h-11 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-700 dark:text-rose-300 font-semibold text-sm transition-colors disabled:opacity-60"
             >
               <Trash2 className="h-4 w-4" />
               Clear Table & Mark Vacant
@@ -270,7 +305,7 @@ export function TableDrawer({ table, onClose }: TableDrawerProps) {
           </div>
         )}
       </div>
-    </>
+    </>,
+    document.body,
   )
 }
-

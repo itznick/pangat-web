@@ -38,7 +38,7 @@ export function PilotModal({ isOpen, onClose, intent }: PilotModalProps) {
     restaurantName: "",
     city: "Hinjawadi, Pune",
     phone: "",
-    tableCount: "12 tables",
+    tableCount: "6-12 tables",
   })
 
   const modalRef = useModal(isOpen, onClose)
@@ -84,7 +84,7 @@ export function PilotModal({ isOpen, onClose, intent }: PilotModalProps) {
     <div ref={modalRef} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }} role="dialog" aria-modal="true" aria-label="Book a free trial" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xl animate-in fade-in duration-200">
       {/* Toast Notification */}
       {toastVisible && (
-        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-2.5 px-5 py-3 rounded-full bg-white text-zinc-950 shadow-2xl animate-in slide-in-from-top duration-300">
+        <div className="fixed top-6 inset-x-4 mx-auto w-fit max-w-[calc(100vw-2rem)] z-[60] flex items-center gap-2.5 px-5 py-3 rounded-2xl bg-white text-zinc-950 shadow-2xl animate-in slide-in-from-top duration-300">
           <Clock className="w-4 h-4 text-zinc-950 shrink-0" />
           <span className="text-xs sm:text-sm font-medium">
             Demo request received. Our team will connect within 4 hours.
@@ -95,8 +95,9 @@ export function PilotModal({ isOpen, onClose, intent }: PilotModalProps) {
       <div className="relative w-full max-w-lg rounded-3xl border border-white/[0.08] bg-zinc-950 text-white p-6 sm:p-9 shadow-2xl max-h-[92dvh] overflow-y-auto ring-1 ring-white/[0.04]">
         {/* Close Button */}
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-5 right-5 p-2 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
+          className="absolute top-4 right-4 flex h-10 w-10 items-center justify-center rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
           aria-label="Close modal"
         >
           <X className="w-4 h-4" />
@@ -124,12 +125,12 @@ export function PilotModal({ isOpen, onClose, intent }: PilotModalProps) {
             <form onSubmit={handleSubmit} className="mt-6 space-y-4 text-left">
               {/* Owner Name */}
               <div>
-                <label className="block text-xs font-medium text-zinc-300 mb-1">
+                <label htmlFor="pilot-ownerName" className="block text-xs font-medium text-zinc-300 mb-1">
                   Owner / Decision Maker Name
                 </label>
                 <div className="relative">
                   <User className="absolute left-3 top-3 w-4 h-4 text-zinc-500" />
-                  <input
+                  <input id="pilot-ownerName" autoComplete="name"
                     type="text"
                     required
                     placeholder="e.g. Sagar Jadhav"
@@ -144,12 +145,12 @@ export function PilotModal({ isOpen, onClose, intent }: PilotModalProps) {
 
               {/* Restaurant Name */}
               <div>
-                <label className="block text-xs font-medium text-zinc-300 mb-1">
+                <label htmlFor="pilot-restaurantName" className="block text-xs font-medium text-zinc-300 mb-1">
                   Restaurant / Cafe Name
                 </label>
                 <div className="relative">
                   <Store className="absolute left-3 top-3 w-4 h-4 text-zinc-500" />
-                  <input
+                  <input id="pilot-restaurantName" autoComplete="organization"
                     type="text"
                     required
                     placeholder="e.g. Pangat Misal & Cafe"
@@ -164,12 +165,12 @@ export function PilotModal({ isOpen, onClose, intent }: PilotModalProps) {
 
               {/* WhatsApp Number */}
               <div>
-                <label className="block text-xs font-medium text-zinc-300 mb-1">
+                <label htmlFor="pilot-phone" className="block text-xs font-medium text-zinc-300 mb-1">
                   WhatsApp Contact Number
                 </label>
                 <div className="relative">
                   <Phone className="absolute left-3 top-3 w-4 h-4 text-zinc-500" />
-                  <input
+                  <input id="pilot-phone" autoComplete="tel"
                     type="tel"
                     required
                     placeholder="+91 98900 12345"
@@ -185,12 +186,12 @@ export function PilotModal({ isOpen, onClose, intent }: PilotModalProps) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* City / Area */}
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1">
+                  <label htmlFor="pilot-city" className="block text-xs font-medium text-zinc-300 mb-1">
                     City / Area
                   </label>
                   <div className="relative">
                     <MapPin className="absolute left-3 top-3 w-4 h-4 text-zinc-500" />
-                    <input
+                    <input id="pilot-city" autoComplete="address-level2"
                       type="text"
                       required
                       placeholder="e.g. Hinjawadi, Pune"
@@ -205,12 +206,12 @@ export function PilotModal({ isOpen, onClose, intent }: PilotModalProps) {
 
                 {/* Daily Table Count */}
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1">
+                  <label htmlFor="pilot-tableCount" className="block text-xs font-medium text-zinc-300 mb-1">
                     Daily Table Count
                   </label>
                   <div className="relative">
                     <LayoutGrid className="absolute left-3 top-3 w-4 h-4 text-zinc-500" />
-                    <select
+                    <select id="pilot-tableCount"
                       value={formData.tableCount}
                       onChange={(e) =>
                         setFormData({ ...formData, tableCount: e.target.value })
