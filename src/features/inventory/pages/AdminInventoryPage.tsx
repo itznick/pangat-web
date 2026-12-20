@@ -311,7 +311,7 @@ export function AdminInventoryPage() {
             )}
           >
             <Boxes className="w-3.5 h-3.5" />
-            <span>Ingredients & Stock Levels ({ingredients.length})</span>
+            <span><span className="sm:hidden">Stock</span><span className="hidden sm:inline">Ingredients & Stock Levels</span> ({ingredients.length})</span>
           </button>
 
           <button
@@ -327,7 +327,7 @@ export function AdminInventoryPage() {
             )}
           >
             <ChefHat className="w-3.5 h-3.5" />
-            <span>Dish Recipes ({recipes.length})</span>
+            <span><span className="sm:hidden">Recipes</span><span className="hidden sm:inline">Dish Recipes</span> ({recipes.length})</span>
           </button>
 
           <button
@@ -343,7 +343,7 @@ export function AdminInventoryPage() {
             )}
           >
             <History className="w-3.5 h-3.5" />
-            <span>Audited Movement Ledger</span>
+            <span><span className="sm:hidden">Ledger</span><span className="hidden sm:inline">Audited Movement Ledger</span></span>
           </button>
         </ScrollRow>
 

@@ -72,7 +72,7 @@ function MetricCard({
   iconBgClass,
 }: MetricCardProps) {
   return (
-    <div className={cn("console-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between transition-all hover:-translate-y-0.5 dark:hover:border-white/[0.14]")} data-tone={bgClass ? "tinted" : undefined}>
+    <div className={cn("console-card min-w-0 rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between transition-all hover:-translate-y-0.5 dark:hover:border-white/[0.14]")} data-tone={bgClass ? "tinted" : undefined}>
       <div className="flex items-start justify-between gap-2">
         <div className={cn("w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0", iconBgClass)}>
           <Icon className={cn("h-4.5 w-4.5", accentClass)} />
@@ -92,7 +92,7 @@ function MetricCard({
         )}
       </div>
       <div className="mt-2.5">
-        <p className="font-heading text-[1.7rem] font-semibold tracking-tight tabular-nums text-zinc-900 dark:text-zinc-50">{value}</p>
+        <p className="font-heading break-words text-[1.3rem] min-[400px]:text-[1.5rem] sm:text-[1.7rem] font-semibold tracking-tight tabular-nums text-zinc-900 dark:text-zinc-50">{value}</p>
         <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 mt-1">{title}</p>
         <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">{subtitle}</p>
       </div>
@@ -673,7 +673,7 @@ export function AdminDashboardPage() {
             {restaurant?.id && <GoLiveChecklist outletId={restaurant.id} role={authUser?.role} />}
 
             {/* ── Metric Cards ──────────────────────────────────────────────────────── */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <MetricCard
             title="Today's Sales"
             value={ordersLoadFailed && !todayTotals ? "–" : `₹${(todayTotals?.netSales ?? todaySales.totalRevenue).toLocaleString("en-IN")}`}

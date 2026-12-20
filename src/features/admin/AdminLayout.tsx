@@ -109,7 +109,7 @@ const GO_LABEL: Record<string, string> = {
 function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void }) {
   const location = useLocation()
   const navigate = useNavigate()
-  const { collapsed, closeMobile } = useSidebar()
+  const { collapsed, closeMobile, setCollapsed } = useSidebar()
 
   const outlets = useAuthStore((s) => s.outlets)
   const currentOutlet = useAuthStore((s) => s.currentOutlet)
@@ -181,7 +181,20 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
       {/* Brand / Dynamic Outlet Switcher */}
       <SidebarHeader>
         <div className="flex items-center gap-2.5 w-full min-w-0">
-          <PangatLogo size="sm" className="shrink-0" />
+          {collapsed ? (
+            // On tablets the rail starts collapsed: the logo opens it, so the outlet in use and the switcher are one tap away
+            <button
+              type="button"
+              onClick={() => setCollapsed(false)}
+              title={`${currentOutlet?.name || activeOutletName || "Outlet"}: show outlets and menu`}
+              aria-label={`Current outlet ${currentOutlet?.name || activeOutletName || ""}. Expand the sidebar to switch outlets`}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl hover:bg-zinc-500/10"
+            >
+              <PangatLogo size="sm" className="shrink-0" />
+            </button>
+          ) : (
+            <PangatLogo size="sm" className="shrink-0" />
+          )}
           {!collapsed && (
             <OutletSwitcher
               outlets={outlets}
