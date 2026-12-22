@@ -1,3 +1,4 @@
+import { inr } from "@/lib/money"
 import { useState, useEffect } from "react"
 import { useOnChange } from "@/hooks/useOnChange"
 import {
@@ -217,7 +218,7 @@ export function RecipeModal({
               </div>
               <div className="text-right">
                 <p className="text-xs font-medium text-zinc-500 uppercase tracking-wider">Selling Price</p>
-                <p className="font-bold text-zinc-900 dark:text-zinc-100">₹{menuItem.price}</p>
+                <p className="font-bold text-zinc-900 dark:text-zinc-100">{inr(menuItem.price)}</p>
               </div>
             </div>
 

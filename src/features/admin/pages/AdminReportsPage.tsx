@@ -1,3 +1,4 @@
+import { inr } from "@/lib/money"
 import { useState } from "react"
 import { useIstToday } from "@/lib/time"
 import { useOnChange } from "@/hooks/useOnChange"
@@ -12,7 +13,9 @@ import { minutesLabel } from "@/lib/time"
 import { PageHeader, PageShell } from "@/components/console/PageHeader"
 import "@/features/landing/landing.css"
 
-const inr = (n: number) => `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`
+/** "2026-12-16" -> "16 Dec" (with the year when asked) */
+const dayLabel = (iso: string, year = false) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" })
+const hourLabel = (h: number) => `${h % 12 || 12} ${h < 12 ? "am" : "pm"}`
 const localDay = (d: Date) => new Date(d.getTime() + 5.5 * 3600_000).toISOString().slice(0, 10) // outlet time (IST)
 
 const PRESETS = [
@@ -74,11 +77,11 @@ export function AdminReportsPage() {
         <span className="mx-1 hidden h-5 w-px bg-white/10 sm:block" />
         <label className="flex items-center gap-2 text-[13px] text-zinc-400">
           From
-          <input type="date" value={from} max={to} onChange={(e) => { setFrom(e.target.value); setPreset("custom") }} className="h-10 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 text-zinc-200 outline-none [color-scheme:dark] focus:border-emerald-400/50" />
+          <input type="date" value={from} max={to} onChange={(e) => { setFrom(e.target.value); setPreset("custom") }} className="h-10 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 text-zinc-200 outline-none dark:[color-scheme:dark] focus:border-emerald-400/50" />
         </label>
         <label className="flex items-center gap-2 text-[13px] text-zinc-400">
           To
-          <input type="date" value={to} min={from} max={today} onChange={(e) => { setTo(e.target.value); setPreset("custom") }} className="h-10 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 text-zinc-200 outline-none [color-scheme:dark] focus:border-emerald-400/50" />
+          <input type="date" value={to} min={from} max={today} onChange={(e) => { setTo(e.target.value); setPreset("custom") }} className="h-10 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 text-zinc-200 outline-none dark:[color-scheme:dark] focus:border-emerald-400/50" />
         </label>
       </div>
 
@@ -102,15 +105,15 @@ export function AdminReportsPage() {
             <Kpi label="Cancelled" value={String(data.cancelled.orders)} note={data.cancelled.refunded ? `${inr(data.cancelled.refunded)} refunded` : "No money returned"} />
           </div>
 
-          <Panel title="Sales by day" note={`${data.range.from} to ${data.range.to}`}>
+          <Panel title="Sales by day" note={data.range.from === data.range.to ? dayLabel(data.range.to, true) : `${dayLabel(data.range.from)} to ${dayLabel(data.range.to, true)}`}>
             {data.daily.every((d) => d.sales === 0) ? (
               <Empty text="No paid sales in this period." />
             ) : (
               <div className={cn("flex h-44 items-end", data.daily.length > 31 ? "gap-px" : "gap-1.5 sm:gap-2")} role="img" aria-label="Daily sales bar chart">
                 {data.daily.map((d) => (
                   <div key={d.day} className="group relative flex h-full min-w-0 flex-1 flex-col justify-end">
-                    <div className="rounded-t-md bg-emerald-400/70 transition-colors group-hover:bg-emerald-300" style={{ height: `${Math.max(2, (d.sales / maxDaily) * 100)}%` }} title={`${d.day}: ${inr(d.sales)} · ${d.orders} orders`} />
-                    {data.daily.length <= 14 && <span className="mt-1.5 truncate text-center text-[10px] text-zinc-500">{d.day.slice(5)}</span>}
+                    <div className="rounded-t-md bg-emerald-400/70 transition-colors group-hover:bg-emerald-300" style={{ height: `${Math.max(2, (d.sales / maxDaily) * 100)}%` }} title={`${dayLabel(d.day)}: ${inr(d.sales)}, ${d.orders} order${d.orders === 1 ? "" : "s"}`} />
+                    {data.daily.length <= 14 && <span className="mt-1.5 truncate text-center text-[10px] text-zinc-500">{dayLabel(d.day)}</span>}
                   </div>
                 ))}
               </div>
@@ -123,7 +126,7 @@ export function AdminReportsPage() {
                 <ol className="divide-y divide-white/[0.06]">
                   {data.topItems.map((it, i) => (
                     <li key={it.name} className="flex items-center gap-3 py-2.5 text-[14px]">
-                      <span className="w-5 text-xs tabular-nums text-zinc-600">{i + 1}</span>
+                      <span className="w-5 text-xs tabular-nums text-zinc-500">{i + 1}</span>
                       <span className="min-w-0 flex-1 truncate">{it.name}</span>
                       <span className="tabular-nums text-zinc-400">{it.quantity} sold</span>
                       <span className="min-w-20 shrink-0 text-right tabular-nums text-zinc-200">{inr(it.revenue)}</span>
@@ -149,9 +152,9 @@ export function AdminReportsPage() {
                 {Array.from({ length: 24 }, (_, h) => {
                   const n = data.hourly.find((x) => x.hour === h)?.orders ?? 0
                   return (
-                    <div key={h} className="flex h-full min-w-0 flex-1 flex-col justify-end" title={`${h}:00 – ${n} orders`}>
+                    <div key={h} className="flex h-full min-w-0 flex-1 flex-col justify-end" title={`${hourLabel(h)}: ${n} order${n === 1 ? "" : "s"}`}>
                       <div className={cn("rounded-t", n ? "bg-sky-400/70" : "bg-white/[0.06]")} style={{ height: `${n ? Math.max(6, (n / maxHour) * 100) : 4}%` }} />
-                      {h % 3 === 0 && <span className="mt-1 text-center text-[9.5px] text-zinc-600">{h}</span>}
+                      {h % 3 === 0 && <span className="mt-1 text-center whitespace-nowrap text-[10px] text-zinc-500">{hourLabel(h)}</span>}
                     </div>
                   )
                 })}

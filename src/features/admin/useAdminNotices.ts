@@ -1,3 +1,4 @@
+import { canReadReports } from "@/lib/orderStage"
 import * as React from "react"
 import { AlertTriangle, Bell, ChefHat, CreditCard, PackageX, Star } from "lucide-react"
 import { api } from "@/lib/api"
@@ -13,6 +14,7 @@ import type { CustomerFeedbackSummary, InventoryAlerts } from "@/types/domain"
 /** Live, derived notifications for the owner console. Nothing is stored server-side. */
 export function useAdminNotices(navigate: (to: string) => void) {
   const outlet = useAuthStore((s) => s.currentOutlet)
+  const role = useAuthStore((s) => s.user?.role)
   const activeOrders = useAdminStore((s) => s.activeOrders)
   const setBilling = useConsoleUi((s) => s.setBilling)
   const billing = useBilling()
@@ -26,7 +28,8 @@ export function useAdminNotices(navigate: (to: string) => void) {
   // Stock alerts exist only where the API says Inventory is available (plan, platform switch and per-restaurant override are already
   // folded into entitlements). Until that is known, or when it is not available, nothing is requested: no wasted call, no upgrade toast.
   // Polling for them starts the moment availability is confirmed (the interval is null, i.e. off, otherwise).
-  const inventoryAllowed = billing.entitlements?.features.INVENTORY?.allowed === true
+  const manager = canReadReports(role) // stock alerts and reviews are for managers: nobody else can act on them, and the API refuses the calls
+  const inventoryAllowed = manager && billing.entitlements?.features.INVENTORY?.allowed === true
   // when Inventory is not available there is nothing to show, whatever was loaded before
   const alerts = inventoryAllowed ? loadedAlerts : null
   const loadStockAlerts = React.useCallback(() => {
@@ -39,7 +42,7 @@ export function useAdminNotices(navigate: (to: string) => void) {
     if (!outletSlug) return
     api.restaurants.getFeedback(outletSlug).then(setFeedback).catch(() => {})
   }, [outletSlug])
-  usePolling(loadOutletSignals, outletId && outletSlug ? 120000 : null, { immediate: true })
+  usePolling(loadOutletSignals, manager && outletId && outletSlug ? 120000 : null, { immediate: true })
 
   // Messages from the Pangat team (sent from the platform control centre)
   const loadInbox = React.useCallback(() => {

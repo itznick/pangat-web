@@ -175,9 +175,9 @@ export function ReceiveStockModal({
                 return (
                   <div
                     key={idx}
-                    className="p-3 bg-zinc-100/70 dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center gap-2"
+                    className="p-3 bg-zinc-100/70 dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-2"
                   >
-                    <div className="w-full sm:flex-1 sm:min-w-[160px]">
+                    <div>
                       <select
                         value={row.ingredientId}
                         onChange={(e) => handleRowChange(idx, "ingredientId", e.target.value)}
@@ -192,8 +192,8 @@ export function ReceiveStockModal({
                       </select>
                     </div>
 
-                    <div className="flex items-center gap-2 w-full sm:w-auto">
-                      <div className="w-24">
+                    <div className="grid grid-cols-[1fr_1fr_auto] items-center gap-2 sm:grid-cols-[6rem_7rem_1fr_auto]">
+                      <div>
                         <Input
                           type="number"
                           step="any"
@@ -205,7 +205,7 @@ export function ReceiveStockModal({
                         />
                       </div>
 
-                      <div className="w-28">
+                      <div>
                         <Input
                           type="number"
                           step="any"
@@ -216,7 +216,7 @@ export function ReceiveStockModal({
                         />
                       </div>
 
-                      <div className="flex-1 sm:w-36">
+                      <div className="order-last col-span-full sm:order-none sm:col-span-1">
                         <Input
                           placeholder="Note / Batch"
                           value={row.notes}
@@ -266,7 +266,7 @@ export function ReceiveStockModal({
               className="bg-emerald-600 hover:bg-emerald-700 text-white"
             >
               {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              Receive Stock ({rows.length} items)
+              Receive stock ({rows.length} {rows.length === 1 ? "item" : "items"})
             </Button>
           </DialogFooter>
         </form>

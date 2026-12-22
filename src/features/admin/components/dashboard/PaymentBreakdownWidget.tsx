@@ -3,6 +3,7 @@
 // mix: UPI Settled vs Cash/Counter vs Pending Tabs.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { inr } from "@/lib/money"
 import { IndianRupee, CreditCard, Smartphone, Clock3 } from "lucide-react"
 import { useAdminStore } from "@/stores/useAdminStore"
 
@@ -88,10 +89,10 @@ export function PaymentBreakdownWidget() {
         <div className="flex items-center justify-between p-3.5 rounded-xl bg-zinc-50/80 dark:bg-zinc-800/40 border border-zinc-200/70 dark:border-zinc-700/50">
           <div>
             <span className="text-xs text-zinc-600 dark:text-zinc-400 font-medium block">Total Collected</span>
-            <span className="text-[11px] text-zinc-400 dark:text-zinc-500">Gross verified settlement</span>
+            <span className="text-[11px] text-zinc-500">Gross verified settlement</span>
           </div>
           <span className="text-base font-bold text-zinc-900 dark:text-zinc-50 tabular-nums tracking-tight">
-            ₹{(upiTotal + counterTotal).toLocaleString("en-IN")}
+            {inr(upiTotal + counterTotal)}
           </span>
         </div>
 
@@ -122,14 +123,14 @@ export function PaymentBreakdownWidget() {
                   <div className="flex items-center gap-2">
                     <SegIcon className={`h-3.5 w-3.5 ${seg.color}`} />
                     <span className="font-medium text-zinc-700 dark:text-zinc-300">{seg.label}</span>
-                    <span className="text-[10px] text-zinc-400 dark:text-zinc-500 font-medium">
+                    <span className="text-[10px] text-zinc-500 font-medium">
                       ({seg.count} order{seg.count !== 1 ? "s" : ""})
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-medium text-zinc-400 dark:text-zinc-500">{pct}%</span>
+                    <span className="text-[11px] font-medium text-zinc-500">{pct}%</span>
                     <span className={`font-semibold tabular-nums ${seg.color}`}>
-                      ₹{seg.amount.toLocaleString("en-IN")}
+                      {inr(seg.amount)}
                     </span>
                   </div>
                 </div>

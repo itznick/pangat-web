@@ -1,3 +1,4 @@
+import { inr } from "@/lib/money"
 import { useState, useEffect } from "react"
 import { ScrollRow } from "@/components/ui/ScrollRow"
 import { useAuthStore } from "@/stores/useAuthStore"
@@ -353,7 +354,7 @@ export function AdminInventoryPage() {
             {/* Search & Stock Filter Bar */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 justify-between">
               <div className="relative flex-1 w-full sm:max-w-sm">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 dark:text-zinc-500" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
                 <Input
                   placeholder="Search ingredients or SKU..."
                   className="pl-9 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 text-xs rounded-xl h-9 shadow-xs w-full"
@@ -409,7 +410,7 @@ export function AdminInventoryPage() {
                     <TableRow>
                       <TableCell colSpan={8} className="py-16 text-center">
                         <div className="flex flex-col items-center justify-center gap-2">
-                          <Package className="w-8 h-8 text-zinc-400 dark:text-zinc-600" />
+                          <Package className="w-8 h-8 text-zinc-500" />
                           <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">
                             No ingredients found
                           </p>
@@ -440,7 +441,7 @@ export function AdminInventoryPage() {
                                 {ing.name}
                               </p>
                               {ing.sku && (
-                                <p className="text-[10px] font-mono text-zinc-400 dark:text-zinc-500">
+                                <p className="text-[10px] font-mono text-zinc-500">
                                   SKU: {ing.sku}
                                 </p>
                               )}
@@ -620,7 +621,7 @@ export function AdminInventoryPage() {
 
                 {filteredIngredients.length === 0 && (
                   <div className="py-12 px-4 text-center text-zinc-500 space-y-2">
-                    <Package className="w-8 h-8 mx-auto text-zinc-400 dark:text-zinc-600" />
+                    <Package className="w-8 h-8 mx-auto text-zinc-500" />
                     <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">No ingredients found</p>
                   </div>
                 )}
@@ -632,7 +633,7 @@ export function AdminInventoryPage() {
         {/* ── Tab 2: Dish Recipes ────────────────────────────────────────────── */}
         {activeTab === "RECIPES" && (
           <div className="space-y-4">
-            <div className="p-4 bg-zinc-900/60 rounded-xl border border-slate-200 dark:border-zinc-800 text-xs text-slate-700 dark:text-zinc-300 flex items-start gap-2.5">
+            <div className="p-4 bg-zinc-50 dark:bg-zinc-900/60 rounded-xl border border-slate-200 dark:border-zinc-800 text-xs text-slate-700 dark:text-zinc-300 flex items-start gap-2.5">
               <ChefHat className="w-5 h-5 flex-shrink-0 mt-0.5 text-amber-500" />
               <div>
                 <p className="font-bold text-slate-900 dark:text-zinc-100 text-sm">Automatic Kitchen Order Deduction</p>
@@ -645,7 +646,7 @@ export function AdminInventoryPage() {
             <div className="bg-[#ffffff] dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-800 overflow-hidden shadow-xl">
               <Table className="hidden md:table">
                 <TableHeader>
-                  <TableRow className="border-zinc-800/80 hover:bg-transparent">
+                  <TableRow className="border-zinc-200/80 dark:border-zinc-800/80 hover:bg-transparent">
                     <TableHead className="text-zinc-400">Menu Dish</TableHead>
                     <TableHead className="text-zinc-400">Price</TableHead>
                     <TableHead className="text-zinc-400">Recipe Status</TableHead>
@@ -670,7 +671,7 @@ export function AdminInventoryPage() {
 
                         <TableCell>
                           <span className="font-mono font-medium text-xs text-slate-700 dark:text-zinc-300">
-                            ₹{item.price}
+                            {inr(item.price)}
                           </span>
                         </TableCell>
 
@@ -730,7 +731,7 @@ export function AdminInventoryPage() {
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <h3 className="font-bold text-sm text-slate-900 dark:text-zinc-100">{item.name}</h3>
-                          <span className="font-mono text-xs text-zinc-400">₹{item.price}</span>
+                          <span className="font-mono text-xs text-zinc-400">{inr(item.price)}</span>
                         </div>
 
                         {recipe ? (
@@ -738,7 +739,7 @@ export function AdminInventoryPage() {
                             <span>Active (v{recipe.version})</span>
                           </span>
                         ) : (
-                          <span className="text-zinc-500 bg-zinc-800/80 px-2.5 py-0.5 rounded-lg border border-slate-300 dark:border-zinc-700 text-[11px]">
+                          <span className="text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800/80 px-2.5 py-0.5 rounded-lg border border-slate-300 dark:border-zinc-700 text-[11px]">
                             No Recipe
                           </span>
                         )}
@@ -750,7 +751,7 @@ export function AdminInventoryPage() {
                             {recipe.ingredients.map((ri, idx) => (
                               <span
                                 key={idx}
-                                className="text-[10px] px-2 py-0.5 bg-slate-100 dark:bg-zinc-800 border border-zinc-700/80 rounded text-slate-700 dark:text-zinc-300 font-mono"
+                                className="text-[10px] px-2 py-0.5 bg-slate-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700/80 rounded text-slate-700 dark:text-zinc-300 font-mono"
                               >
                                 {ri.ingredient?.name || "Ing"}: {ri.quantity} {ri.unit}
                               </span>

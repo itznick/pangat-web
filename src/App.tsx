@@ -1,3 +1,4 @@
+import { pageTitle } from "@/lib/pageTitle"
 import { useEffect } from "react"
 import { RouterProvider } from "react-router"
 import { router } from "@/routes"
@@ -7,6 +8,18 @@ import { useAuthStore } from "@/stores/useAuthStore"
 import { PlatformGateScreen } from "@/components/platform/PlatformGateScreen"
 
 export default function App() {
+  // Each page names its browser tab (a diner's menu puts the restaurant's name there once it has loaded)
+  useEffect(() => {
+    let shown = ""
+    const name = (pathname: string) => {
+      if (pathname === shown) return
+      shown = pathname
+      document.title = pageTitle(pathname)
+    }
+    name(window.location.pathname)
+    return router.subscribe((s) => name(s.location.pathname))
+  }, [])
+
   // An expired / revoked session (password changed elsewhere, account deactivated): sign out once and explain
   useEffect(() => {
     return sessionGate.on(() => {

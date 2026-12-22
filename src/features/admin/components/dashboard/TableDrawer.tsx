@@ -154,10 +154,10 @@ export function TableDrawer({ table, onClose }: TableDrawerProps) {
           {tableOrders.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-20 text-center">
               <div className="w-14 h-14 rounded-2xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 flex items-center justify-center mb-3">
-                <Hash className="h-6 w-6 text-zinc-400 dark:text-zinc-600" />
+                <Hash className="h-6 w-6 text-zinc-500" />
               </div>
               <p className="text-sm font-semibold text-zinc-600 dark:text-zinc-400">No active orders</p>
-              <p className="text-xs text-zinc-400 dark:text-zinc-600 mt-1">
+              <p className="text-xs text-zinc-500 mt-1">
                 This table has no open kitchen tickets.
               </p>
             </div>
@@ -172,7 +172,7 @@ export function TableDrawer({ table, onClose }: TableDrawerProps) {
                   {/* Order header */}
                   <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-200 dark:border-zinc-700/60 bg-zinc-100/60 dark:bg-zinc-800/40">
                     <div className="flex items-center gap-2">
-                      <Hash className="h-3.5 w-3.5 text-zinc-400 dark:text-zinc-500" />
+                      <Hash className="h-3.5 w-3.5 text-zinc-500" />
                       <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200">
                         Order #{order.id.slice(-3).toUpperCase()}
                       </span>
@@ -189,7 +189,7 @@ export function TableDrawer({ table, onClose }: TableDrawerProps) {
                         {order.orderStatus}
                       </span>
                     </div>
-                    <div className="flex items-center gap-1.5 text-xs text-zinc-400 dark:text-zinc-500">
+                    <div className="flex items-center gap-1.5 text-xs text-zinc-500">
                       <Clock className="h-3 w-3" />
                       <TimeAgo value={order.createdAt} />
                     </div>
@@ -201,7 +201,7 @@ export function TableDrawer({ table, onClose }: TableDrawerProps) {
                       <div key={idx} className="flex items-start justify-between gap-2">
                         <div className="flex items-start gap-2 flex-1 min-w-0">
                           <div className="mt-0.5 flex-shrink-0">
-                            <IndianRupee className="h-3 w-3 text-zinc-400 dark:text-zinc-600" />
+                            <IndianRupee className="h-3 w-3 text-zinc-500" />
                           </div>
                           <div className="min-w-0">
                             <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200 leading-snug">

@@ -81,14 +81,14 @@ export function SettingsPage() {
                         <TextArea disabled={!editable} value={(val(f) as string) ?? ''} onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))} className="min-h-[72px]" />
                       ) : f.secret ? (
                         <div className="space-y-1.5">
-                          <TextInput type="password" autoComplete="new-password" disabled={!editable} placeholder={f.isSet ? `${f.hint} (set) — type to replace` : 'Not set'} value={(draft[f.key] as string) ?? ''} onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))} />
+                          <TextInput aria-label={f.label} type="password" autoComplete="new-password" disabled={!editable} placeholder={f.isSet ? `${f.hint} (set) — type to replace` : 'Not set'} value={(draft[f.key] as string) ?? ''} onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))} />
                           {f.isSet && editable && <button type="button" onClick={() => setDraft((d) => ({ ...d, [f.key]: null }))} className="text-[12px] text-rose-500 hover:underline">Remove stored value</button>}
                           {f.key in draft && draft[f.key] === null && <p className="text-[12px] text-amber-600">Will be removed on save.</p>}
                         </div>
                       ) : f.type === 'datetime' ? (
-                        <TextInput type="datetime-local" disabled={!editable} value={toLocal((f.key in draft ? draft[f.key] : f.value) as string)} onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value ? new Date(e.target.value).toISOString() : null }))} />
+                        <TextInput aria-label={f.label} type="datetime-local" disabled={!editable} value={toLocal((f.key in draft ? draft[f.key] : f.value) as string)} onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value ? new Date(e.target.value).toISOString() : null }))} />
                       ) : (
-                        <TextInput type={f.type === 'number' ? 'number' : f.type === 'email' ? 'email' : 'text'} min={f.min} max={f.max} disabled={!editable} value={(val(f) as string | number | null) ?? ''} onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))} />
+                        <TextInput aria-label={f.label} type={f.type === 'number' ? 'number' : f.type === 'email' ? 'email' : 'text'} min={f.min} max={f.max} disabled={!editable} value={(val(f) as string | number | null) ?? ''} onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))} />
                       )}
                     </div>
                   </div>

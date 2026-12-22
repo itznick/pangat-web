@@ -206,7 +206,7 @@ export function AdminSettingsPage({ embedded = false }: { embedded?: boolean } =
               return (
                 <React.Fragment key={s.id}>
                   {startsGroup && <span aria-hidden className="mx-2 my-1.5 hidden h-px bg-white/[0.07] md:block" />}
-                  {(i === 0 || startsGroup) && <span aria-hidden className="hidden px-3 pb-1 pt-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-zinc-600 md:block">{s.group}</span>}
+                  {(i === 0 || startsGroup) && <span aria-hidden className="hidden px-3 pb-1 pt-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-zinc-500 md:block">{s.group}</span>}
                   <button
                     type="button"
                     role="tab"
@@ -288,7 +288,7 @@ export function AdminSettingsPage({ embedded = false }: { embedded?: boolean } =
                         {!h.closed && (
                           <div className="ml-auto flex items-center gap-2">
                             <input type="time" value={h.open} onChange={(e) => upd({ open: e.target.value })} aria-label={`${label} opens`} className={cn("h-9 rounded-lg border bg-white/[0.04] px-2 text-sm text-white outline-none focus:border-emerald-400/50", bad ? "border-rose-400/50" : "border-white/10")} />
-                            <span className="text-zinc-600">to</span>
+                            <span className="text-zinc-500">to</span>
                             <input type="time" value={h.close} onChange={(e) => upd({ close: e.target.value })} aria-label={`${label} closes`} className={cn("h-9 rounded-lg border bg-white/[0.04] px-2 text-sm text-white outline-none focus:border-emerald-400/50", bad ? "border-rose-400/50" : "border-white/10")} />
                           </div>
                         )}
@@ -361,7 +361,7 @@ export function AdminSettingsPage({ embedded = false }: { embedded?: boolean } =
                 <Field label="UPI ID" error={problems.upi} hint={isOwner ? "Guests pay this ID directly and Pangat takes no commission. Your cashier confirms each payment." : "Only the owner can change the settlement account."}>
                   <div className="relative">
                     <Input value={form.upiVpa} onChange={(v) => set("upiVpa", v)} disabled={!isOwner} className="font-mono" autoCapitalize="none" />
-                    {!isOwner && <Lock className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-600" />}
+                    {!isOwner && <Lock className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />}
                   </div>
                 </Field>
                 <UpiConfirmation savedVpa={restaurant.upiVpa || ""} typedVpa={form.upiVpa} confirmedAt={restaurant.upiVpaConfirmedAt} outletId={restaurant.id} isOwner={isOwner} />
@@ -369,7 +369,7 @@ export function AdminSettingsPage({ embedded = false }: { embedded?: boolean } =
               <Card title="Receipts" desc="Printed at the bottom of every customer receipt.">
                 <Field label="Footer message" optional hint="e.g. Thank you for dining with us. Follow us @yourcafe.">
                   <textarea value={ops.receiptFooter} onChange={(e) => setOps({ receiptFooter: e.target.value })} maxLength={240} rows={3} className="w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-[15px] text-white outline-none placeholder:text-zinc-600 focus:border-emerald-400/50" placeholder="Thank you for dining with us!" />
-                  <p className="mt-1 text-right text-xs text-zinc-600">{ops.receiptFooter.length}/240</p>
+                  <p className="mt-1 text-right text-xs text-zinc-500">{ops.receiptFooter.length}/240</p>
                 </Field>
               </Card>
             </>
@@ -475,7 +475,7 @@ function KitchenPinCard({ outletId }: { outletId?: string }) {
 
   const valid = /^\d{4,6}$/.test(pin)
   return (
-    <Card title="Kitchen display PIN" desc="Your kitchen signs in with this PIN and the outlet slug on the Kitchen PIN tab of the sign-in page. It can only open the kitchen screen.">
+    <Card title="Kitchen display PIN" desc="Your kitchen signs in with this PIN and the outlet ID (the last part of your kitchen display link) on the Kitchen PIN tab of the sign-in page. It can only open the kitchen screen.">
       <div>
         <label htmlFor="kitchen-pin" className="mb-1.5 block text-[13px] text-zinc-300">{configured ? "Set a new PIN" : "Create a PIN"}</label>
         <div className="flex flex-col gap-2.5 sm:flex-row">

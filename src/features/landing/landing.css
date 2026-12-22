@@ -32,6 +32,8 @@
   font-weight: 500;
 }
 .lp .lp-grad-text {
+  padding-bottom: 0.14em; /* a clipped gradient stops at the line box: without room the tails of g and y are cut off */
+  margin-bottom: -0.14em;
   background: linear-gradient(180deg, #fff 0%, #fff 30%, #8d8d98 130%);
   -webkit-background-clip: text;
   background-clip: text;

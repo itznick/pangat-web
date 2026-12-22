@@ -254,7 +254,7 @@ export function PilotModal({ isOpen, onClose, intent }: PilotModalProps) {
                     </>
                   ) : (
                     <>
-                      <span>Book Free Demo</span>
+                      <span>Book free trial</span>
                       <ArrowRight className="w-4 h-4" />
                     </>
                   )}

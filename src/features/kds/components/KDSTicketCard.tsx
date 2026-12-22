@@ -1,3 +1,5 @@
+import { useAuthStore } from "@/stores/useAuthStore"
+import { canHandOver } from "@/lib/orderStage"
 import { memo, useState } from "react"
 import { ChefHat, AlertCircle, Clock, Undo2, Bike, ShoppingBag, Utensils, MapPin } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -32,7 +34,7 @@ const STATUS_CONFIG: Record<
     badgeText: "New Order",
     badgeBg: "bg-blue-500/20 border-blue-500/40 text-blue-400",
     actionLabel: "Start Prep",
-    actionClass: "bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold shadow-lg shadow-amber-500/30",
+    actionClass: "bg-amber-500 hover:bg-amber-400 text-black font-bold shadow-lg shadow-amber-500/30",
     pulse: true,
   },
   PREPARING: {
@@ -51,7 +53,7 @@ const STATUS_CONFIG: Record<
     headerBg: "bg-emerald-950/30",
     badgeText: "Ready",
     badgeBg: "bg-emerald-500/20 border-emerald-500/40 text-emerald-400",
-    actionLabel: "Archive",
+    actionLabel: "Mark Served",
     actionClass: "bg-zinc-700 hover:bg-zinc-600 text-zinc-200 font-semibold",
     pulse: false,
   },
@@ -88,6 +90,7 @@ const STATUS_CONFIG: Record<
 }
 
 function KDSTicketCardBase({ ticket, onAdvance, onArchive, onSendBack }: KDSTicketCardProps) {
+  const mayHandOver = canHandOver(useAuthStore((s) => s.user?.role))
   const prepTarget = useKdsStore((s) => s.prepTargetMinutes)
   const done = ticket.orderStatus === "READY" || ticket.orderStatus === "DISPATCHED"
   const timer = useTicketTimer(ticket.createdAt, { endAt: done ? ticket.readyAt ?? undefined : undefined, prepTargetMinutes: prepTarget })
@@ -136,7 +139,7 @@ function KDSTicketCardBase({ ticket, onAdvance, onArchive, onSendBack }: KDSTick
     ? "Ready for Pickup"
     : "Ready to Serve"
 
-  const readyActionLabel = isDelivery ? "Dispatch Order" : isTakeaway ? "Hand Over" : "Archive"
+  const readyActionLabel = isDelivery ? "Dispatch Order" : isTakeaway ? "Hand Over" : "Mark Served"
 
   const currentActionLabel =
     ticket.orderStatus === "READY" ? readyActionLabel : config.actionLabel
@@ -322,6 +325,12 @@ function KDSTicketCardBase({ ticket, onAdvance, onArchive, onSendBack }: KDSTick
               <Undo2 className="h-4 w-4" />
             </button>
           )}
+          {done && !mayHandOver ? (
+            // A kitchen sign-in cannot close or send out an order (the API refuses it): say who does, instead of a button that always fails
+            <p className="flex min-h-11 flex-1 items-center justify-center px-2 text-center text-sm font-medium text-zinc-400">
+              {ticket.orderStatus === "DISPATCHED" ? "Out with the rider" : isDelivery ? "Waiting for the rider" : isTakeaway ? "Ready to hand over" : "Waiting to be served"}
+            </p>
+          ) : (
           <button
             type="button"
             onClick={handleAction}
@@ -340,6 +349,7 @@ function KDSTicketCardBase({ ticket, onAdvance, onArchive, onSendBack }: KDSTick
             )}
             {ticket.orderStatus !== "RECEIVED" && currentActionLabel}
           </button>
+          )}
         </div>
       )}
     </div>

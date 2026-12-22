@@ -88,9 +88,9 @@ describe('UAT · first-time visitor on a phone (landing page)', () => {
     assert.equal(await page.getByRole('button', { name: 'Open menu' }).isVisible(), true)
   })
 
-  it('"Start free" opens the trial dialog that closes with Esc and with a backdrop tap, and returns focus to the opener', async () => {
+  it('"Book a free trial" opens the trial dialog that closes with Esc and with a backdrop tap, and returns focus to the opener', async () => {
     const page = await openPage(PHONE, '/')
-    const opener = page.getByRole('button', { name: 'Start free', exact: true })
+    const opener = page.getByRole('button', { name: 'Book a free trial', exact: true }).first()
     await opener.click()
     const dialog = page.getByRole('dialog')
     await dialog.waitFor()
@@ -98,7 +98,7 @@ describe('UAT · first-time visitor on a phone (landing page)', () => {
     await page.keyboard.press('Escape')
     await dialog.waitFor({ state: 'detached' })
     assert.equal(await bodyLocked(page), false)
-    assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim().startsWith('Start free')), true, 'focus returned to opener')
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim().startsWith('Book a free trial')), true, 'focus returned to opener')
 
     await opener.click()
     await dialog.waitFor()
@@ -416,7 +416,7 @@ describe('UAT · owner reads the numbers and tunes tax', () => {
     assert.deepEqual(page.problems, [])
   })
 
-  it('service charge set in Settings shows up on the guest bill and in the cart total', async () => {
+  it('a service charge set in Settings is offered to the guest, never added unasked', async () => {
     const t = await apiLogin(OWNER.email, OWNER.password)
     const as = apiAs(t.accessToken)
     await as('PATCH', `/restaurants/${SLUG}/settings`, { serviceChargePercentage: 10, gstPercentage: 12 })
@@ -426,7 +426,13 @@ describe('UAT · owner reads the numbers and tunes tax', () => {
       await page.getByRole('button', { name: /^Review order/ }).click()
       const drawer = page.getByRole('dialog').filter({ hasText: /Taxes & GST/ })
       await drawer.waitFor()
-      assert.match(await drawer.textContent(), /Service charge \(10%\)/)
+      const charge = drawer.getByRole('checkbox', { name: /Add 10% service charge/ })
+      assert.equal(await charge.isChecked(), false)
+      const place = drawer.getByRole('button', { name: /₹[\d.]+$/ }).last()
+      const total = async () => Number((await place.textContent()).match(/₹([\d.]+)$/)[1])
+      const before = await total()
+      await charge.check()
+      assert.ok((await total()) > before, 'ticking it raises the total')
     } finally {
       await as('PATCH', `/restaurants/${SLUG}/settings`, { serviceChargePercentage: 0 })
     }
@@ -450,7 +456,7 @@ describe('UAT · account, passwords & the kitchen', () => {
     await page.getByText(/Kitchen PIN saved/).waitFor()
 
     const k = await openPage(PHONE, '/login?tab=pin')
-    await k.getByLabel('Outlet slug').fill(SLUG)
+    await k.getByLabel('Outlet ID').fill(SLUG)
     await k.getByLabel('Station PIN').fill('5821')
     await k.getByRole('button', { name: 'Open kitchen display' }).click()
     await k.waitForURL(`**/kds/${SLUG}`)
@@ -460,7 +466,7 @@ describe('UAT · account, passwords & the kitchen', () => {
     const k = await openPage(PHONE, '/login?tab=pin')
     await k.getByLabel('Station PIN').fill('0000')
     assert.equal(await k.getByRole('button', { name: 'Open kitchen display' }).isDisabled(), true, 'needs the slug first')
-    await k.getByLabel('Outlet slug').fill(SLUG)
+    await k.getByLabel('Outlet ID').fill(SLUG)
     await k.getByRole('button', { name: 'Open kitchen display' }).click()
     await k.getByRole('alert').waitFor()
   })
@@ -535,7 +541,7 @@ describe('UAT · one order, three screens, in real time', () => {
   it('guest orders → kitchen sees it instantly → kitchen cooks → guest tracker follows → cashier settles → everything agrees', async () => {
     // Kitchen tablet, signed in the real way (slug + PIN), watching its board
     const kitchen = await openPage(DESKTOP, '/login?tab=pin')
-    await kitchen.getByLabel('Outlet slug').fill(SLUG)
+    await kitchen.getByLabel('Outlet ID').fill(SLUG)
     await kitchen.getByLabel('Station PIN').fill('5821')
     await kitchen.getByRole('button', { name: 'Open kitchen display' }).click()
     await kitchen.waitForURL(`**/kds/${SLUG}`)
@@ -556,7 +562,7 @@ describe('UAT · one order, three screens, in real time', () => {
     // Kitchen: the ticket shows up without any reload
     await kitchen.getByText(`#${tag}`).first().waitFor({ timeout: 8000 })
     // Owner: the same order appears live as well
-    await owner.getByText(new RegExp(orderId.slice(-6), 'i')).first().waitFor({ timeout: 8000 })
+    await owner.getByText(new RegExp(orderId.slice(-6), 'i')).filter({ visible: true }).first().waitFor({ timeout: 8000 })
 
     // Kitchen starts cooking → guest's tracker moves to "In Kitchen"
     await kitchen.getByRole('button', { name: /Start Prep/ }).first().click()

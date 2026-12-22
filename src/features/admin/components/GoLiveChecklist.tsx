@@ -68,7 +68,7 @@ export function GoLiveChecklist({ outletId, role }: { outletId: string; role?: s
             const attestKey = s.confirmKey
             return (
               <li key={s.key} data-step={s.key} data-status={s.status} className="flex items-start gap-3 rounded-xl border border-zinc-200 dark:border-zinc-800/80 bg-white dark:bg-zinc-950/40 p-3">
-                <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", s.status === "DONE" ? "text-emerald-600 dark:text-emerald-400" : s.status === "ATTENTION" ? "text-amber-600 dark:text-amber-400" : "text-zinc-400 dark:text-zinc-600")} />
+                <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", s.status === "DONE" ? "text-emerald-600 dark:text-emerald-400" : s.status === "ATTENTION" ? "text-amber-600 dark:text-amber-400" : "text-zinc-500")} />
                 <div className="flex-1 min-w-0">
                   <p className="text-[13px] font-medium text-zinc-900 dark:text-zinc-100">{s.label}{!s.required && <>{" "}<span className="ml-1 text-[11px] font-normal text-zinc-600 dark:text-zinc-500">(optional)</span></>}</p>
                   <p className="mt-0.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">{s.hint}</p>

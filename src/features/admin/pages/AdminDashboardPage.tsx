@@ -23,7 +23,7 @@ import { useAuthStore } from "@/stores/useAuthStore"
 import { useKdsStore } from "@/stores/useKdsStore"
 import { api, errMsg } from "@/lib/api"
 import { keyFor, releaseKey } from "@/lib/idempotency"
-import { billTotals, linePaise, rupees } from "@/lib/money"
+import { inr, billTotals, linePaise, rupees } from "@/lib/money"
 import { CustomizationDrawer } from "@/features/diner/components/CustomizationDrawer"
 import { ZeroStateCard } from "../components/ZeroStateCard"
 import { GoLiveChecklist } from "../components/GoLiveChecklist"
@@ -314,7 +314,7 @@ function WalkInDialog({ open, onClose }: WalkInDialogProps) {
                   return (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between py-2 border-b border-zinc-800/60"
+                      className="flex items-center justify-between py-2 border-b border-zinc-200 dark:border-zinc-800/60"
                     >
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-semibold text-slate-800 dark:text-zinc-200 leading-snug">{item.name}</p>
@@ -481,21 +481,21 @@ function StockTogglePanel({ open, onClose }: StockTogglePanelProps) {
                 className={cn(
                   "w-full flex items-center justify-between px-3 py-2.5 rounded-xl border text-left transition-all",
                   isOutOfStock
-                    ? "bg-rose-950/30 border-rose-500/40 hover:border-rose-500/60"
-                    : "bg-zinc-800/40 border-zinc-700/60 hover:border-slate-400 dark:hover:border-zinc-600"
+                    ? "bg-rose-50 dark:bg-rose-950/30 border-rose-500/40 hover:border-rose-500/60"
+                    : "bg-zinc-50 dark:bg-zinc-800/40 border-zinc-200 dark:border-zinc-700/60 hover:border-slate-400 dark:hover:border-zinc-600"
                 )}
               >
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-semibold text-slate-800 dark:text-zinc-200 truncate">{item.name}</p>
-                  <p className="text-[10px] text-zinc-500">₹{item.price}</p>
+                  <p className="text-[10px] text-zinc-500">{inr(item.price)}</p>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0 ml-2">
                   <span
                     className={cn(
                       "text-[10px] font-bold px-1.5 py-0.5 rounded border",
                       isOutOfStock
-                        ? "text-rose-300 bg-rose-500/20 border-rose-500/30"
-                        : "text-emerald-300 bg-emerald-500/20 border-emerald-500/30"
+                        ? "text-rose-700 dark:text-rose-300 bg-rose-500/20 border-rose-500/30"
+                        : "text-emerald-800 dark:text-emerald-300 bg-emerald-500/20 border-emerald-500/30"
                     )}
                   >
                     {isOutOfStock ? "Out of Stock" : "In Stock"}
@@ -676,7 +676,7 @@ export function AdminDashboardPage() {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <MetricCard
             title="Today's Sales"
-            value={ordersLoadFailed && !todayTotals ? "–" : `₹${(todayTotals?.netSales ?? todaySales.totalRevenue).toLocaleString("en-IN")}`}
+            value={ordersLoadFailed && !todayTotals ? "–" : inr(todayTotals?.netSales ?? todaySales.totalRevenue)}
             subtitle={ordersLoadFailed && !todayTotals ? "Couldn't load today's orders" : "Paid bills, after refunds"}
             icon={IndianRupee}
             accentClass="text-emerald-600 dark:text-emerald-400"
@@ -780,7 +780,7 @@ export function AdminDashboardPage() {
                         )}
                         {unbilled != null && (
                           <span className="text-[10px] font-semibold opacity-90 mt-0.5 tabular-nums">
-                            ₹{Math.round(unbilled)}
+                            {inr(unbilled)}
                           </span>
                         )}
                       </button>

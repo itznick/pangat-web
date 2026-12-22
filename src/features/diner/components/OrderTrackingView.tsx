@@ -523,7 +523,7 @@ export function OrderTrackingView({
                           ? "border-emerald-500 bg-emerald-600 text-white shadow-md shadow-emerald-950"
                           : isActive
                           ? "border-emerald-400 bg-emerald-500/20 text-emerald-400 animate-pulse shadow-lg shadow-emerald-500/30"
-                          : "border-zinc-700 bg-zinc-800/80 text-zinc-600"
+                          : "border-zinc-700 bg-zinc-800/80 text-zinc-500"
                       )}
                     >
                       <StepIcon className="h-4 w-4" />
@@ -535,7 +535,7 @@ export function OrderTrackingView({
                         <p
                           className={cn(
                             "text-sm font-bold transition-colors",
-                            isCompleted || isActive ? "text-zinc-100" : "text-zinc-600"
+                            isCompleted || isActive ? "text-zinc-100" : "text-zinc-500"
                           )}
                         >
                           {step.label}

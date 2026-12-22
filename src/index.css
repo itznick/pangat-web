@@ -62,6 +62,22 @@ html:not(.dark) :is(.df, .lp) {
   --color-purple-300: #7e22ce;  --color-purple-400: #9333ea;
 }
 
+/* The 950 shades are the dark theme's tinted panels (bg-amber-950/20 …). On a light surface the same tint comes from a pale shade;
+ * the dark one turned every kitchen ticket and checkout notice a muddy grey. */
+html:not(.dark) {
+  --color-emerald-950: #a7f3d0; --color-amber-950: #fde68a; --color-rose-950: #fecdd3; --color-red-950: #fecaca;
+  --color-blue-950: #bfdbfe;    --color-sky-950: #bae6fd;   --color-purple-950: #e9d5ff;
+}
+
+/* Pale accent TEXT on a light surface, on every screen (not only the dark-first ones above): AA-legible shades.
+ * The variable is changed on the element itself, so hover:text-… and opacity suffixes keep working. */
+html:not(.dark) :is([class^="text-emerald-300"], [class*=" text-emerald-300"], [class^="text-emerald-400"], [class*=" text-emerald-400"], [class^="text-emerald-100"], [class*=" text-emerald-100"]) { --color-emerald-100: #065f46; --color-emerald-300: #047857; --color-emerald-400: #047857; }
+html:not(.dark) :is([class^="text-amber-300"], [class*=" text-amber-300"], [class^="text-amber-400"], [class*=" text-amber-400"], [class^="text-amber-100"], [class*=" text-amber-100"]) { --color-amber-100: #78350f; --color-amber-300: #92400e; --color-amber-400: #b45309; }
+html:not(.dark) :is([class^="text-rose-300"], [class*=" text-rose-300"], [class^="text-rose-400"], [class*=" text-rose-400"], [class^="text-rose-100"], [class*=" text-rose-100"]) { --color-rose-100: #881337; --color-rose-300: #be123c; --color-rose-400: #be123c; }
+html:not(.dark) :is([class^="text-blue-300"], [class*=" text-blue-300"], [class^="text-blue-400"], [class*=" text-blue-400"]) { --color-blue-300: #1d4ed8; --color-blue-400: #1d4ed8; }
+html:not(.dark) :is([class^="text-sky-300"], [class*=" text-sky-300"], [class^="text-sky-400"], [class*=" text-sky-400"], [class^="text-sky-100"], [class*=" text-sky-100"]) { --color-sky-100: #0c4a6e; --color-sky-300: #0369a1; --color-sky-400: #0369a1; }
+html:not(.dark) :is([class^="text-purple-200"], [class*=" text-purple-200"], [class^="text-purple-300"], [class*=" text-purple-300"], [class^="text-purple-400"], [class*=" text-purple-400"], [class^="text-purple-100"], [class*=" text-purple-100"]) { --color-purple-100: #581c87; --color-purple-200: #6b21a8; --color-purple-300: #7e22ce; --color-purple-400: #7e22ce; }
+
 /* Text that sits on a solid saturated fill (buttons, badges) stays white */
 html:not(.dark) :is(.df, .lp) :is(
   [class~="bg-emerald-500"], [class~="bg-emerald-600"], [class~="bg-emerald-700"],
@@ -105,7 +121,7 @@ html.dark {
   --color-zinc-800: #1c1c22;
   --color-zinc-700: #2c2c34;
   --color-zinc-600: #44444e;
-  --color-zinc-500: #71717c;
+  --color-zinc-500: #8a8a96; /* secondary text: 5.4:1 on the darkest surface */
   --color-zinc-400: #a1a1aa;
   --color-zinc-300: #d4d4d8;
   --color-zinc-200: #e8e8ec;

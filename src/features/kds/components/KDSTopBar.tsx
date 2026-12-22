@@ -124,9 +124,9 @@ export function KDSTopBar({ restaurantSlug }: KDSTopBarProps) {
           {soundEnabled ? (
             <Volume2 className="h-3.5 w-3.5 text-zinc-400" />
           ) : (
-            <VolumeX className="h-3.5 w-3.5 text-zinc-600" />
+            <VolumeX className="h-3.5 w-3.5 text-zinc-500" />
           )}
-          <span className={cn("hidden lg:inline text-[11px] sm:text-xs font-medium", soundEnabled ? "text-zinc-300" : "text-zinc-600")}>
+          <span className={cn("hidden lg:inline text-[11px] sm:text-xs font-medium", soundEnabled ? "text-zinc-300" : "text-zinc-500")}>
             Sound: {soundEnabled ? "ON" : "OFF"}
           </span>
           <Switch checked={soundEnabled} onCheckedChange={setSoundEnabled} aria-label={`Kitchen sound ${soundEnabled ? "on" : "off"}`} />

@@ -166,7 +166,7 @@ export function AdminFeedbackPage() {
               <p className="text-[13px] text-zinc-500">Average rating</p>
               <div className="mt-2 flex items-baseline gap-2">
                 <span className="lp-display text-[2.6rem] tabular-nums text-white">{total ? mean.toFixed(1) : "–"}</span>
-                <span className="text-sm text-zinc-600">/ 5</span>
+                <span className="text-sm text-zinc-500">/ 5</span>
               </div>
               <div className="mt-1 flex items-center gap-2">
                 <Stars value={mean} />
@@ -180,7 +180,7 @@ export function AdminFeedbackPage() {
             <div className="console-card rounded-2xl p-5">
               <p className="text-[13px] text-zinc-500">Reviews</p>
               <p className="lp-display mt-2 text-[2.6rem] tabular-nums text-white">{total}</p>
-              <p className="mt-1 text-xs text-zinc-600">{range === "all" ? "All time" : `Last ${range === "7d" ? "7" : "30"} days`} · {data?.totalCount ?? 0} ever</p>
+              <p className="mt-1 text-xs text-zinc-500">{range === "all" ? "All time" : `Last ${range === "7d" ? "7" : "30"} days`} · {data?.totalCount ?? 0} ever</p>
             </div>
             <div className="console-card rounded-2xl p-5">
               <p className="text-[13px] text-zinc-500">Guest satisfaction</p>
@@ -190,7 +190,7 @@ export function AdminFeedbackPage() {
                 <span className="bg-zinc-500" style={{ width: `${total ? (neutral / total) * 100 : 0}%` }} />
                 <span className="bg-rose-400" style={{ width: `${total ? (negative / total) * 100 : 0}%` }} />
               </div>
-              <p className="mt-1.5 text-xs text-zinc-600">{positive} happy · {neutral} neutral · {negative} unhappy</p>
+              <p className="mt-1.5 text-xs text-zinc-500">{positive} happy · {neutral} neutral · {negative} unhappy</p>
             </div>
             <button
               onClick={() => setAttentionOnly((v) => !v)}
@@ -199,7 +199,7 @@ export function AdminFeedbackPage() {
             >
               <p className="text-[13px] text-zinc-500">Needs follow-up</p>
               <p className={cn("lp-display mt-2 text-[2.6rem] tabular-nums", attention.length ? "text-amber-200" : "text-white")}>{attention.length}</p>
-              <p className="mt-1 text-xs text-zinc-600">{attention.length ? "Low ratings not yet marked handled" : "No unhappy guests waiting"}</p>
+              <p className="mt-1 text-xs text-zinc-500">{attention.length ? "Low ratings not yet marked handled" : "No unhappy guests waiting"}</p>
             </button>
           </div>
 
@@ -294,7 +294,7 @@ export function AdminFeedbackPage() {
                             </button>
                           )}
                         </div>
-                        {r.comment ? <p className="mt-4 text-[15px] leading-relaxed text-zinc-200">“{r.comment}”</p> : <p className="mt-4 text-sm italic text-zinc-600">No written comment</p>}
+                        {r.comment ? <p className="mt-4 text-[15px] leading-relaxed text-zinc-200">“{r.comment}”</p> : <p className="mt-4 text-sm italic text-zinc-500">No written comment</p>}
                         {r.tags?.length > 0 && (
                           <div className="mt-3 flex flex-wrap gap-1.5">
                             {r.tags.map((t) => <span key={t} className="rounded-full bg-white/[0.05] px-2.5 py-1 text-xs text-zinc-400">{t}</span>)}

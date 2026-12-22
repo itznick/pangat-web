@@ -214,7 +214,7 @@ const SidebarGroupLabel = ({ className, ...props }: React.HTMLAttributes<HTMLPar
   return (
     <p
       className={cn(
-        "mb-1 px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-zinc-400 dark:text-zinc-600",
+        "mb-1 px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-zinc-500",
         className
       )}
       {...props}

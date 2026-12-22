@@ -367,7 +367,7 @@ export function OnboardingPage() {
                       ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300 font-bold'
                       : isPast
                       ? 'border-zinc-800 bg-zinc-900/60 text-zinc-400'
-                      : 'border-transparent text-zinc-600'
+                      : 'border-transparent text-zinc-500'
                   }`}
                 >
                   {stepNum}. {title.split(' ')[0]}

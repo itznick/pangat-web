@@ -29,11 +29,11 @@ export function TopBar({ trail, mobileTitle, notices, noticesLoading, feedbackHr
       <SidebarTrigger />
 
       {/* Breadcrumb (desktop) / title (phone) */}
-      <nav aria-label="Breadcrumb" className="ml-1 hidden min-w-0 items-center gap-1.5 text-[14px] md:flex">
+      <nav aria-label="Breadcrumb" className="ml-1 hidden min-w-0 shrink-0 items-center gap-1.5 text-[14px] md:flex">
         {trail.map((t, i) => (
           <React.Fragment key={t + i}>
-            {i > 0 && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-zinc-700" />}
-            <span className={i === trail.length - 1 ? "truncate font-medium text-white" : "truncate text-zinc-500"}>{t}</span>
+            {i > 0 && <ChevronRight className="hidden h-3.5 w-3.5 shrink-0 text-zinc-500 xl:block" />}
+            <span className={i === trail.length - 1 ? "max-w-[16rem] truncate font-medium text-white" : "hidden max-w-[12rem] truncate text-zinc-500 xl:inline"}>{t}</span>
           </React.Fragment>
         ))}
       </nav>
@@ -43,7 +43,7 @@ export function TopBar({ trail, mobileTitle, notices, noticesLoading, feedbackHr
       <button
         type="button"
         onClick={() => setPalette(true)}
-        className="group mx-auto hidden h-10 w-full max-w-[400px] items-center gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 text-[13px] text-zinc-500 transition-colors hover:border-white/15 hover:bg-white/[0.06] hover:text-zinc-300 lg:flex"
+        className="group mx-auto hidden h-10 w-full min-w-0 max-w-[400px] items-center gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 text-[13px] text-zinc-500 transition-colors hover:border-white/15 hover:bg-white/[0.06] hover:text-zinc-300 lg:flex"
       >
         <Search className="h-4 w-4 shrink-0" />
         <span className="flex-1 truncate text-left">Search everything…</span>

@@ -7,7 +7,7 @@ export function ConsentCheckbox({ checked, onChange, purpose }: { checked: boole
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-500" />
       <span>
         I have read the{' '}
-        <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="text-emerald-300 underline-offset-2 hover:underline">Privacy Notice</Link>{' '}
+        <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="inline-block py-1 text-emerald-300 underline underline-offset-2">Privacy Notice</Link>{' '}
         and agree that my details are used {purpose}. I can withdraw this any time.
       </span>
     </label>

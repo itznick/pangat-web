@@ -84,7 +84,7 @@ export function CustomerFeedbackWidget({
 
       {/* Quick-Tag Pills Counter */}
       <div>
-        <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-2">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-2">
           Customer Praise Highlights
         </p>
         <div className="flex flex-wrap gap-2">
@@ -105,7 +105,7 @@ export function CustomerFeedbackWidget({
 
       {/* Chronological List of Diner Comments */}
       <div className="space-y-3">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
           Recent Diner Comments
         </p>
 

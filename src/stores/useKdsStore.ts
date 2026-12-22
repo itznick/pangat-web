@@ -70,7 +70,10 @@ interface KdsStore {
   ticketsByStatus: (status: KdsTicketStatus) => Order[]
 }
 
-/** Tickets still in flight from earlier days stay visible, but we never pull the whole history. */
+/**
+ * Tickets still in flight from earlier days stay visible, but we never pull the whole history. Always asked for with status OPEN:
+ * the API returns the newest 100, so without it closed orders pushed waiting tickets off the board on a busy day.
+ */
 const recentWindowStart = () => new Date(Date.now() - 3 * 86_400_000).toISOString()
 
 let kdsSocketListening = false
@@ -121,7 +124,7 @@ export const useKdsStore = create<KdsStore>((set, get) => ({
       const outlet = await api.restaurants.get(slug).catch(() => null)
       const [orders, menu] = await Promise.all([
         // not swallowed: if the order list cannot be read the board must say so, not show an empty kitchen
-        api.orders.list(slug, { startDate: recentWindowStart(), limit: 100 }),
+        api.orders.list(slug, { status: 'OPEN', startDate: recentWindowStart(), limit: 100 }),
         api.menu.getPublic(slug).catch(() => null),
       ])
       const menuItems: MenuItem[] = menu?.items ?? (outlet?.id ? await api.menu.getItems(outlet.id).catch(() => []) : [])
@@ -165,7 +168,7 @@ export const useKdsStore = create<KdsStore>((set, get) => ({
       try {
         joinKdsRoom(target) // make sure the live room is joined again with the current token
         // NOT swallowed: a failed read must leave the board as it is and say so, never show an empty kitchen
-        const orders = await api.orders.list(target, { startDate: recentWindowStart(), limit: 100 })
+        const orders = await api.orders.list(target, { status: 'OPEN', startDate: recentWindowStart(), limit: 100 })
         const list = Array.isArray(orders) ? orders : []
         set((s) => {
           const r = reconcileTickets(s.tickets, list, startedAt, arrivedAt)
@@ -311,7 +314,7 @@ export const useKdsStore = create<KdsStore>((set, get) => ({
     // a ticket with an unpaid bill stays on the board until the bill is settled
     const t = get().tickets.find((x) => x.id === orderId)
     if (t?.paymentStatus === 'PENDING') {
-      toast.error('The bill is still unpaid. It can be archived once it is paid or settled by the cashier.')
+      toast.error('The bill is still unpaid. It can be closed once it is paid or settled by the cashier.')
       return
     }
     if (moving.has(orderId)) return

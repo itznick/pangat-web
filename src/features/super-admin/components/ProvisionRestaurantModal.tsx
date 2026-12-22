@@ -587,7 +587,7 @@ function Field({ label, error, hint, optional, children }: { label: string; erro
     <label className="block">
       <span className="mb-1.5 flex items-baseline justify-between text-[13px] text-zinc-300">
         <span>{label}</span>
-        {optional && <span className="text-xs text-zinc-600">Optional</span>}
+        {optional && <span className="text-xs text-zinc-500">Optional</span>}
       </span>
       {children}
       {error ? <span className="mt-1.5 block text-xs text-rose-300">{error}</span> : hint ? <span className="mt-1.5 block text-xs text-zinc-500">{hint}</span> : null}
@@ -599,7 +599,7 @@ function Counter({ label, prefix, value, min, max, onChange }: { label: string; 
   const clamp = (n: number) => Math.min(max, Math.max(min, Number.isFinite(n) ? n : min))
   return (
     <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-5">
-      <p className="text-[13px] text-zinc-400">{label} <span className="font-mono text-zinc-600">({prefix}01…)</span></p>
+      <p className="text-[13px] text-zinc-400">{label} <span className="font-mono text-zinc-500">({prefix}01…)</span></p>
       <div className="mt-3 flex items-center justify-between">
         <button type="button" onClick={() => onChange(clamp(value - 1))} disabled={value <= min} className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-zinc-300 transition-colors hover:bg-white/10 disabled:opacity-30" aria-label={`Fewer ${label.toLowerCase()}`}>
           <Minus className="h-4 w-4" />
@@ -664,7 +664,7 @@ function Success({
           </div>
         ))}
       </div>
-      <p className="mt-2 text-xs text-zinc-600">The password is shown once. Ask the owner to change it after signing in.</p>
+      <p className="mt-2 text-xs text-zinc-500">The password is shown once. Ask the owner to change it after signing in.</p>
 
       <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <a href={waHref} target="_blank" rel="noreferrer" className="lp-btn lp-btn-primary !h-12">
@@ -688,7 +688,7 @@ function Success({
                 <span className="text-xs text-zinc-500">{l.sub}</span>
               </span>
             </span>
-            <ExternalLink className="h-4 w-4 text-zinc-600 transition-colors group-hover:text-white" />
+            <ExternalLink className="h-4 w-4 text-zinc-500 transition-colors group-hover:text-white" />
           </a>
         ))}
       </div>

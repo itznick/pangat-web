@@ -50,3 +50,13 @@ export function billTotals(subtotalPaise: number, gstPercent: unknown, serviceCh
 
 /** Rupees with paise, as the bill prints them: 44.42 → "44.42", 30 → "30.00". */
 export const rupees = (amount: number): string => (Math.round(amount * 100) / 100).toFixed(2)
+
+const whole = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 })
+const paise = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+/** An amount for a screen: "₹1,24,500" when it is whole rupees, "₹913.50" when it is not. Never one decimal. */
+export function inr(amount: number | string | null | undefined): string {
+  const n = Math.round(Number(amount ?? 0) * 100) / 100 || 0
+  const text = (Number.isInteger(n) ? whole : paise).format(Math.abs(n))
+  return `${n < 0 ? '-' : ''}₹${text}`
+}

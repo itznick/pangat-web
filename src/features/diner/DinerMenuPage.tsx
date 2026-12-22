@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect, useLayoutEffect } from "react"
 import { useOnChange } from "@/hooks/useOnChange"
 import { keyFor, releaseKey } from "@/lib/idempotency"
 import { useParams, useNavigate } from "react-router"
-import { Search, X, ChefHat, ArrowRight, Clock, WifiOff } from "lucide-react"
+import { Search, X, ChefHat, ArrowRight, Clock, WifiOff, QrCode } from "lucide-react"
 import { DinerTopBar } from "./components/DinerTopBar"
 import { CategoryNav } from "./components/CategoryNav"
 import { MenuItemCard } from "./components/MenuItemCard"
@@ -12,7 +12,7 @@ import { CheckoutDrawer } from "./components/CheckoutDrawer"
 import { toast } from "@/components/ui/toast"
 import { useCartStore, useOrderTrackingStore } from "@/stores/useCartStore"
 import { useKdsStore } from "@/stores/useKdsStore"
-import { api, errMsg } from "@/lib/api"
+import { ApiError, api, errMsg } from "@/lib/api"
 import type {
   MenuItem,
   MenuCategory,
@@ -37,7 +37,11 @@ export function DinerMenuPage() {
     tableId?: string
   }>()
   // a link such as /t/takeaway is "no table", not a table called "takeaway"
-  const tableId = rawTableId && !/^(takeaway|delivery|parcel|none)$/i.test(rawTableId.trim()) ? rawTableId : undefined
+  const scannedTable = rawTableId && !/^(takeaway|delivery|parcel|none)$/i.test(rawTableId.trim()) ? rawTableId : undefined
+  // The outlet's own name for the scanned table; null when it has no such table (an old or mistyped QR code)
+  const [confirmedTable, setConfirmedTable] = useState<string | null | undefined>(undefined)
+  const unknownTable = Boolean(scannedTable) && confirmedTable === null
+  const tableId = unknownTable ? undefined : (confirmedTable ?? scannedTable)
   const navigate = useNavigate()
 
   const [activeCategoryId, setActiveCategoryId] = useState<string>("all")
@@ -54,6 +58,7 @@ export function DinerMenuPage() {
   const [menuItems, setMenuItems] = useState<MenuItem[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [loadFailed, setLoadFailed] = useState(false)
+  const [notFound, setNotFound] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   // The guest's choice of the optional service charge (never on by default), shared by checkout and the cart pill
   const [addServiceCharge, setAddServiceCharge] = useState(false)
@@ -66,16 +71,22 @@ export function DinerMenuPage() {
   const { order: activeOrder, placeOrder } = useOrderTrackingStore()
 
   // Load public menu from NestJS backend API
-  useOnChange(`${restaurantSlug}|${reloadKey}`, () => {
+  useOnChange(`${restaurantSlug}|${scannedTable}|${reloadKey}`, () => {
     setIsLoading(true)
     setLoadFailed(false)
+    setNotFound(false)
+    setConfirmedTable(undefined)
   })
   useEffect(() => {
     let stale = false // a slow answer for a previous restaurant / attempt must never overwrite the current menu
-    api.menu.getPublic(restaurantSlug)
+    api.menu.getPublic(restaurantSlug, scannedTable)
       .then((data) => {
         if (stale) return
-        if (data.restaurant) setRestaurant(data.restaurant)
+        setConfirmedTable(data.tableNumber)
+        if (data.restaurant) {
+          setRestaurant(data.restaurant)
+          document.title = `${data.restaurant.name} menu | Pangat`
+        }
         if (data.categories) setCategories(data.categories)
         if (data.items) {
           setMenuItems(data.items)
@@ -92,12 +103,13 @@ export function DinerMenuPage() {
         if (stale) return
         console.warn("API menu fetch failed:", err)
         setLoadFailed(true)
+        setNotFound(err instanceof ApiError && err.status === 404)
         setIsLoading(false)
       })
     return () => {
       stale = true
     }
-  }, [restaurantSlug, reloadKey])
+  }, [restaurantSlug, scannedTable, reloadKey])
 
   const categoryNameMap = useMemo(() => {
     return Object.fromEntries(categories.map((c) => [c.id, c.name]))
@@ -208,7 +220,7 @@ export function DinerMenuPage() {
   }) => {
     const orderItems = toOrderItems()
     const finalTableNumber =
-      data.orderType === "DINE_IN" ? (data.tableNumber || tableId || "01") : undefined
+      data.orderType === "DINE_IN" ? (data.tableNumber || tableId) : undefined
     // one key per distinct order: a retry of the same cart reuses it (server returns the original order), an edited cart gets a new one
     const idemScope = `order:${restaurantSlug}`
     const idempotencyKey = keyFor(idemScope, { data, items: orderItems, finalTableNumber })
@@ -267,11 +279,22 @@ export function DinerMenuPage() {
     <div className="min-h-dvh bg-[#050506]">
       <div className="max-w-md mx-auto relative min-h-dvh bg-zinc-950 sm:border-x sm:border-white/[0.06]">
         <DinerTopBar
-          cafeName={restaurant.name || (isLoading ? "Loading..." : "Pangat Dining")}
-          tableId={tableId && !/^takeaway$/i.test(tableId) ? tableId : "Takeaway"}
+          cafeName={restaurant.name || (isLoading ? "Loading…" : notFound ? "Restaurant not found" : "Menu")}
+          tableId={notFound || unknownTable ? "" : (tableId ?? "Takeaway")}
+          unavailable={loadFailed && menuItems.length === 0}
           vegOnly={Boolean(restaurant.isVegOnly)}
           closed={orderingClosed}
         />
+
+        {unknownTable && (
+          <div role="status" className="mx-4 mt-3 flex items-start gap-3 rounded-2xl border border-amber-300/25 bg-amber-300/[0.07] p-3.5">
+            <QrCode className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-amber-200">We don’t have a table “{scannedTable}”</p>
+              <p className="mt-0.5 text-[13px] leading-snug text-zinc-400">You can still order. Choose dine-in at checkout and enter the number shown on your table, or ask a staff member.</p>
+            </div>
+          </div>
+        )}
 
         {orderingClosed ? (
           <div role="status" className="mx-4 mt-3 flex items-start gap-3 rounded-2xl border border-amber-300/25 bg-amber-300/[0.07] p-3.5">
@@ -279,8 +302,8 @@ export function DinerMenuPage() {
               <Clock className="h-4 w-4" />
             </span>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-amber-100">{ordering?.reason === "closed" ? "We’re closed right now" : "Ordering is paused"}</p>
-              <p className="mt-0.5 text-[13px] leading-snug text-amber-100/70">{ordering?.message}</p>
+              <p className="text-sm font-semibold text-amber-200">{ordering?.reason === "closed" ? "We’re closed right now" : "Ordering is paused"}</p>
+              <p className="mt-0.5 text-[13px] leading-snug text-zinc-400">{ordering?.message}</p>
             </div>
           </div>
         ) : (
@@ -412,7 +435,17 @@ export function DinerMenuPage() {
             </div>
           )}
 
-          {!isLoading && loadFailed && menuItems.length === 0 && (
+          {!isLoading && notFound && menuItems.length === 0 && (
+            <div role="alert" className="py-16 text-center">
+              <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900 text-zinc-400">
+                <QrCode className="h-5 w-5" />
+              </span>
+              <p className="font-semibold text-zinc-200">This menu link doesn’t match a restaurant</p>
+              <p className="mx-auto mt-1 max-w-xs text-sm text-zinc-500">Scan the QR code on your table again, or ask a staff member for the right link.</p>
+            </div>
+          )}
+
+          {!isLoading && loadFailed && !notFound && menuItems.length === 0 && (
             <div role="alert" className="py-16 text-center">
               <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900 text-zinc-400">
                 <WifiOff className="h-5 w-5" />

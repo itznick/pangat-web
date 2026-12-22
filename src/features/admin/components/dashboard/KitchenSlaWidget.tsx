@@ -64,7 +64,7 @@ export function KitchenSlaWidget() {
               <ChefHat className="h-5 w-5 text-emerald-400" />
             </div>
             <p className="text-xs font-semibold text-zinc-400">All tickets within SLA</p>
-            <p className="text-[11px] text-zinc-600 mt-0.5">Kitchen is running smoothly</p>
+            <p className="text-[11px] text-zinc-500 mt-0.5">Kitchen is running smoothly</p>
           </div>
         ) : (
           alerts.map((ticket) => (
@@ -120,7 +120,7 @@ export function KitchenSlaWidget() {
                 </div>
               </div>
 
-              <ArrowRight className="h-3.5 w-3.5 text-zinc-600 flex-shrink-0" />
+              <ArrowRight className="h-3.5 w-3.5 text-zinc-500 flex-shrink-0" />
             </div>
           ))
         )}
