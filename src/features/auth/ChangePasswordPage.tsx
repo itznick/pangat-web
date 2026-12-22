@@ -45,12 +45,12 @@ export function ChangePasswordPage() {
         <h1 className="lp-display text-[2rem] text-white">Choose your own password</h1>
         <p className="mt-2 flex items-start gap-2 text-[0.95rem] text-zinc-400"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" /> You signed in with a temporary password. Pick one only you know. It is the last step before you can use Pangat.</p>
         <form onSubmit={submit} className="mt-6 space-y-4">
-          {[['Temporary password', current, setCurrent, 'current-password'], ['New password (10+ characters)', next, setNext, 'new-password'], ['Repeat new password', again, setAgain, 'new-password']].map(([label, value, setter, auto]) => (
-            <div key={label as string}>
-              <label className="mb-1.5 block text-[13px] text-zinc-400">{label as string}</label>
+          {[['current', 'Temporary password', current, setCurrent, 'current-password'], ['new', 'New password (10+ characters)', next, setNext, 'new-password'], ['repeat', 'Repeat new password', again, setAgain, 'new-password']].map(([id, label, value, setter, auto]) => (
+            <div key={id as string}>
+              <label htmlFor={`${id as string}-password`} className="mb-1.5 block text-[13px] text-zinc-400">{label as string}</label>
               <div className="relative">
                 <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-                <PasswordInput autoComplete={auto as string} value={value as string} onChange={(e) => (setter as (v: string) => void)(e.target.value)} className={field} required />
+                <PasswordInput id={`${id as string}-password`} autoComplete={auto as string} value={value as string} onChange={(e) => (setter as (v: string) => void)(e.target.value)} className={field} required />
               </div>
             </div>
           ))}
@@ -58,7 +58,7 @@ export function ChangePasswordPage() {
           <button type="submit" disabled={busy || !current || !next || !again} className="lp-btn lp-btn-primary w-full !h-12 disabled:cursor-not-allowed disabled:opacity-40">
             {busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Saving…</> : 'Save and continue'}
           </button>
-          <button type="button" onClick={() => { logout(); navigate('/login', { replace: true }) }} className="w-full text-center text-[13px] text-zinc-500 hover:text-zinc-300">Sign out instead</button>
+          <button type="button" onClick={() => { logout(); navigate('/login', { replace: true }) }} className="min-h-10 w-full text-center text-[13px] text-zinc-500 hover:text-zinc-300">Sign out instead</button>
         </form>
       </div>
     </div>

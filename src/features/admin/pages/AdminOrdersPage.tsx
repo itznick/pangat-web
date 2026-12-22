@@ -1,3 +1,5 @@
+import { canCloseAsServed } from "@/lib/orderStage"
+import { inr } from "@/lib/money"
 import { BillView } from "../components/BillView"
 import { ServiceChargeToggle } from "../components/ServiceChargeToggle"
 import { useQuery } from "@/hooks/useQuery"
@@ -225,6 +227,7 @@ export function AdminOrdersPage() {
 
   const currentDisplayList = activeTab === "active" ? activeFiltered : archivedFiltered
 
+  const hasFilters = Boolean(search || statusFilter !== "all" || typeFilter !== "all" || startDate || endDate)
   const totalRevenue = currentDisplayList
     .filter((o) => o.paymentStatus === "PAID")
     .reduce((sum, o) => sum + Number(o.totalAmount || 0), 0)
@@ -256,10 +259,10 @@ export function AdminOrdersPage() {
 
         <div className="text-right">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            {activeTab === "active" ? "Active Shift Revenue" : "Archived Revenue"}
+            {activeTab === "active" ? "Paid, in the orders listed" : "Paid, in the past orders listed"}
           </p>
           <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-            ₹{totalRevenue.toLocaleString("en-IN")}
+            {inr(totalRevenue)}
           </p>
         </div>
       </div>
@@ -341,10 +344,11 @@ export function AdminOrdersPage() {
         </div>
 
         {/* ── Search & Status Filters ──────────────────────────────────────────── */}
-        <div className="flex flex-col xl:flex-row items-stretch xl:items-center gap-3 justify-between">
-          <div className="relative flex-1 w-full xl:max-w-sm">
+        <div className="flex flex-col gap-3">
+          <div className="relative w-full sm:max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
             <Input
+              aria-label="Search orders"
               placeholder="Search order ID, table number, item..."
               className="pl-9 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 text-xs h-9 rounded-xl shadow-xs w-full"
               value={search}
@@ -407,7 +411,7 @@ export function AdminOrdersPage() {
 
         {/* ── Orders Table / Mobile Cards ─────────────────────────────────────── */}
         <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 overflow-hidden shadow-xs">
-          <Table className="hidden xl:table">
+          <Table className="hidden 2xl:table">
             <TableHeader>
               <TableRow className="border-b border-zinc-200/80 dark:border-zinc-800/80 hover:bg-transparent">
                 <TableHead className="text-zinc-500 dark:text-zinc-400 font-semibold text-xs">Order ID</TableHead>
@@ -526,7 +530,7 @@ export function AdminOrdersPage() {
 
                     <TableCell>
                       <span className="font-bold text-zinc-900 dark:text-zinc-50 text-sm tabular-nums">
-                        ₹{Number(order.totalAmount || 0).toLocaleString("en-IN")}
+                        {inr(order.totalAmount)}
                       </span>
                     </TableCell>
 
@@ -558,7 +562,7 @@ export function AdminOrdersPage() {
                                 toast.error(errMsg(e, "Failed to dispatch order"))
                               }
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-600/15 border border-purple-500/30 text-purple-700 dark:text-purple-300 hover:bg-purple-600 hover:text-slate-900 dark:hover:text-white text-xs font-semibold transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-600/15 border border-purple-500/30 text-purple-700 dark:text-purple-300 hover:bg-purple-600 hover:text-white text-xs font-semibold transition-colors cursor-pointer"
                             title="Dispatch delivery order"
                           >
                             <Bike className="h-3 w-3" />
@@ -581,7 +585,7 @@ export function AdminOrdersPage() {
                                 toast.error(errMsg(e, "Failed to mark delivered"))
                               }
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-slate-900 dark:hover:text-white text-xs font-semibold transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-white text-xs font-semibold transition-colors cursor-pointer"
                             title="Mark delivery completed"
                           >
                             <CheckCircle2 className="h-3 w-3" />
@@ -622,7 +626,7 @@ export function AdminOrdersPage() {
                           </button>
                         )}
 
-                        {canMoveOrders && activeTab === "active" && order.paymentStatus !== "PENDING" && (
+                        {canMoveOrders && activeTab === "active" && canCloseAsServed(order) && (
                           <button
                             type="button"
                             onClick={async () => {
@@ -630,10 +634,10 @@ export function AdminOrdersPage() {
                               fetchArchivedOrders()
                             }}
                             className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white border border-zinc-200 dark:border-zinc-700 text-xs font-semibold transition-colors cursor-pointer"
-                            title="Archive completed order"
+                            title="Close this order as served"
                           >
-                            <Archive className="h-3 w-3 text-zinc-400" />
-                            <span>Archive</span>
+                            <Check className="h-3 w-3" />
+                            <span>Served</span>
                           </button>
                         )}
 
@@ -676,16 +680,16 @@ export function AdminOrdersPage() {
                 <TableRow>
                   <TableCell colSpan={9} className="h-48 text-center">
                     <div className="flex flex-col items-center justify-center text-zinc-500">
-                      <Clock className="h-8 w-8 mb-2 text-zinc-600" />
+                      <Clock className="h-8 w-8 mb-2 text-zinc-500" />
                       <p className="text-sm font-semibold text-slate-700 dark:text-zinc-300">
                         {loadingArchived
-                          ? "Loading archived orders..."
+                          ? "Loading past orders…"
                           : "No orders found in this view"}
                       </p>
                       <p className="text-xs text-zinc-500 mt-1 max-w-sm">
                         {activeTab === "active"
-                          ? "No active orders match current search filters."
-                          : "No past or archived orders found for selected date filters."}
+                          ? hasFilters ? "No open order matches your search or filters." : "New orders appear here as soon as guests place them."
+                    : hasFilters ? "No past order matches your search, filters or dates." : "Orders move here once they are served, delivered or cancelled."}
                       </p>
                       {(search || statusFilter !== "all" || typeFilter !== "all" || startDate || endDate) && (
                         <button
@@ -704,7 +708,7 @@ export function AdminOrdersPage() {
           </Table>
 
           {/* Mobile Orders Cards */}
-          <div className="block xl:hidden divide-y divide-zinc-200/80 dark:divide-zinc-800/80">
+          <div className="block 2xl:hidden divide-y divide-zinc-200/80 dark:divide-zinc-800/80">
             {currentDisplayList.map((order) => {
               const payment = PAYMENT_CONFIG[order.paymentStatus] || PAYMENT_CONFIG.PENDING
               const PayIcon = payment.icon
@@ -742,7 +746,7 @@ export function AdminOrdersPage() {
 
                     <div className="text-right">
                       <div className="font-bold text-zinc-900 dark:text-white text-base tabular-nums">
-                        ₹{Number(order.totalAmount || 0).toLocaleString("en-IN")}
+                        {inr(order.totalAmount)}
                       </div>
                       <div
                         className={cn(
@@ -873,7 +877,7 @@ export function AdminOrdersPage() {
                       </button>
                     )}
 
-                    {canMoveOrders && activeTab === "active" && order.paymentStatus !== "PENDING" && (
+                    {canMoveOrders && activeTab === "active" && canCloseAsServed(order) && (
                       <button
                         type="button"
                         onClick={async () => {
@@ -882,8 +886,8 @@ export function AdminOrdersPage() {
                         }}
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 text-xs font-semibold min-h-10"
                       >
-                        <Archive className="h-3.5 w-3.5 text-zinc-400" />
-                        <span>Archive</span>
+                        <Check className="h-3.5 w-3.5" />
+                        <span>Served</span>
                       </button>
                     )}
 
@@ -916,14 +920,14 @@ export function AdminOrdersPage() {
 
             {currentDisplayList.length === 0 && (
               <div className="py-12 px-4 text-center text-zinc-500 space-y-2">
-                <Clock className="h-8 w-8 mx-auto text-zinc-400 dark:text-zinc-600" />
+                <Clock className="h-8 w-8 mx-auto text-zinc-500" />
                 <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">
-                  {loadingArchived ? "Loading archived orders..." : "No orders found in this view"}
+                  {loadingArchived ? "Loading past orders…" : "No orders found in this view"}
                 </p>
                 <p className="text-xs text-zinc-500 max-w-xs mx-auto">
                   {activeTab === "active"
-                    ? "No active orders match current search filters."
-                    : "No past or archived orders found for selected date filters."}
+                    ? hasFilters ? "No open order matches your search or filters." : "New orders appear here as soon as guests place them."
+                    : hasFilters ? "No past order matches your search, filters or dates." : "Orders move here once they are served, delivered or cancelled."}
                 </p>
                 {(search || statusFilter !== "all" || typeFilter !== "all" || startDate || endDate) && (
                   <button type="button" onClick={clearFilters} className="min-h-10 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
@@ -1008,7 +1012,7 @@ export function AdminOrdersPage() {
                           <span className="text-2xl font-bold text-amber-500 dark:text-amber-400">
                             {selectedFeedbackOrder.feedback.rating}.0
                           </span>
-                          <span className="text-xs text-zinc-400 dark:text-zinc-500">/ 5.0</span>
+                          <span className="text-xs text-zinc-500">/ 5.0</span>
                         </div>
                       </div>
                       <div className="flex items-center gap-1">
@@ -1067,7 +1071,7 @@ export function AdminOrdersPage() {
                   </div>
                 ) : (
                   <div className="py-8 text-center text-zinc-500 space-y-2">
-                    <MessageSquare className="w-10 h-10 mx-auto text-zinc-400 dark:text-zinc-600" />
+                    <MessageSquare className="w-10 h-10 mx-auto text-zinc-500" />
                     <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">
                       No feedback submitted yet
                     </p>

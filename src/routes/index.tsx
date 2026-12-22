@@ -101,7 +101,7 @@ function AdminNotFound() {
     <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 p-6 text-center">
       <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">This page does not exist</h1>
       <p className="text-sm text-zinc-500">The address may be old or mistyped.</p>
-      <a href="/admin" className="text-sm font-semibold text-emerald-600 hover:underline underline-offset-4">Go to your console</a>
+      <a href="/admin" className="inline-flex min-h-10 items-center text-sm font-semibold text-emerald-600 hover:underline underline-offset-4">Go to your console</a>
     </div>
   )
 }

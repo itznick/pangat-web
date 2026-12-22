@@ -378,7 +378,7 @@ export function AdminTablesPage() {
 
         {filtered.length === 0 && (
           <div className="py-20 flex flex-col items-center justify-center text-center bg-white dark:bg-zinc-900/50 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-8 shadow-xs">
-            <LayoutGrid className="h-10 w-10 text-zinc-400 dark:text-zinc-600 mb-3" />
+            <LayoutGrid className="h-10 w-10 text-zinc-500 mb-3" />
             <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-300">No tables found</h3>
             <p className="text-xs text-zinc-500 mt-1 max-w-sm">
               {tables.length === 0

@@ -160,7 +160,7 @@ export function CheckoutDialog({ plan, onClose, onDone }: { plan: SubscriptionPl
                   : q.chargedNow ? `Pay ${rupees(q.totalPaise)}` : "Set up payment"}
               </button>
               {phase === "confirming" && <p className="mt-2 text-center text-[12.5px] text-zinc-500">Please keep this window open. This usually takes a few seconds.</p>}
-              <p className="mt-4 flex items-center justify-center gap-1.5 text-[12px] text-zinc-600"><ShieldCheck className="h-3.5 w-3.5" /> Secure payment by Razorpay. We never see your card or UPI details.</p>
+              <p className="mt-4 flex items-center justify-center gap-1.5 text-[12px] text-zinc-500"><ShieldCheck className="h-3.5 w-3.5" /> Secure payment by Razorpay. We never see your card or UPI details.</p>
             </>
           )}
         </div>

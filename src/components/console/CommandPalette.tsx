@@ -95,7 +95,7 @@ export function CommandPalette({ open, onClose, items }: { open: boolean; onClos
               const Icon = item.icon
               return (
                 <React.Fragment key={item.id}>
-                  {header && <p className="px-3 pb-1 pt-3 text-[11px] font-medium uppercase tracking-[0.1em] text-zinc-600 first:pt-1">{header}</p>}
+                  {header && <p className="px-3 pb-1 pt-3 text-[11px] font-medium uppercase tracking-[0.1em] text-zinc-500 first:pt-1">{header}</p>}
                   <button
                     type="button"
                     data-idx={idx}
@@ -122,7 +122,7 @@ export function CommandPalette({ open, onClose, items }: { open: boolean; onClos
           )}
         </div>
 
-        <div className="flex items-center gap-4 border-t border-white/[0.07] px-4 py-2.5 text-[11px] text-zinc-600">
+        <div className="flex items-center gap-4 border-t border-white/[0.07] px-4 py-2.5 text-[11px] text-zinc-500">
           <span className="flex items-center gap-1.5"><kbd className="rounded border border-white/10 px-1">↑</kbd><kbd className="rounded border border-white/10 px-1">↓</kbd> Navigate</span>
           <span className="flex items-center gap-1.5"><CornerDownLeft className="h-3 w-3" /> Open</span>
         </div>

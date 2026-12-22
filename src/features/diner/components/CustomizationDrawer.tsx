@@ -149,7 +149,7 @@ export function CustomizationDrawer({ item, open, onClose, onConfirm }: Customiz
           <label className="flex items-center gap-1.5 text-xs font-semibold text-zinc-400 mb-2">
             <ChefHat className="h-3.5 w-3.5" />
             Chef's Note
-            <span className="text-zinc-600">(optional)</span>
+            <span className="text-zinc-500">(optional)</span>
           </label>
           <Textarea
             placeholder="e.g., Extra crispy, less salt, no onions…"
@@ -229,7 +229,7 @@ function ModifierGroupSection({
             Optional
           </span>
         )}
-        <span className="ml-auto text-[10px] text-zinc-600">
+        <span className="ml-auto text-[10px] text-zinc-500">
           {group.type === "SINGLE" ? "Choose one" : group.isRequired ? "Choose at least one" : "Choose any"}
         </span>
       </div>

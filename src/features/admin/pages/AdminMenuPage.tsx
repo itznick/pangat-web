@@ -1,3 +1,4 @@
+import { inr } from "@/lib/money"
 import { toast } from "@/components/ui/toast"
 import { errMsg } from "@/lib/api"
 import { useState, useMemo } from "react"
@@ -119,7 +120,7 @@ function ModifierBuilder({ modifiers, onChange }: ModifierBuilderProps) {
       ) : (
         <div className="space-y-3 max-h-60 overflow-y-auto pr-1">
           {modifiers.map((group, gIdx) => (
-            <div key={group.id || gIdx} className="p-3 rounded-xl bg-zinc-950/70 border border-slate-200 dark:border-zinc-800 space-y-2.5">
+            <div key={group.id || gIdx} className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-950/70 border border-slate-200 dark:border-zinc-800 space-y-2.5">
               <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                 <Input
                   placeholder="Group Name (e.g. Size, Add-on Cheese, Spice)"
@@ -160,7 +161,7 @@ function ModifierBuilder({ modifiers, onChange }: ModifierBuilderProps) {
               </div>
 
               {/* Options list */}
-              <div className="space-y-1.5 pl-2 border-l-2 border-zinc-700/60">
+              <div className="space-y-1.5 pl-2 border-l-2 border-zinc-200 dark:border-zinc-700/60">
                 {group.options.map((opt, oIdx) => (
                   <div key={oIdx} className="flex items-center gap-2 text-xs">
                     <Input
@@ -419,7 +420,7 @@ export function AdminMenuPage() {
         {/* Filters row */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 justify-between">
           <div className="relative flex-1 w-full sm:max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 dark:text-zinc-500" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
             <Input
               placeholder="Search dishes..."
               className="pl-9 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 text-xs rounded-xl h-9 shadow-xs w-full"
@@ -522,7 +523,7 @@ export function AdminMenuPage() {
                           onClick={() => setEditingPrice({ id: item.id, value: String(item.price) })}
                           className="flex items-center gap-1 text-xs font-semibold text-zinc-800 dark:text-zinc-200 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors group tabular-nums"
                         >
-                          ₹{item.price}
+                          {inr(item.price)}
                           <Pencil className="h-3 w-3 text-zinc-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors" />
                         </button>
                       )}
@@ -531,7 +532,7 @@ export function AdminMenuPage() {
                     {/* Modifiers badge */}
                     <TableCell>
                       {modifierCount === 0 ? (
-                        <span className="text-xs text-zinc-400 dark:text-zinc-600">—</span>
+                        <span className="text-xs text-zinc-500">—</span>
                       ) : (
                         <div className="flex flex-wrap items-center gap-1">
                           <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-400 text-xs font-semibold flex items-center gap-1">
@@ -572,7 +573,7 @@ export function AdminMenuPage() {
                 <TableRow>
                   <TableCell colSpan={7} className="h-48 text-center">
                     <div className="flex flex-col items-center justify-center text-zinc-500">
-                      <UtensilsCrossed className="h-8 w-8 mb-2 text-zinc-600" />
+                      <UtensilsCrossed className="h-8 w-8 mb-2 text-zinc-500" />
                       <p className="text-sm font-semibold text-slate-700 dark:text-zinc-300">No dishes found</p>
                       <p className="text-xs text-zinc-500 mt-1 max-w-sm">
                         No dishes match your active filter. Try resetting your search or add a new dish to your menu.
@@ -665,7 +666,7 @@ export function AdminMenuPage() {
                         onClick={() => setEditingPrice({ id: item.id, value: String(item.price) })}
                         className="min-h-10 font-bold text-sm text-zinc-900 dark:text-white tabular-nums flex items-center gap-1 bg-zinc-100 dark:bg-zinc-800/80 px-2.5 rounded border border-zinc-200 dark:border-zinc-700"
                       >
-                        ₹{item.price}
+                        {inr(item.price)}
                         <Pencil className="h-2.5 w-2.5 text-zinc-400" />
                       </button>
                       )}
@@ -698,7 +699,7 @@ export function AdminMenuPage() {
 
             {filtered.length === 0 && (
               <div className="py-12 px-4 text-center text-zinc-500 space-y-2">
-                <UtensilsCrossed className="h-8 w-8 mx-auto text-zinc-400 dark:text-zinc-600" />
+                <UtensilsCrossed className="h-8 w-8 mx-auto text-zinc-500" />
                 <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">No dishes found</p>
                 <p className="text-xs text-zinc-500 max-w-xs mx-auto">
                   No dishes match your active filter.

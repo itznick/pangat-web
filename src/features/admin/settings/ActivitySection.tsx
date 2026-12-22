@@ -93,7 +93,7 @@ export function ActivitySection() {
               </div>
               <p className="mt-0.5 text-[12.5px] text-zinc-500">
                 {e.staffName ? `${e.staffName}${e.staffRole ? ` (${e.staffRole.replace(/_/g, " ").toLowerCase()})` : ""}` : "System"} · {detail(e)}
-                {e.ip ? <span className="text-zinc-600"> · {e.ip}</span> : null}
+                {e.ip ? <span className="text-zinc-500"> · {e.ip}</span> : null}
               </p>
             </li>
           ))}

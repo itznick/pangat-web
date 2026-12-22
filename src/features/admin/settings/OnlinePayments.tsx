@@ -77,7 +77,7 @@ export function OnlinePaymentsCard({ isOwner, canManage, online, onToggle, refre
           ) : (
             <p className="text-[13px] text-zinc-500">Only the owner can connect a Razorpay account.</p>
           )}
-          <p className="flex items-center gap-1.5 text-[12px] text-zinc-600"><ShieldCheck className="h-3.5 w-3.5" /> Pangat stores only a revocable permission token, encrypted. You can remove access any time from here or from your Razorpay dashboard.</p>
+          <p className="flex items-center gap-1.5 text-[12px] text-zinc-500"><ShieldCheck className="h-3.5 w-3.5" /> Pangat stores only a revocable permission token, encrypted. You can remove access any time from here or from your Razorpay dashboard.</p>
         </div>
       ) : (
         <div className="space-y-4">

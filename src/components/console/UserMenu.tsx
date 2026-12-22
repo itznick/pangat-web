@@ -58,7 +58,7 @@ export function UserMenu({ name, email, roleLabel, entries, collapsed }: UserMen
               <>
                 <Icon className="h-4 w-4 shrink-0 opacity-70" />
                 <span className="flex-1">{e.label}</span>
-                {e.shortcut && <span className="text-[11px] text-zinc-600">{e.shortcut}</span>}
+                {e.shortcut && <span className="text-[11px] text-zinc-500">{e.shortcut}</span>}
               </>
             )
             return (
@@ -108,7 +108,7 @@ export function UserMenu({ name, email, roleLabel, entries, collapsed }: UserMen
               <span className="block truncate text-[13px] font-medium text-white">{name}</span>
               <span className="block truncate text-[11px] text-zinc-500">{roleLabel}</span>
             </span>
-            <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-zinc-600" />
+            <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
           </>
         )}
       </button>

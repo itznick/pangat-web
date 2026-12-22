@@ -197,7 +197,7 @@ export function QrKitModal({ open, onClose, outletName, outletSlug, upiVpa, tabl
                   <Download className="h-4 w-4" /> Download QR only (PNG, 1024 px)
                 </button>
               </div>
-              <p className="text-xs leading-relaxed text-zinc-600">Print at 100% scale on A4 and trim to size. Light cards use the least ink.</p>
+              <p className="text-xs leading-relaxed text-zinc-500">Print at 100% scale on A4 and trim to size. Light cards use the least ink.</p>
             </div>
           </div>
         </div>

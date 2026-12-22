@@ -12,9 +12,11 @@ interface DinerTopBarProps {
   vegOnly?: boolean
   /** The outlet is not taking orders: the pill says Closed instead of Live (T-049) */
   closed?: boolean
+  /** The menu could not be loaded: nothing here is live */
+  unavailable?: boolean
 }
 
-export function DinerTopBar({ cafeName, tableId, vegOnly = false, closed = false }: DinerTopBarProps) {
+export function DinerTopBar({ cafeName, tableId, vegOnly = false, closed = false, unavailable = false }: DinerTopBarProps) {
   const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine))
   const { dietaryFilter, setDietaryFilter } = useCartStore()
 
@@ -41,7 +43,7 @@ export function DinerTopBar({ cafeName, tableId, vegOnly = false, closed = false
           <PangatLogo size="sm" className="shrink-0" />
           <div className="min-w-0">
             <h1 title={cafeName} className="truncate font-heading text-base font-semibold text-zinc-100 tracking-tight">{cafeName}</h1>
-            <p className="text-xs text-zinc-400 font-medium">{/^takeaway$/i.test(tableId) ? "Takeaway" : `Table ${tableId}`}</p>
+            <p className="text-xs text-zinc-400 font-medium">{!tableId ? "" : /^takeaway$/i.test(tableId) ? "Takeaway" : `Table ${tableId}`}</p>
           </div>
         </div>
 
@@ -55,7 +57,8 @@ export function DinerTopBar({ cafeName, tableId, vegOnly = false, closed = false
               ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
               : online
                 ? "bg-amber-500/10 border-amber-500/30 text-amber-300"
-                : "bg-rose-500/10 border-rose-500/30 text-rose-400"
+                : "bg-rose-500/10 border-rose-500/30 text-rose-400",
+            unavailable && online && "hidden"
           )}
         >
           {online ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}

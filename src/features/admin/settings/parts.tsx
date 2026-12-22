@@ -17,7 +17,7 @@ export function Field({ label, hint, error, optional, children }: { label: strin
     <label className="block">
       <span className="mb-1.5 flex items-baseline justify-between text-[13px] text-zinc-300">
         <span>{label}</span>
-        {optional && <span className="text-xs text-zinc-600">Optional</span>}
+        {optional && <span className="text-xs text-zinc-500">Optional</span>}
       </span>
       {children}
       {error ? <span className="mt-1.5 block text-xs text-rose-300">{error}</span> : hint ? <span className="mt-1.5 block text-xs text-zinc-500">{hint}</span> : null}

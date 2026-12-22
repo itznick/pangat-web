@@ -99,13 +99,13 @@ export function LoginPage() {
       if (mode === 'pin') {
         const cleanPin = pinCode.trim()
         if (!cleanPin || cleanPin.length < 4) {
-          setErrorMsg('Enter your 4-digit station PIN')
+          setErrorMsg('Enter your station PIN (4 to 6 digits)')
           setIsLoading(false)
           return
         }
 
         if (!outletSlug.trim()) {
-          setErrorMsg('Enter your outlet slug (it is in your kitchen display link)')
+          setErrorMsg('Enter your outlet ID. It is the last part of your kitchen display link.')
           setIsLoading(false)
           return
         }
@@ -227,7 +227,7 @@ export function LoginPage() {
           </ul>
         </div>
 
-        <p className="relative text-[13px] text-zinc-600">पंगत · Modern dining speed, rooted in timeless hospitality.</p>
+        <p className="relative text-[13px] text-zinc-500">पंगत · Modern dining speed, rooted in timeless hospitality.</p>
       </aside>
 
       {/* Form side */}
@@ -239,7 +239,7 @@ export function LoginPage() {
           </Link>
           <div className="flex items-center gap-1">
             <ThemeToggle />
-            <Link to="/" className="inline-flex items-center gap-1.5 text-[13px] text-zinc-400 transition-colors hover:text-white">
+            <Link to="/" className="inline-flex min-h-10 items-center gap-1.5 text-[13px] text-zinc-400 transition-colors hover:text-white">
               <ArrowLeft className="h-3.5 w-3.5" /> Back to home
             </Link>
           </div>
@@ -272,7 +272,7 @@ export function LoginPage() {
                 className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition-transform duration-500 [transition-timing-function:var(--lp-ease)]"
                 style={{ transform: mode === 'pin' ? 'translateX(100%)' : 'none' }}
               />
-              {([['credentials', 'Owner'], ['pin', 'Kitchen PIN']] as const).map(([m, label]) => (
+              {([['credentials', 'Email'], ['pin', 'Kitchen PIN']] as const).map(([m, label]) => (
                 <button
                   key={m}
                   type="button"
@@ -375,7 +375,7 @@ export function LoginPage() {
                           setErrorMsg(null)
                           setNotice(null)
                         }}
-                        className="cursor-pointer text-zinc-400 underline-offset-4 hover:text-emerald-300 hover:underline"
+                        className="min-h-8 cursor-pointer text-zinc-400 underline-offset-4 hover:text-emerald-300 hover:underline"
                       >
                         Forgot your password?
                       </button>
@@ -386,7 +386,7 @@ export function LoginPage() {
                 <>
                   <div>
                     <label htmlFor="slug" className="mb-1.5 block text-[13px] text-zinc-400">
-                      Outlet slug
+                      Outlet ID
                     </label>
                     <div className="relative">
                       <Store className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
@@ -422,7 +422,7 @@ export function LoginPage() {
                         autoFocus
                       />
                     </div>
-                    <p className="mt-1.5 text-[12px] text-zinc-600">The 4-digit PIN set during onboarding.</p>
+                    <p className="mt-1.5 text-[12px] text-zinc-500">4 to 6 digits. Your owner or manager sets it in Settings.</p>
                   </div>
                 </>
               )}
@@ -434,7 +434,7 @@ export function LoginPage() {
                     <KeyRound className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                     <Input id="totp" inputMode="text" autoCapitalize="characters" autoCorrect="off" spellCheck={false} autoComplete="one-time-code" value={totp} onChange={(e) => setTotp(e.target.value)} placeholder="123456" className={`${field} text-center font-mono text-lg tracking-[0.3em]`} required autoFocus />
                   </div>
-                  <p className="mt-1.5 text-[12px] text-zinc-600">Lost your phone? Enter one of your recovery codes instead.</p>
+                  <p className="mt-1.5 text-[12px] text-zinc-500">Lost your phone? Enter one of your recovery codes instead.</p>
                 </div>
               )}
 
@@ -512,14 +512,14 @@ export function LoginPage() {
               <button
                 type="button"
                 onClick={() => setBookDemoOpen(true)}
-                className="cursor-pointer font-medium text-white underline-offset-4 transition-colors hover:text-emerald-300 hover:underline"
+                className="min-h-8 cursor-pointer font-medium text-white underline-offset-4 transition-colors hover:text-emerald-300 hover:underline"
               >
                 Book a free demo
               </button>
             </p>
-            <p className="mt-4 text-center text-[12px] text-zinc-600">
-              By signing in you agree to our <Link to="/terms" className="underline-offset-2 hover:text-zinc-400 hover:underline">Terms</Link> and{' '}
-              <Link to="/privacy" className="underline-offset-2 hover:text-zinc-400 hover:underline">Privacy Policy</Link>.
+            <p className="mt-4 text-center text-[12px] text-zinc-500">
+              By signing in you agree to our <Link to="/terms" className="inline-block py-1.5 underline underline-offset-2 hover:text-zinc-300">Terms</Link> and{' '}
+              <Link to="/privacy" className="inline-block py-1.5 underline underline-offset-2 hover:text-zinc-300">Privacy Policy</Link>.
             </p>
           </div>
         </main>

@@ -91,6 +91,8 @@ export function CheckoutDrawer({
     if (id) {
       setTableNumber(id)
       setOrderType("DINE_IN")
+    } else {
+      setTableNumber("") // the scanned table turned out not to exist: never leave its number filled in
     }
   }, { runOnMount: true })
 
@@ -697,7 +699,7 @@ export function CheckoutDrawer({
             <span className="text-[11px] leading-snug text-zinc-500 font-normal pl-5">
               {orderType === "DELIVERY" ? "Required for delivery agent" : "Optional: only used if the restaurant needs to reach you about this order"}
               {" "}
-              <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-emerald-400 underline underline-offset-2">Privacy Notice</a>
+              <a href="/privacy" target="_blank" rel="noopener noreferrer" className="inline-block py-1.5 text-emerald-400 underline underline-offset-2">Privacy Notice</a>
             </span>
           </label>
           <div className="relative">

@@ -1,3 +1,4 @@
+import { refusedCurrentSession } from './session'
 import axios from 'axios'
 import type {
   Organization,
@@ -180,7 +181,7 @@ apiClient.interceptors.response.use(
       platformGate.emit(apiError)
     }
     // An expired or revoked session on a protected call: sign out cleanly
-    if (apiError.status === 401 && localStorage.getItem('pangat_access_token') && !/\/auth\//.test(error.config?.url || '')) {
+    if (apiError.status === 401 && refusedCurrentSession(error.config?.headers?.Authorization, localStorage.getItem('pangat_access_token')) && !/\/auth\//.test(error.config?.url || '')) {
       sessionGate.emit()
     }
     return Promise.reject(apiError)
@@ -213,6 +214,8 @@ export interface PublicMenuResponse {
   restaurant: Restaurant
   categories: MenuCategory[]
   items: MenuItem[]
+  /** Only when a table was asked about: the outlet's own name for it, or null when it has no such table */
+  tableNumber?: string | null
 }
 
 export interface CreateOrderPayload {
@@ -436,8 +439,9 @@ export const api = {
 
   // Menu
   menu: {
-    getPublic: (restaurantSlug: string): Promise<PublicMenuResponse> =>
-      apiClient.get(`/menu/public/${restaurantSlug}`),
+    /** With a table, the answer says which of the outlet's tables that is (`tableNumber`: null when it has no such table). */
+    getPublic: (restaurantSlug: string, table?: string): Promise<PublicMenuResponse> =>
+      apiClient.get(`/menu/public/${restaurantSlug}`, { params: { table: table || undefined } }),
     /** CSV import. dryRun (the default on the server) previews; dryRun:false imports. */
     importCsv: (body: { restaurantId: string; csv: string; dryRun: boolean; updatePrices?: boolean }): Promise<MenuImportResult> =>
       apiClient.post('/menu/import', body),

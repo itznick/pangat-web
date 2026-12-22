@@ -3,6 +3,7 @@
 // Allows front-of-house staff to seat guests, clear tables, and mark orders served.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { inr } from "@/lib/money"
 import * as React from 'react'
 import { useAdminStore } from '@/stores/useAdminStore'
 import type { TableStatus } from '@/types/domain'
@@ -171,7 +172,7 @@ export function StewardFloorView() {
                     <div className="flex justify-between items-center text-zinc-300">
                       <span className="font-semibold">{activeOrder.items?.length || 0} items ordered</span>
                       <span className="font-mono font-bold text-emerald-400">
-                        ₹{Number(activeOrder.totalAmount || 0)}
+                        {inr(activeOrder.totalAmount)}
                       </span>
                     </div>
                     <div className="text-[11px] text-zinc-400 truncate">

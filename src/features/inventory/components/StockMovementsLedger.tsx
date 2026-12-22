@@ -83,7 +83,7 @@ export function StockMovementsLedger({ restaurantId }: Props) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2 flex-1 max-w-sm">
           <div className="relative w-full">
-            <Search className="w-4 h-4 absolute left-3 top-2.5 text-zinc-400 dark:text-zinc-500" />
+            <Search className="w-4 h-4 absolute left-3 top-2.5 text-zinc-500" />
             <Input
               placeholder="Search by ingredient, reason, or order ID..."
               value={search}

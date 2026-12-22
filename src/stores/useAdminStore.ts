@@ -3,6 +3,7 @@
 // Real-time table states, menu manager, orders ledger, and sales summary.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { canReadReports } from '@/lib/orderStage'
 import { useConnectionStore } from '@/lib/connection'
 import { create } from 'zustand'
 import type {
@@ -13,6 +14,7 @@ import type {
   MenuItem,
   MenuCategory,
   Order,
+  OrderQueryParams,
   OrderStatus,
   PaymentStatus,
 } from '@/types/domain'
@@ -41,6 +43,22 @@ function undoFailed(err: unknown, what: string) {
   toast.error(errMsg(err, `Could not ${what}. Please try again.`))
   const slug = useAuthStore.getState().currentOutlet?.slug
   if (slug) void useAdminStore.getState().fetchDashboardData(slug)
+}
+
+/**
+ * The console's orders, read the same way on load and after a reconnect: every order still open, however old (an unpaid tab from last
+ * night stays on the table map), plus the last few days for the Orders page (T-087). Reading only the recent page after a reconnect
+ * made older open tabs disappear and showed their tables as free. Today's totals come from the reports summary, not from this list.
+ */
+async function readOrders(slug: string, onError?: () => Order[]): Promise<Order[]> {
+  const read = (params: OrderQueryParams) => {
+    const p = api.orders.list(slug, { ...params, limit: 100 }).then((r) => (Array.isArray(r) ? r : []))
+    return onError ? p.catch(onError) : p
+  }
+  const [open, recent] = await Promise.all([read({ status: 'OPEN' }), read({ startDate: new Date(Date.now() - 3 * 86_400_000).toISOString() })])
+  const byId = new Map<string, Order>()
+  for (const o of [...recent, ...open]) byId.set(o.id, o)
+  return [...byId.values()].sort((a, b) => (parseTime(b.createdAt) ?? 0) - (parseTime(a.createdAt) ?? 0))
 }
 
 const DEFAULT_RESTAURANT: Restaurant = {
@@ -213,19 +231,12 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
       const restId = restaurantData?.id || undefined
 
       let ordersFailed = false
-      const [tablesData, publicMenuData, openOrders, todayOrders] = await Promise.all([
+      const [tablesData, publicMenuData, ordersData] = await Promise.all([
         // T-037: a failed read keeps the tables already on screen instead of showing "No tables configured"
         api.tables.list(restId, targetSlug).catch(() => null),
         api.menu.getPublic(targetSlug).catch(() => ({ restaurant: DEFAULT_RESTAURANT, categories: [], items: [] })),
-        // every order still open, however old (an unpaid tab from last night stays on the table map), and today's orders (T-087)
-        api.orders.list(targetSlug, { status: 'OPEN', limit: 100 }).catch(() => { ordersFailed = true; return [] as Order[] }),
-        // the last few days of orders for the Orders page; today's totals come from the reports summary, not from this list
-        api.orders.list(targetSlug, { startDate: new Date(Date.now() - 3 * 86_400_000).toISOString(), limit: 100 }).catch(() => { ordersFailed = true; return [] as Order[] }),
+        readOrders(targetSlug, () => { ordersFailed = true; return [] }),
       ])
-      const byId = new Map<string, Order>()
-      for (const o of [...todayOrders, ...openOrders]) byId.set(o.id, o)
-      const ordersData = [...byId.values()].sort((a, b) => (parseTime(b.createdAt) ?? 0) - (parseTime(a.createdAt) ?? 0))
-
       const sales = computeSalesSummary(ordersData)
       const categoriesList = publicMenuData.categories || []
       const catMap = Object.fromEntries(categoriesList.map((c) => [c.id, c.name]))
@@ -255,6 +266,8 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
   refreshTodayTotals: async (slug) => {
     const target = slug || useAuthStore.getState().currentOutlet?.slug
     if (!target) return
+    // only managers may read the totals: asking for anyone else is a refused call after every order
+    if (!canReadReports(useAuthStore.getState().user?.role)) return
     try {
       // every order today on every plan, not only plans with Analytics (T-112)
       const t = await api.reports.today(target)
@@ -272,8 +285,7 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
     adminResync = (async () => {
       try {
         joinAdminRoom(target)
-        const orders = await api.orders.list(target, { startDate: new Date(Date.now() - 3 * 86_400_000).toISOString(), limit: 100 })
-        const list = Array.isArray(orders) ? orders : []
+        const list = await readOrders(target)
         set((s) => ({ activeOrders: list, todaySales: computeSalesSummary(list), tables: syncTablesWithOrders(s.tables, list) }))
         useConnectionStore.getState().syncFinished(true)
       } catch {
@@ -714,7 +726,7 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
   archiveOrder: async (orderId) => {
     // an order with an unpaid bill stays active until it is paid or settled by staff
     if (get().activeOrders.find((o) => o.id === orderId)?.paymentStatus === 'PENDING') {
-      toast.error('The bill is still unpaid. Mark it paid (or settle it) before archiving.')
+      toast.error('The bill is still unpaid. Mark it paid (or settle it) before closing the order.')
       return
     }
     set((s) => {

@@ -143,26 +143,26 @@ export function AdminSubscriptionPage() {
                         {inr(plan.pricing?.basePrice ?? plan.basePrice)}
                         <span className="text-sm font-normal text-zinc-500"> / {plan.billingInterval === "YEARLY" ? "yr" : "mo"}</span>
                       </p>
-                      <p className="mt-0.5 text-xs text-zinc-600">+ {plan.taxPercentage}% GST</p>
+                      <p className="mt-0.5 text-xs text-zinc-500">+ {plan.taxPercentage}% GST</p>
                     </div>
                     {/* T-012: an ended plan says when it ended and shows no upcoming payment */}
                     {b.status === "CANCELLED" || b.status === "EXPIRED" ? (
                       <div className="sm:col-span-2">
                         <p className="text-xs text-zinc-500">{b.status === "CANCELLED" ? "Cancelled, ended on" : "Ended on"}</p>
                         <p className="mt-1 text-xl font-semibold text-white">{fmtDate(b.periodEnd, { day: "numeric", month: "short", year: "numeric" })}</p>
-                        <p className="mt-0.5 text-xs text-zinc-600">No payment is scheduled. Choose a plan to start again.</p>
+                        <p className="mt-0.5 text-xs text-zinc-500">No payment is scheduled. Choose a plan to start again.</p>
                       </div>
                     ) : (
                       <>
                         <div>
                           <p className="text-xs text-zinc-500">{b.status === "TRIAL" ? "Trial ends" : "Renews on"}</p>
                           <p className="mt-1 text-xl font-semibold text-white">{fmtDate(b.periodEnd, { day: "numeric", month: "short" })}</p>
-                          <p className="mt-0.5 text-xs text-zinc-600">{b.daysLeft !== null ? `${b.daysLeft} day${b.daysLeft === 1 ? "" : "s"} left` : "—"}</p>
+                          <p className="mt-0.5 text-xs text-zinc-500">{b.daysLeft !== null ? `${b.daysLeft} day${b.daysLeft === 1 ? "" : "s"} left` : "—"}</p>
                         </div>
                         <div>
                           <p className="text-xs text-zinc-500">Next payment</p>
                           <p className="mt-1 text-xl font-semibold tabular-nums text-white">{inr(plan.pricing?.totalPayable ?? plan.basePrice, 2)}</p>
-                          <p className="mt-0.5 text-xs text-zinc-600">Including GST</p>
+                          <p className="mt-0.5 text-xs text-zinc-500">Including GST</p>
                         </div>
                       </>
                     )}
@@ -357,7 +357,7 @@ export function AdminSubscriptionPage() {
                     <tbody className="divide-y divide-white/[0.05]">
                       {b.invoices.map((inv) => (
                         <tr key={inv.id} className="transition-colors hover:bg-white/[0.02]">
-                          <td className="px-5 py-4"><p className="font-mono text-[13px] text-white">{inv.invoiceNumber}</p><p className="mt-0.5 text-xs text-zinc-600">{fmtDate(inv.createdAt)}</p></td>
+                          <td className="px-5 py-4"><p className="font-mono text-[13px] text-white">{inv.invoiceNumber}</p><p className="mt-0.5 text-xs text-zinc-500">{fmtDate(inv.createdAt)}</p></td>
                           <td className="px-5 py-4 text-zinc-400">{fmtDate(inv.billingPeriodStart, { day: "numeric", month: "short" })} – {fmtDate(inv.billingPeriodEnd)}</td>
                           <td className="px-5 py-4 text-right tabular-nums text-zinc-300">{inr(inv.baseAmount, 2)}{(inv.discountAmountPaise ?? 0) > 0 && <p className="mt-0.5 text-[11px] text-emerald-300">− {rupees(inv.discountAmountPaise)} {inv.couponCode}</p>}</td>
                           <td className="px-5 py-4 text-right tabular-nums text-zinc-500">{inr(inv.taxAmount, 2)}</td>
@@ -396,7 +396,7 @@ function PlanCard({ p, current, onChoose, busy, canChoose, online }: { p: Subscr
         {inr(p.pricing?.basePrice ?? p.basePrice)}
         <span className="text-sm font-normal text-zinc-500"> / {p.billingInterval === "YEARLY" ? "year" : "month"}</span>
       </p>
-      <p className="mt-0.5 text-xs text-zinc-600">{inr(p.pricing?.totalPayable ?? p.basePrice, 2)} with {p.taxPercentage}% GST</p>
+      <p className="mt-0.5 text-xs text-zinc-500">{inr(p.pricing?.totalPayable ?? p.basePrice, 2)} with {p.taxPercentage}% GST</p>
       <button onClick={onChoose} disabled={current || busy || !canChoose} title={!canChoose ? "Only the owner can change the plan" : undefined} className={cn("lp-btn mt-6 !h-11 w-full !text-sm", current ? "lp-btn-ghost opacity-60" : "lp-btn-primary")}>
         {current ? "Your plan" : busy ? <Loader2 className="h-4 w-4 animate-spin" /> : online ? "Choose this plan" : "Request this plan"}
       </button>

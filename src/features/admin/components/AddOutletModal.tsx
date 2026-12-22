@@ -252,7 +252,7 @@ function Field({ label, optional, error, hint, children }: { label: string; opti
     <div>
       <div className="mb-1.5 flex items-baseline justify-between text-[13px]">
         <span className="font-medium text-zinc-300">{label}</span>
-        {optional && <span className="text-xs text-zinc-600">Optional</span>}
+        {optional && <span className="text-xs text-zinc-500">Optional</span>}
       </div>
       {children}
       {error ? <p className="mt-1.5 text-xs text-rose-300">{error}</p> : hint ? <p className="mt-1.5 text-xs text-zinc-500">{hint}</p> : null}
