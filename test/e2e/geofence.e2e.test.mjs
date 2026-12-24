@@ -56,7 +56,7 @@ async function toCheckout(page) {
   await page.getByText('Checkout & Order').waitFor()
   await page.getByRole('radio', { name: /Pay at Counter/ }).click()
 }
-const place = (page) => page.getByRole('button', { name: /Confirm & Fire to Kitchen/ }).click()
+const place = (page) => page.getByRole('button', { name: /Place order/ }).click()
 
 before(async () => {
   const on = await j('POST', '/auth/onboard', { body: { brandName: `Geo ${run}`, ownerFullName: 'Gita Owner', mobileNumber: '9876500002', ...OWNER, outletName: 'Geo Cafe', branchArea: 'Pune', slug: SLUG, upiVpa: `geo${run}@upi`, gstPercentage: 5, indoorTableCount: 4, outdoorTableCount: 0, menuPreset: 'pune_cafe', teamMode: 'solo', kitchenPin: '2468' } })
@@ -130,7 +130,7 @@ describe('Geofence: the guest', () => {
     const page = await open(`/r/${SLUG}/t/T01`, { at: { ...CAFE, accuracy: 10 }, allow: false })
     await toCheckout(page); await place(page)
     await page.getByRole('alert').filter({ hasText: /Location access is blocked/ }).waitFor(); await shot(page, 'guest-denied')
-    assert.ok(await page.getByRole('button', { name: /Confirm & Fire to Kitchen/ }).isEnabled())
+    assert.ok(await page.getByRole('button', { name: /Place order/ }).isEnabled())
     assert.equal(await ordersCount(), 2)
   })
   it('a very rough position asks for a better one', async () => {
@@ -143,7 +143,7 @@ describe('Geofence: the guest', () => {
   it('an impatient double tap still makes one order', async () => {
     const page = await open(`/r/${SLUG}/t/T02`, { at: { ...CAFE, accuracy: 10 } })
     await toCheckout(page)
-    await page.getByRole('button', { name: /Confirm & Fire to Kitchen/ }).dblclick()
+    await page.getByRole('button', { name: /Place order/ }).dblclick()
     await page.waitForURL(/\/order\//)
     assert.equal(await ordersCount(), 3)
   })

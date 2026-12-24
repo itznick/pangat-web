@@ -97,3 +97,14 @@ describe('Production page', () => {
     assert.doesNotMatch(p, /contacts, location/)
   })
 })
+
+describe('Small things guests and owners see', () => {
+  it('checkout speaks to guests in plain words, not kitchen or shop-system terms', () => {
+    const co = read('src/features/diner/components/CheckoutDrawer.tsx')
+    assert.doesNotMatch(co, /Fire to Kitchen|Firing order|Fulfillment|fulfillment option|Submission Failed|seamless/)
+    assert.doesNotMatch(read('src/features/diner/DinerMenuPage.tsx'), /fire order/)
+  })
+  it('switch knobs are white in light mode too (plain bg-white becomes ink there)', () => {
+    for (const f of ['features/admin/settings/parts.tsx', 'features/admin/components/qr/QrKitModal.tsx', 'components/ui/switch.tsx']) assert.doesNotMatch(read(`src/${f}`), /rounded-full bg-white shadow/, f)
+  })
+})

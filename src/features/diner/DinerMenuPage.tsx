@@ -278,7 +278,7 @@ export function DinerMenuPage() {
         return
       }
       console.error("Order placement to backend failed:", err)
-      const formattedMsg = errMsg(err, "Could not fire order to kitchen. Please check network connection.")
+      const formattedMsg = errMsg(err, "We couldn’t send your order. Check your internet connection and try again.")
       setOrderError(formattedMsg)
       // most refusals mean the menu or the outlet's rules changed under the guest (dish sold out, ordering paused): show the current state
       setReloadKey((k) => k + 1)

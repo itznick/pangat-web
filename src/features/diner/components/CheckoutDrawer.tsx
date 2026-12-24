@@ -214,7 +214,7 @@ export function CheckoutDrawer({
             </div>
             <div>
               <DrawerTitle className="text-base font-bold text-zinc-100">Checkout & Order</DrawerTitle>
-              <p className="text-[11px] text-zinc-500 font-medium">Review items & fulfillment option</p>
+              <p className="text-[11px] text-zinc-500 font-medium">Check your items before you order</p>
             </div>
           </div>
           <button
@@ -232,7 +232,7 @@ export function CheckoutDrawer({
         {/* Order Type Selection */}
         <div className="space-y-2">
           <span className="text-xs font-bold uppercase tracking-wider text-zinc-300">
-            Fulfillment Type
+            How would you like it?
           </span>
           <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(1, (["DINE_IN", "TAKEAWAY", "DELIVERY"] as OrderType[]).filter(typeAllowed).length)}, minmax(0, 1fr))` }}>
             {ops.orderTypes.dineIn && <button
@@ -565,7 +565,7 @@ export function CheckoutDrawer({
                     </span>
                   </div>
                   <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                    Auto-opens Google Pay, PhonePe, Paytm, CRED or BHIM with seamless 1-tap confirmation.
+                    Opens your UPI app: Google Pay, PhonePe, Paytm, CRED or BHIM.
                   </p>
                 </div>
               </div>
@@ -684,7 +684,7 @@ export function CheckoutDrawer({
                       </span>
                     </div>
                     <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                      Order fires to kitchen immediately; settle bill at counter via Cash, Card, or QR.
+                      Your order goes to the kitchen right away. Pay at the counter by cash, card or QR.
                     </p>
                   </div>
                 </div>
@@ -752,7 +752,7 @@ export function CheckoutDrawer({
           <div role="alert" className="p-3 rounded-xl bg-rose-950/40 border border-rose-500/50 flex items-start gap-2.5 text-xs text-rose-300">
             <AlertCircle className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
             <div className="min-w-0">
-              <p className="font-bold text-rose-200">Order Submission Failed</p>
+              <p className="font-bold text-rose-200">Your order was not placed</p>
               <p className="mt-0.5 text-rose-300/90 break-words">{errorMessage}</p>
             </div>
           </div>
@@ -783,7 +783,7 @@ export function CheckoutDrawer({
           ) : isSubmitting ? (
             <>
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              {isLocating ? "Checking you’re at the restaurant…" : "Firing order to kitchen..."}
+              {isLocating ? "Checking you’re at the restaurant…" : "Placing your order…"}
             </>
           ) : paymentMethod === "UPI_INSTANT" ? (
             <>
@@ -798,12 +798,12 @@ export function CheckoutDrawer({
           ) : paymentMethod === "COD" ? (
             <>
               <Bike className="h-4 w-4 mr-1.5" />
-              Confirm Delivery Order (COD) • ₹{finalTotal.toFixed(2)}
+              Place delivery order (cash) • ₹{finalTotal.toFixed(2)}
             </>
           ) : (
             <>
               <Store className="h-4 w-4 mr-1.5" />
-              Confirm & Fire to Kitchen • ₹{finalTotal.toFixed(2)}
+              Place order • ₹{finalTotal.toFixed(2)}
             </>
           )}
         </Button>
