@@ -126,6 +126,17 @@ export function AdminTablesPage() {
   }
 
   const handleStatusChange = async (tableId: string, tableNumber: string, status: TableStatus) => {
+    // Kitchen and bill states follow the table's orders; by hand a table can only be held (occupied) or freed. Say so, not "updated".
+    const table = tables.find((t) => t.id === tableId)
+    const hasOpenOrder = activeOrders.some((o) => isSameTableNumber(o.tableNumber, table?.tableNumber) && o.orderStatus !== "COMPLETED" && o.orderStatus !== "CANCELLED")
+    if (hasOpenOrder) {
+      toast.info(`Table ${tableNumber} has an open order, so its status follows that order. Settle or cancel the order to free the table.`)
+      return
+    }
+    if (status === "PREPPING" || status === "SERVED") {
+      toast.info(`Table ${tableNumber} has no open order. Choose Occupied to hold it for guests who are seated.`)
+      return
+    }
     await updateTableStatus(tableId, status)
     showNotification(`Table ${tableNumber} updated to ${status}`)
   }
@@ -289,9 +300,7 @@ export function AdminTablesPage() {
           {filtered.map((table) => {
             const config = STATUS_CONFIG[table.status]
             const displayName =
-              table.tableNumber.startsWith("T") || table.tableNumber.startsWith("OD")
-                ? table.tableNumber
-                : `T${table.tableNumber}`
+              /^\d+$/.test(table.tableNumber) ? `T${table.tableNumber}` : table.tableNumber
             const isOutdoor = displayName.toUpperCase().startsWith("OD")
 
             return (
