@@ -75,7 +75,29 @@ function fromRestaurant(r: ReturnType<typeof useAdminStore.getState>["restaurant
   }
 }
 
+/**
+ * The form is built only from settings that were really read, and rebuilt for another outlet. A form opened on blank values, or kept
+ * across an outlet switch, would save blanks (or the other outlet's name and UPI ID) over the real settings.
+ */
 export function AdminSettingsPage({ embedded = false }: { embedded?: boolean } = {}) {
+  const outletId = useAdminStore((s) => s.restaurant.id)
+  const loading = useAdminStore((s) => s.isLoading)
+  if (outletId) return <SettingsForm key={outletId} embedded={embedded} />
+  return (
+    <Shell embedded={embedded}>
+      {loading ? (
+        <p role="status" className="flex items-center gap-2 text-sm text-zinc-500"><Loader2 className="h-4 w-4 animate-spin" /> Loading settings…</p>
+      ) : (
+        <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-zinc-300">
+          <span>The settings could not be loaded. Nothing has been changed.</span>
+          <button type="button" onClick={() => void useAdminStore.getState().fetchDashboardData()} className="min-h-10 rounded-lg border border-white/15 px-3 text-white hover:bg-white/10">Try again</button>
+        </div>
+      )}
+    </Shell>
+  )
+}
+
+function SettingsForm({ embedded }: { embedded: boolean }) {
   const restaurant = useAdminStore((s) => s.restaurant)
   const updateSettings = useAdminStore((s) => s.updateSettings)
   const user = useAuthStore((s) => s.user)

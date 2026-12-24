@@ -72,17 +72,17 @@ export function RoleGuard({
       <div className="w-14 h-14 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 mb-4 shadow-xl shadow-rose-950">
         <ShieldAlert className="w-7 h-7" />
       </div>
-      <h2 className="text-xl font-bold text-white mb-2">Access Restricted</h2>
-      <p className="text-sm text-zinc-400 max-w-md mb-6">
-        Your current role (<span className="text-rose-400 font-semibold">{currentRole}</span>) does not have
+      <h2 className="text-xl font-bold text-zinc-900 dark:text-white mb-2">Access Restricted</h2>
+      <p className="text-sm text-zinc-600 dark:text-zinc-400 max-w-md mb-6">
+        Your current role (<span className="text-rose-600 dark:text-rose-400 font-semibold">{currentRole}</span>) does not have
         permission to view this screen. Required roles:{' '}
-        <span className="text-zinc-200 font-medium">{allowedRoles.join(', ')}</span>.
+        <span className="text-zinc-800 dark:text-zinc-200 font-medium">{allowedRoles.join(', ')}</span>.
       </p>
       <div className="flex items-center gap-3">
         <Button
           variant="outline"
           onClick={() => window.history.back()}
-          className="border-zinc-700 text-zinc-300 hover:text-white"
+          className="border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white"
         >
           Go Back
         </Button>
