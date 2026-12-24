@@ -53,7 +53,7 @@ function MenuItemCardBase({ item, isOutOfStock = false, orderingClosed = false, 
             />
           </div>
 
-          <h3 className="text-sm font-semibold text-zinc-100 leading-tight flex-1">
+          <h3 className="min-w-0 flex-1 text-sm font-semibold text-zinc-100 leading-tight break-words">
             {item.name}
             {item.isPopular && (
               <span className="ml-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[10px] font-bold">
@@ -64,11 +64,11 @@ function MenuItemCardBase({ item, isOutOfStock = false, orderingClosed = false, 
           </h3>
         </div>
 
-        <p className="text-xs text-zinc-500 line-clamp-2 leading-relaxed mb-2">
+        <p className="text-xs text-zinc-500 line-clamp-2 leading-relaxed mb-2 break-words">
           {item.description}
         </p>
 
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-base font-bold text-zinc-100">
             ₹{Number.isInteger(Number(item.price)) ? Number(item.price) : Number(item.price).toFixed(2)}
           </span>
