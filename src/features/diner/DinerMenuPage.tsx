@@ -1,5 +1,6 @@
-import { useState, useMemo, useEffect, useLayoutEffect } from "react"
+import { useState, useMemo, useEffect, useLayoutEffect, useRef } from "react"
 import { useOnChange } from "@/hooks/useOnChange"
+import { usePolling } from "@/hooks/usePolling"
 import { keyFor, releaseKey } from "@/lib/idempotency"
 import { useParams, useNavigate } from "react-router"
 import { Search, X, ChefHat, ArrowRight, Clock, WifiOff, QrCode } from "lucide-react"
@@ -60,11 +61,14 @@ export function DinerMenuPage() {
   const [loadFailed, setLoadFailed] = useState(false)
   const [notFound, setNotFound] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
+  const priceNoticeShown = useRef(false)
   // The guest's choice of the optional service charge (never on by default), shared by checkout and the cart pill
   const [addServiceCharge, setAddServiceCharge] = useState(false)
 
   // A new menu page opens at the top, not at the scroll position of the page before it
   useLayoutEffect(() => { window.scrollTo({ top: 0, behavior: "instant" }) }, [restaurantSlug])
+  // Each restaurant has its own cart: a cart from another one is put away, not shown here or thrown out
+  useLayoutEffect(() => { useCartStore.getState().openOutlet(restaurantSlug.toLowerCase()) }, [restaurantSlug])
 
   const outOfStockIds = useKdsStore((s) => s.outOfStockIds)
   const { dietaryFilter, addItem, toOrderItems, clearCart } = useCartStore()
@@ -95,7 +99,8 @@ export function DinerMenuPage() {
           if (removed > 0) toast.info(`${removed} item${removed === 1 ? "" : "s"} in your cart ${removed === 1 ? "is" : "are"} no longer on the menu and ${removed === 1 ? "was" : "were"} removed.`)
           // ...and a saved cart can carry old prices: show the prices the bill will use
           const repriced = useCartStore.getState().reprice(data.items)
-          if (repriced > 0) toast.info("Some prices on the menu have changed. Your cart now shows the current prices.")
+          // (not when checkout has just said so: the notice would cover the button)
+          if (repriced > 0 && !priceNoticeShown.current) toast.info("Some prices on the menu have changed. Your cart now shows the current prices.")
         }
         setIsLoading(false)
       })
@@ -217,13 +222,17 @@ export function DinerMenuPage() {
     deliveryInstructions?: string
     consentAccepted?: boolean
     addServiceCharge?: boolean
+    expectedTotal?: number
   }) => {
     const orderItems = toOrderItems()
     const finalTableNumber =
       data.orderType === "DINE_IN" ? (data.tableNumber || tableId) : undefined
-    // one key per distinct order: a retry of the same cart reuses it (server returns the original order), an edited cart gets a new one
+    // one key per distinct order: a retry of the same cart reuses it (server returns the original order), an edited cart gets a new one.
+    // Prices are left out: the server sets them, and a cart repriced after a lost answer is still the same order.
     const idemScope = `order:${restaurantSlug}`
-    const idempotencyKey = keyFor(idemScope, { data, items: orderItems, finalTableNumber })
+    const { expectedTotal, ...request } = data
+    const items = orderItems.map((i) => [i.menuItemId, i.quantity, i.notes, i.selectedModifiers.map((m) => [m.modifierId, m.name])])
+    const idempotencyKey = keyFor(idemScope, { data: request, items, finalTableNumber }, { persist: true })
 
     setIsSubmittingOrder(true)
     setOrderError(null)
@@ -242,6 +251,7 @@ export function DinerMenuPage() {
           consentAccepted: data.consentAccepted,
           paymentMethod: data.paymentMethod,
           addServiceCharge: data.addServiceCharge === true ? true : undefined,
+          expectedTotal,
           items: orderItems,
         },
         idempotencyKey,
@@ -260,6 +270,7 @@ export function DinerMenuPage() {
       console.error("Order placement to backend failed:", err)
       const formattedMsg = errMsg(err, "Could not fire order to kitchen. Please check network connection.")
       setOrderError(formattedMsg)
+      priceNoticeShown.current = err instanceof ApiError && err.code === "PRICE_CHANGED"
       // most refusals mean the menu or the outlet's rules changed under the guest (dish sold out, ordering paused): show the current state
       setReloadKey((k) => k + 1)
     } finally {
@@ -274,6 +285,17 @@ export function DinerMenuPage() {
     (!tableId || !activeOrder.tableNumber || activeOrder.tableNumber.toLowerCase() === tableId.toLowerCase()) &&
     activeOrder.orderStatus !== "COMPLETED" &&
     activeOrder.orderStatus !== "CANCELLED"
+
+  // The tracker follows the order only while it is open: keep the banner true here too, so an order that was served, cancelled or
+  // removed since does not read "in progress" for ever
+  usePolling(() => {
+    if (!hasInFlightOrder) return
+    const forget = () => useOrderTrackingStore.setState((s) => (s.order?.id === activeOrder.id ? { order: null } : s))
+    api.orders.get(activeOrder.trackingToken || activeOrder.id, activeOrder.trackingToken).then(
+      (fresh) => useOrderTrackingStore.setState((s) => (s.order?.id === fresh.id ? { order: { ...s.order, orderStatus: fresh.orderStatus, paymentStatus: fresh.paymentStatus } } : s)),
+      (err) => { if (err instanceof ApiError && err.status === 404) forget() },
+    )
+  }, hasInFlightOrder ? 20_000 : null, { immediate: true })
 
   return (
     <div className="min-h-dvh bg-[#050506]">

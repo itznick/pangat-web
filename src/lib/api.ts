@@ -162,7 +162,7 @@ apiClient.interceptors.response.use(
     const errorMsg =
       data?.message ||
       data?.error ||
-      (error.code === 'ERR_NETWORK' ? 'Cannot reach the server. Check your connection and try again.' : error.message) ||
+      (error.code === 'ERR_NETWORK' ? 'Cannot reach the server. Check your connection and try again.' : error.code === 'ECONNABORTED' ? 'The server is taking too long to answer. Check your connection and try again.' : error.message) ||
       'An unexpected error occurred'
     const apiError = new ApiError(
       Array.isArray(errorMsg) ? errorMsg.join(', ') : String(errorMsg),
@@ -231,6 +231,8 @@ export interface CreateOrderPayload {
   paymentMethod?: PaymentMethod
   /** The guest chose the optional service charge. Never sent as true unless they ticked it: it may not be added by default. */
   addServiceCharge?: boolean
+  /** The total the guest was shown: the server answers PRICE_CHANGED instead of charging more */
+  expectedTotal?: number
   items: {
     menuItemId: string
     name: string
@@ -441,7 +443,7 @@ export const api = {
   menu: {
     /** With a table, the answer says which of the outlet's tables that is (`tableNumber`: null when it has no such table). */
     getPublic: (restaurantSlug: string, table?: string): Promise<PublicMenuResponse> =>
-      apiClient.get(`/menu/public/${restaurantSlug}`, { params: { table: table || undefined } }),
+      apiClient.get(`/menu/public/${encodeURIComponent(restaurantSlug)}`, { params: { table: table || undefined }, timeout: 60_000 }),
     /** CSV import. dryRun (the default on the server) previews; dryRun:false imports. */
     importCsv: (body: { restaurantId: string; csv: string; dryRun: boolean; updatePrices?: boolean }): Promise<MenuImportResult> =>
       apiClient.post('/menu/import', body),
@@ -474,11 +476,13 @@ export const api = {
         headers: {
           'X-Idempotency-Key': idempotencyKey,
         },
+        // on a dead mobile connection a request can hang for ever; trying again is safe, the key makes it the same order
+        timeout: 45_000,
       }),
     list: (restaurantSlug?: string, params?: OrderQueryParams): Promise<Order[]> =>
       apiClient.get('/orders', { params: { restaurantSlug, ...params } }),
     get: (id: string, token?: string): Promise<Order> =>
-      apiClient.get(`/orders/${id}`, { params: token ? { token } : undefined }),
+      apiClient.get(`/orders/${id}`, { params: token ? { token } : undefined, timeout: 15_000 }),
     updateStatus: (id: string, status: OrderStatus): Promise<Order> =>
       apiClient.patch(`/orders/${id}/status`, { status }),
     regressStatus: (id: string, data: { targetStatus: OrderStatus; reason: string }): Promise<Order> =>

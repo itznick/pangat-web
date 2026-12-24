@@ -24,8 +24,15 @@ export type DietaryFilter = 'ALL' | 'VEG' | 'NON_VEG'
 // ── Store shape ────────────────────────────────────────────────────────────────
 
 interface CartStore {
+  /** The cart of the outlet on screen */
   entries: CartEntry[]
   dietaryFilter: DietaryFilter
+  /** The outlet `entries` belongs to (this tab only, never saved: two tabs can show two outlets) */
+  outlet: string | null
+  /** Saved carts by outlet slug: opening another restaurant's menu must not empty this one's cart */
+  carts: Record<string, CartEntry[]>
+  /** Show this outlet's own cart */
+  openOutlet: (slug: string) => void
 
   // ── Mutations ──────────────────────────────────────────────────────────────
   addItem: (item: Omit<CartEntry, '_localId'>) => void
@@ -61,6 +68,15 @@ function uid(): string {
 /** The server accepts 1-99 of a line and at most 60 lines per order; the cart enforces the same so the guest never meets a cryptic error. */
 export const MAX_LINE_QTY = 99
 
+/** Every outlet's cart, with the one on screen up to date and empty ones left out. */
+const savedCarts = (s: Pick<CartStore, 'outlet' | 'entries' | 'carts'>): Record<string, CartEntry[]> => {
+  if (s.outlet === null) return s.carts
+  const carts = { ...s.carts }
+  if (s.entries.length > 0) carts[s.outlet] = s.entries
+  else delete carts[s.outlet]
+  return carts
+}
+
 const sameLine = (a: Omit<CartEntry, '_localId'>, b: CartEntry) =>
   a.menuItemId === b.menuItemId &&
   (a.notes || '').trim() === (b.notes || '').trim() &&
@@ -73,6 +89,16 @@ export const useCartStore = create<CartStore>()(
     (set, get) => ({
       entries: [],
       dietaryFilter: 'ALL',
+      outlet: null,
+      carts: {},
+
+      openOutlet: (slug) =>
+        set((s) => {
+          if (s.outlet === slug) return s
+          // a cart saved before carts were kept per outlet has no owner yet: it goes to the menu being opened, which drops foreign dishes
+          if (s.outlet === null) return { outlet: slug, entries: s.entries.length > 0 ? s.entries : s.carts[slug] ?? [] }
+          return { outlet: slug, carts: savedCarts(s), entries: s.carts[slug] ?? [] }
+        }),
 
       // ── Mutations ────────────────────────────────────────────────────────────
 
@@ -182,12 +208,28 @@ export const useCartStore = create<CartStore>()(
       name: 'pangat_diner_cart',
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
-        entries: state.entries,
+        entries: state.outlet === null ? state.entries : [],
+        carts: savedCarts(state),
         dietaryFilter: state.dietaryFilter,
       }),
     }
   )
 )
+
+// Keep several open tabs in sync (scanning the QR code again opens another one): an order placed in one tab empties the cart in the
+// others too, so the same food cannot be ordered twice from a forgotten tab, and an old tab never overwrites newer choices.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key !== 'pangat_diner_cart' || !e.newValue) return
+    try {
+      // take everything that is saved: a tab that kept its own value of any part would write it back, and the tabs would never settle
+      const { entries = [], carts = {}, dietaryFilter = 'ALL' }: Pick<CartStore, 'entries' | 'carts' | 'dietaryFilter'> = JSON.parse(e.newValue).state ?? {}
+      useCartStore.setState((s) => ({ carts, dietaryFilter, entries: s.outlet === null ? entries : carts[s.outlet] ?? [] }))
+    } catch {
+      /* unreadable value from another version: keep what this tab has */
+    }
+  })
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // useOrderTrackingStore – tracks a placed order with persistence

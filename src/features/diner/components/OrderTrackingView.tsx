@@ -846,6 +846,8 @@ export function OrderTrackingView({
             <p className="text-xs text-zinc-400 leading-relaxed">
               {payee
                 ? `Your order is sent to the kitchen. You can pay ${payee.name} by UPI below, then show the cashier. Your order is marked paid only when the restaurant confirms the money has arrived.`
+                : order.payee === undefined
+                ? "Your order is sent to the kitchen. Loading the payment details…"
                 : "Your order is sent to the kitchen. UPI payment is not available right now: please pay at the counter."}
             </p>
             {payee && (
