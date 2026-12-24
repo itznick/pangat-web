@@ -7,7 +7,8 @@ import { useAuthStore } from "@/stores/useAuthStore"
 import { api, errMsg } from "@/lib/api"
 import { cn } from "@/lib/utils"
 import type { DayKey, OutletOperations } from "@/types/domain"
-import { DAY_ORDER, HHMM, resolveOps } from "../settings/operations"
+import { DAY_ORDER, GEOFENCE_RADIUS, HHMM, geofencePoint, resolveOps } from "../settings/operations"
+import { GeofenceCard } from "../settings/GeofenceCard"
 import { Card, DecimalInput, Field, Input, Switch } from "../settings/parts"
 import { PageHeader, PageShell } from "@/components/console/PageHeader"
 import { TeamSection } from "../settings/TeamSection"
@@ -24,7 +25,7 @@ type SectionId = "profile" | "ordering" | "channels" | "tax" | "kitchen" | "team
 
 const SECTIONS: { id: SectionId; group: string; label: string; hint: string; icon: React.ElementType }[] = [
   { id: "profile", group: "Outlet", label: "Outlet profile", hint: "Name and contact", icon: Building2 },
-  { id: "ordering", group: "Outlet", label: "Ordering & hours", hint: "Pause, open hours, prep time", icon: Clock },
+  { id: "ordering", group: "Outlet", label: "Ordering & hours", hint: "Pause, ordering area, open hours", icon: Clock },
   { id: "channels", group: "Outlet", label: "Order types & payments", hint: "How guests order and pay", icon: Store },
   { id: "tax", group: "Outlet", label: "Tax & receipts", hint: "GST, UPI and invoice text", icon: Receipt },
   { id: "kitchen", group: "Outlet", label: "Kitchen & stock", hint: "Alerts, PIN and auto-deduction", icon: Bell },
@@ -136,6 +137,9 @@ export function AdminSettingsPage({ embedded = false }: { embedded?: boolean } =
     if (form.ops.avgPrepMinutes < 1 || form.ops.avgPrepMinutes > 180) p.prep = "Prep time must be 1 to 180 minutes"
     if (form.ops.delivery.feeRupees < 0 || form.ops.delivery.feeRupees > 1000) p.deliveryFee = "Enter a fee from 0 to 1,000"
     if (form.ops.delivery.minOrderRupees < 0 || form.ops.delivery.minOrderRupees > 100000) p.deliveryMin = "Enter an amount from 0 to 1,00,000"
+    const fence = form.ops.geofence
+    if (fence.enabled && !geofencePoint(fence)) p.geofence = "Ordering area: set the location of your restaurant"
+    else if (fence.radiusMeters < GEOFENCE_RADIUS.min || fence.radiusMeters > GEOFENCE_RADIUS.max) p.geofence = `Ordering area: enter a distance from ${GEOFENCE_RADIUS.min} to ${GEOFENCE_RADIUS.max} metres`
     return p
   }, [form])
   const firstProblem = Object.values(problems)[0]
@@ -265,6 +269,8 @@ export function AdminSettingsPage({ embedded = false }: { embedded?: boolean } =
                   </div>
                 </Field>
               </Card>
+
+              <GeofenceCard value={ops.geofence} onChange={(patch) => setForm((f) => ({ ...f, ops: { ...f.ops, geofence: { ...f.ops.geofence, ...patch } } }))} delivery={ops.orderTypes.delivery} error={problems.geofence} />
 
               <Card title="Opening hours" desc="Your weekly schedule. Times are in India Standard Time; a closing time earlier than opening means the shift runs past midnight.">
                 <Switch

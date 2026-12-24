@@ -20,6 +20,7 @@ import {
   ShoppingBag,
   Bike,
   Loader2,
+  MapPin,
 } from "lucide-react"
 import { Drawer, DrawerHeader, DrawerTitle, DrawerContent, DrawerFooter } from "@/components/ui/drawer"
 import { Button } from "@/components/ui/button"
@@ -27,13 +28,15 @@ import { Separator } from "@/components/ui/separator"
 import { useCartStore, MAX_LINE_QTY } from "@/stores/useCartStore"
 import { cn } from "@/lib/utils"
 import type { PaymentMethod, OrderType, OutletOperations } from "@/types/domain"
-import { resolveOps } from "@/features/admin/settings/operations"
+import { needsLocation, resolveOps } from "@/features/admin/settings/operations"
 
 interface CheckoutDrawerProps {
   open: boolean
   onClose: () => void
   tableId?: string
   isSubmitting?: boolean
+  /** The phone is finding its position (outlets that only take orders on the premises) */
+  isLocating?: boolean
   errorMessage?: string | null
   /** The outlet's operating rules: which order types and payment methods to offer */
   operations?: Partial<OutletOperations> | null
@@ -63,6 +66,7 @@ export function CheckoutDrawer({
   onClose,
   tableId,
   isSubmitting = false,
+  isLocating = false,
   errorMessage = null,
   operations = null,
   gstPercentage = 5,
@@ -753,6 +757,12 @@ export function CheckoutDrawer({
             </div>
           </div>
         )}
+        {needsLocation(operations, orderType) && !orderingClosed && !errorMessage && (
+          <p className="flex items-start gap-2 text-[11px] leading-snug text-zinc-400">
+            <MapPin className="mt-px h-3.5 w-3.5 shrink-0 text-emerald-400" />
+            <span>This restaurant takes orders from guests who are there. Your phone will ask to share your location; we use it once to check and don’t keep it.</span>
+          </p>
+        )}
         <Button
           className={cn(
             "w-full h-12 sm:h-13 text-xs sm:text-sm font-bold rounded-xl min-h-[44px] touch-manipulation",
@@ -773,7 +783,7 @@ export function CheckoutDrawer({
           ) : isSubmitting ? (
             <>
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              Firing order to kitchen...
+              {isLocating ? "Checking you’re at the restaurant…" : "Firing order to kitchen..."}
             </>
           ) : paymentMethod === "UPI_INSTANT" ? (
             <>

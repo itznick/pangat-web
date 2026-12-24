@@ -13,6 +13,8 @@ import { toast } from "@/components/ui/toast"
 import { useCartStore, useOrderTrackingStore } from "@/stores/useCartStore"
 import { useKdsStore } from "@/stores/useKdsStore"
 import { ApiError, api, errMsg } from "@/lib/api"
+import { LocationError, locate, type GuestLocation } from "@/lib/geolocation"
+import { needsLocation } from "@/features/admin/settings/operations"
 import type {
   MenuItem,
   MenuCategory,
@@ -50,6 +52,7 @@ export function DinerMenuPage() {
   const [showCustomization, setShowCustomization] = useState(false)
   const [showCheckout, setShowCheckout] = useState(false)
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false)
+  const [isLocating, setIsLocating] = useState(false)
   const [orderError, setOrderError] = useState<string | null>(null)
 
   // Dynamic API state
@@ -230,7 +233,11 @@ export function DinerMenuPage() {
 
     try {
       // 1. Submit order to NestJS backend API
-      const placedOrder = await api.orders.create(
+      const readLocation = async () => {
+        setIsLocating(true)
+        try { return await locate() } finally { setIsLocating(false) }
+      }
+      const send = (location?: GuestLocation) => api.orders.create(
         {
           restaurantSlug,
           orderType: data.orderType,
@@ -242,10 +249,19 @@ export function DinerMenuPage() {
           consentAccepted: data.consentAccepted,
           paymentMethod: data.paymentMethod,
           addServiceCharge: data.addServiceCharge === true ? true : undefined,
+          location,
           items: orderItems,
         },
         idempotencyKey,
       )
+      // An outlet that only takes orders on the premises needs the guest's position. It is not part of the idempotency key: a retry
+      // from a slightly different reading is still the same order.
+      const location = needsLocation(restaurant.operations, data.orderType) ? await readLocation() : undefined
+      const placedOrder = await send(location).catch(async (err) => {
+        // the owner switched the check on after this menu was loaded
+        if (location || !(err instanceof ApiError) || err.code !== "LOCATION_REQUIRED") throw err
+        return send(await readLocation())
+      })
 
       releaseKey(idemScope)
       // 2. Set in diner tracking store (persisted to localStorage)
@@ -257,6 +273,10 @@ export function DinerMenuPage() {
       setShowCheckout(false)
       navigate(`/r/${restaurantSlug}/order/${placedOrder.id}?token=${placedOrder.trackingToken || ""}`)
     } catch (err) {
+      if (err instanceof LocationError) {
+        setOrderError(err.message) // nothing was sent, and nothing on the menu changed
+        return
+      }
       console.error("Order placement to backend failed:", err)
       const formattedMsg = errMsg(err, "Could not fire order to kitchen. Please check network connection.")
       setOrderError(formattedMsg)
@@ -501,6 +521,7 @@ export function DinerMenuPage() {
           }}
           tableId={tableId}
           isSubmitting={isSubmittingOrder}
+          isLocating={isLocating}
           errorMessage={orderError}
           operations={restaurant.operations}
           gstPercentage={restaurant.gstPercentage}
