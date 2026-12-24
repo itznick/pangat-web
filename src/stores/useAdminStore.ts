@@ -5,6 +5,7 @@
 
 import { canReadReports } from '@/lib/orderStage'
 import { useConnectionStore } from '@/lib/connection'
+import { isStaleEvent, mergeOrderList } from '@/lib/kdsMerge'
 import { create } from 'zustand'
 import type {
   Modifier,
@@ -19,7 +20,7 @@ import type {
   PaymentStatus,
 } from '@/types/domain'
 import { api } from '@/lib/api'
-import { getSocket, joinKdsRoom, joinAdminRoom } from '@/lib/socket'
+import { getSocket, joinAdminRoom } from '@/lib/socket'
 import { toast } from '@/components/ui/toast'
 import { elapsedMs, parseTime, startOfIstDay } from '@/lib/time'
 import { errMsg } from '@/lib/api'
@@ -171,7 +172,7 @@ let socketListening = false
 
 function syncTablesWithOrders(tables: Table[], orders: Order[]): Table[] {
   return tables.map((t) => {
-    const openOrders = orders.filter((o) => isSameTableNumber(o.tableNumber, t.tableNumber) && o.orderStatus !== 'COMPLETED')
+    const openOrders = orders.filter((o) => isSameTableNumber(o.tableNumber, t.tableNumber) && o.orderStatus !== 'COMPLETED' && o.orderStatus !== 'CANCELLED')
     if (openOrders.length > 0) {
       const hasCooking = openOrders.some((o) => o.orderStatus === 'RECEIVED' || o.orderStatus === 'PREPARING')
       if (hasCooking) return { ...t, status: 'PREPPING' as TableStatus }
@@ -182,7 +183,32 @@ function syncTablesWithOrders(tables: Table[], orders: Order[]): Table[] {
     return t
   })
 }
-let adminResync: Promise<void> | null = null
+let adminResync: { slug: string; done: Promise<void> } | null = null
+/** The outlet the console is showing or loading: an answer for any other outlet (the owner switched meanwhile) is dropped */
+let shownSlug: string | null = null
+/** When each order last arrived over the socket: a list whose read began before that must not remove it */
+const arrivedAt: Record<string, number> = {}
+
+/** One socket can still carry an earlier outlet's feed after a switch: only the outlet on screen may change the screen. */
+const isOtherOutlet = (restaurantId?: string) => {
+  const mine = useAuthStore.getState().currentOutlet?.id || useAdminStore.getState().restaurant.id
+  return Boolean(restaurantId && mine && restaurantId !== mine)
+}
+
+/** The copy of the outlet kept from sign-in (switcher name, UPI ID on QR cards, receipt footer) follows what the server says now. */
+function refreshOutletCopy(fresh: Restaurant) {
+  const { outlets, setOutlets } = useAuthStore.getState()
+  if (outlets.some((o) => o.id === fresh.id)) setOutlets(outlets.map((o) => (o.id === fresh.id ? { ...o, ...fresh } : o)))
+}
+
+/** What a live event says about the order itself. Its items and outlet are left out: status events do not carry the item list. */
+function liveFields(held: Order, incoming?: Order): Partial<Order> {
+  if (!incoming || isStaleEvent(held, incoming)) return {}
+  const fields: Partial<Order> & { restaurant?: unknown } = { ...incoming }
+  delete fields.items
+  delete fields.restaurant
+  return fields
+}
 
 /** Only the fields the menu API takes for add-on groups, with prices as numbers (T-082) */
 function cleanModifiers(mods?: Modifier[]): Modifier[] | undefined {
@@ -212,6 +238,7 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
   fetchDashboardData: async (slug?: string) => {
     const targetSlug = slug || useAuthStore.getState().currentOutlet?.slug || ''
     if (!targetSlug) {
+      shownSlug = null
       set({
         restaurant: DEFAULT_RESTAURANT,
         tables: [],
@@ -224,32 +251,46 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
       })
       return
     }
-    if (get().isLoading) return
-    set({ isLoading: true, error: null })
+    if (get().isLoading && shownSlug === targetSlug) return
+    // another outlet: its predecessor's orders, tables and menu must not stay on screen (and be acted on) under the new name
+    const switching = shownSlug !== null && shownSlug !== targetSlug
+    shownSlug = targetSlug
+    const superseded = () => shownSlug !== targetSlug
+    set({
+      isLoading: true,
+      error: null,
+      ...(switching ? { restaurant: DEFAULT_RESTAURANT, tables: [], categories: [], categoryNameMap: {}, menuItems: [], activeOrders: [], todaySales: DEFAULT_SALES, todayTotals: null } : {}),
+    })
+    const startedAt = Date.now()
+    get().initSocketSync(targetSlug) // listen before reading, so an order placed during the read is not missed
     try {
-      const restaurantData = await api.restaurants.get(targetSlug).catch(() => DEFAULT_RESTAURANT)
+      const restaurantData = await api.restaurants.get(targetSlug).catch(() => null)
       const restId = restaurantData?.id || undefined
 
       let ordersFailed = false
-      const [tablesData, publicMenuData, ordersData] = await Promise.all([
+      const [tablesData, publicMenuData, readList] = await Promise.all([
         // T-037: a failed read keeps the tables already on screen instead of showing "No tables configured"
         api.tables.list(restId, targetSlug).catch(() => null),
-        api.menu.getPublic(targetSlug).catch(() => ({ restaurant: DEFAULT_RESTAURANT, categories: [], items: [] })),
+        api.menu.getPublic(targetSlug).catch(() => null),
         readOrders(targetSlug, () => { ordersFailed = true; return [] }),
       ])
+      if (superseded()) return
+      if (restaurantData) refreshOutletCopy(restaurantData)
+      // likewise a failed read keeps the orders, menu and outlet details already on screen (they belong to this outlet)
+      const ordersData = ordersFailed && get().activeOrders.length > 0 ? get().activeOrders : mergeOrderList(readList, get().activeOrders, startedAt, arrivedAt)
       const sales = computeSalesSummary(ordersData)
-      const categoriesList = publicMenuData.categories || []
+      const categoriesList = publicMenuData ? publicMenuData.categories || [] : get().categories
       const catMap = Object.fromEntries(categoriesList.map((c) => [c.id, c.name]))
 
       // Synchronize table status with real live orders to prevent stale 'PREPPING' flags
       const synchronizedTables = tablesData ? syncTablesWithOrders(tablesData, ordersData) : get().tables
 
       set({
-        restaurant: restaurantData || publicMenuData.restaurant || DEFAULT_RESTAURANT,
+        restaurant: restaurantData ?? get().restaurant,
         tables: synchronizedTables,
         categories: categoriesList,
         categoryNameMap: catMap,
-        menuItems: publicMenuData.items || [],
+        menuItems: publicMenuData ? publicMenuData.items || [] : get().menuItems,
         activeOrders: ordersData,
         todaySales: sales,
         ordersLoadFailed: ordersFailed,
@@ -257,9 +298,8 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
       })
 
       void get().refreshTodayTotals(targetSlug)
-      get().initSocketSync(targetSlug)
     } catch (err) {
-      set({ error: errMsg(err), isLoading: false })
+      if (!superseded()) set({ error: errMsg(err), isLoading: false })
     }
   },
 
@@ -271,6 +311,7 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
     try {
       // every order today on every plan, not only plans with Analytics (T-112)
       const t = await api.reports.today(target)
+      if (shownSlug && shownSlug !== target) return
       set({ todayTotals: { netSales: Number(t?.netSales ?? 0), orders: Number(t?.orders ?? 0) } })
     } catch {
       set({ todayTotals: null }) // not allowed for this role, or offline: the dashboard falls back to the orders it has
@@ -280,26 +321,29 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
   resyncOrders: (slug) => {
     const target = slug || useAuthStore.getState().currentOutlet?.slug
     if (!target) return Promise.resolve()
-    if (adminResync) return adminResync
+    if (adminResync?.slug === target) return adminResync.done
     useConnectionStore.getState().syncStarted()
-    adminResync = (async () => {
+    const startedAt = Date.now()
+    const done = (async () => {
       try {
         joinAdminRoom(target)
-        const list = await readOrders(target)
-        set((s) => ({ activeOrders: list, todaySales: computeSalesSummary(list), tables: syncTablesWithOrders(s.tables, list) }))
+        const read = await readOrders(target)
         useConnectionStore.getState().syncFinished(true)
+        if (shownSlug && shownSlug !== target) return
+        const list = mergeOrderList(read, get().activeOrders, startedAt, arrivedAt)
+        set((s) => ({ activeOrders: list, todaySales: computeSalesSummary(list), tables: syncTablesWithOrders(s.tables, list) }))
       } catch {
         useConnectionStore.getState().syncFinished(false)
       } finally {
-        adminResync = null
+        if (adminResync?.slug === target) adminResync = null
       }
     })()
-    return adminResync
+    adminResync = { slug: target, done }
+    return done
   },
 
   initSocketSync: (slug) => {
     if (!slug) return
-    joinKdsRoom(slug)
     joinAdminRoom(slug)
     if (socketListening) return
     socketListening = true
@@ -307,6 +351,8 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
     const socket = getSocket()
 
     socket.on('order:new', (order: Order) => {
+      if (isOtherOutlet(order.restaurantId)) return
+      arrivedAt[order.id] = Date.now()
       set((s) => {
         const nextOrders = [order, ...s.activeOrders.filter((o) => o.id !== order.id)]
         const nextTables = s.tables.map((t) =>
@@ -327,7 +373,8 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
       }
     })
 
-    socket.on('order:status', ({ orderId, status }: { orderId: string; status: OrderStatus }) => {
+    socket.on('order:status', ({ orderId, status, order }: { orderId: string; status: OrderStatus; order?: Order }) => {
+      if (isOtherOutlet(order?.restaurantId)) return
       if (status === 'READY' && get().restaurant.orderReadyChime !== false) {
         const o = get().activeOrders.find((x) => x.id === orderId)
         playKitchenChime()
@@ -335,7 +382,7 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
       }
       set((s) => {
         const nextOrders = s.activeOrders.map((o) =>
-          o.id === orderId ? { ...o, orderStatus: status } : o
+          o.id === orderId ? { ...o, ...liveFields(o, order), orderStatus: status } : o
         )
         const targetOrder = nextOrders.find((o) => o.id === orderId)
         let nextTables = s.tables
@@ -364,10 +411,10 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
       })
     })
 
-    socket.on('order:updated', (updatedOrder: Order) => {
+    socket.on('order:updated', ({ order: updatedOrder }: { orderId: string; order: Order }) => {
       set((s) => {
         const nextOrders = s.activeOrders.map((o) =>
-          o.id === updatedOrder.id ? { ...o, ...updatedOrder } : o
+          o.id === updatedOrder.id && !isStaleEvent(o, updatedOrder) ? { ...o, ...updatedOrder } : o
         )
         return {
           activeOrders: nextOrders,
@@ -376,16 +423,16 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
       })
     })
 
-    socket.on('order:paid', ({ orderId }: { orderId: string }) => {
+    socket.on('order:paid', ({ orderId, order }: { orderId: string; order?: Order }) => {
       set((s) => {
         const nextOrders = s.activeOrders.map((o) =>
-          o.id === orderId ? { ...o, paymentStatus: 'PAID' as PaymentStatus } : o
+          o.id === orderId ? { ...o, ...liveFields(o, order), paymentStatus: 'PAID' as PaymentStatus } : o
         )
         const targetOrder = nextOrders.find((o) => o.id === orderId)
         let nextTables = s.tables
         if (targetOrder) {
           const tableOrders = nextOrders.filter((o) => isSameTableNumber(o.tableNumber, targetOrder.tableNumber))
-          const openOrders = tableOrders.filter((o) => o.orderStatus !== 'COMPLETED')
+          const openOrders = tableOrders.filter((o) => o.orderStatus !== 'COMPLETED' && o.orderStatus !== 'CANCELLED')
           let nextTableStatus: TableStatus = 'VACANT'
           if (openOrders.length > 0) {
             const hasCooking = openOrders.some((o) => o.orderStatus === 'RECEIVED' || o.orderStatus === 'PREPARING')
@@ -408,6 +455,7 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
       })
     })
     socket.on('table:status', (updatedTable: Table) => {
+      if (isOtherOutlet(updatedTable.restaurantId)) return
       set((s) => ({
         tables: s.tables.map((t) =>
           t.id === updatedTable.id || isSameTableNumber(t.tableNumber, updatedTable.tableNumber)
@@ -483,6 +531,7 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
     }
   },
 
+  // Both throw when the server refuses, so the form stays open with what was typed
   addMenuItem: async (item) => {
     // Optimistic UI update
     set((s) => ({
@@ -509,11 +558,13 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
         }))
       }
     } catch (err) {
-      undoFailed(err, 'save the new dish')
+      set((s) => ({ menuItems: s.menuItems.filter((m) => m.id !== item.id) }))
+      throw err
     }
   },
 
   updateMenuItem: async (item) => {
+    const before = get().menuItems.find((m) => m.id === item.id)
     // Optimistic UI update
     set((s) => ({
       menuItems: s.menuItems.map((m) => (m.id === item.id ? item : m)),
@@ -530,7 +581,8 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
         modifiers: cleanModifiers(item.modifiers),
       })
     } catch (err) {
-      undoFailed(err, 'save the dish')
+      if (before) set((s) => ({ menuItems: s.menuItems.map((m) => (m.id === item.id ? before : m)) }))
+      throw err
     }
   },
 
@@ -580,18 +632,19 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
     try {
       const updated = await api.restaurants.updateSettings(slug, settings)
       if (updated) {
-        set((s) => ({
-          restaurant: { ...s.restaurant, ...updated },
-        }))
+        refreshOutletCopy(updated)
+        // the owner may have switched outlet while this was saving
+        set((s) => (s.restaurant.id === previous.id ? { restaurant: { ...s.restaurant, ...updated } } : {}))
       }
     } catch (err) {
-      set({ restaurant: previous }) // the server refused: do not keep showing values that were not saved
+      if (get().restaurant.id === previous.id) set({ restaurant: previous }) // the server refused: do not keep showing values that were not saved
       throw err
     }
   },
 
   addOrder: (order) =>
     set((s) => {
+      if (s.activeOrders.some((o) => o.id === order.id)) return {} // the live feed was faster than the reply to our own request
       const nextOrders = [order, ...s.activeOrders]
       return {
         activeOrders: nextOrders,
@@ -610,7 +663,7 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
       let nextTables = s.tables
       if (targetOrder) {
         const tableOrders = nextOrders.filter((o) => isSameTableNumber(o.tableNumber, targetOrder.tableNumber))
-        const openOrders = tableOrders.filter((o) => o.orderStatus !== 'COMPLETED')
+        const openOrders = tableOrders.filter((o) => o.orderStatus !== 'COMPLETED' && o.orderStatus !== 'CANCELLED')
         let nextTableStatus: TableStatus = 'VACANT'
         if (openOrders.length > 0) {
           const hasCooking = openOrders.some((o) => o.orderStatus === 'RECEIVED' || o.orderStatus === 'PREPARING')
@@ -739,7 +792,7 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
       let nextTables = s.tables
       if (targetOrder) {
         const tableOrders = nextOrders.filter((o) => isSameTableNumber(o.tableNumber, targetOrder.tableNumber))
-        const openOrders = tableOrders.filter((o) => o.orderStatus !== 'COMPLETED')
+        const openOrders = tableOrders.filter((o) => o.orderStatus !== 'COMPLETED' && o.orderStatus !== 'CANCELLED')
         let nextTableStatus: TableStatus = 'VACANT'
         if (openOrders.length > 0) {
           const hasCooking = openOrders.some((o) => o.orderStatus === 'RECEIVED' || o.orderStatus === 'PREPARING')

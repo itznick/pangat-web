@@ -294,8 +294,15 @@ export function AdminMenuPage() {
     }
   }
 
-  const handleCreateDish = () => {
-    if (!newDish.name.trim() || !newDish.price) return
+  /** The server refuses an add-on group or choice without a name: say so in plain words, with the form still open */
+  const unnamedAddOn = (mods: Modifier[]) => {
+    const bad = mods.some((m) => !m.name.trim() || m.options.some((o) => !o.name.trim()))
+    if (bad) toast.error("Give every add-on group and every choice in it a name, or remove the empty ones.")
+    return bad
+  }
+
+  const handleCreateDish = async () => {
+    if (!newDish.name.trim() || !newDish.price || unnamedAddOn(newDish.modifiers)) return
     const createdItem: MenuItem = {
       id: `item-${Date.now()}`,
       categoryId: newDish.categoryId || (categories[0]?.id ?? "cat-01"),
@@ -307,7 +314,15 @@ export function AdminMenuPage() {
       imageUrl: newDish.imageUrl || "🍽️",
       modifiers: newDish.modifiers || [],
     }
-    addMenuItem(createdItem)
+    setBusyAction(true)
+    try {
+      await addMenuItem(createdItem)
+    } catch (err) {
+      toast.error(errMsg(err, "Could not save the new dish"))
+      return
+    } finally {
+      setBusyAction(false)
+    }
     setShowAddDialog(false)
     setNewDish({
       name: "",
@@ -320,9 +335,17 @@ export function AdminMenuPage() {
     })
   }
 
-  const handleSaveEditedDish = () => {
-    if (!editingDish || !editingDish.name.trim()) return
-    updateMenuItem(editingDish)
+  const handleSaveEditedDish = async () => {
+    if (!editingDish || !editingDish.name.trim() || unnamedAddOn(editingDish.modifiers || [])) return
+    setBusyAction(true)
+    try {
+      await updateMenuItem(editingDish)
+    } catch (err) {
+      toast.error(errMsg(err, "Could not save the dish"))
+      return
+    } finally {
+      setBusyAction(false)
+    }
     setEditingDish(null)
     setConfirmDeleteDish(false)
   }
@@ -880,7 +903,7 @@ export function AdminMenuPage() {
             <Button
               className="bg-emerald-600 hover:bg-emerald-500 text-white"
               onClick={handleCreateDish}
-              disabled={!newDish.name.trim() || !newDish.price}
+              disabled={busyAction || !newDish.name.trim() || !newDish.price}
             >
               Add Dish
             </Button>
@@ -997,6 +1020,7 @@ export function AdminMenuPage() {
               <Button
                 className="bg-emerald-600 hover:bg-emerald-500 text-white"
                 onClick={handleSaveEditedDish}
+                disabled={busyAction}
               >
                 Save Changes
               </Button>
