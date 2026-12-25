@@ -37,7 +37,7 @@ export function ChangePasswordPage() {
     }
   }
 
-  const field = 'h-12 rounded-xl border-white/10 bg-white/[0.04] pl-10 text-[15px] text-white placeholder:text-zinc-600 focus-visible:border-emerald-400/60'
+  const field = 'h-12 rounded-xl border-white/10 bg-white/[0.04] pl-10 text-[15px] text-white placeholder:text-zinc-500 focus-visible:border-emerald-400/60'
   return (
     <div className="lp flex min-h-screen items-center justify-center px-5 py-10">
       <div className="w-full max-w-[26rem]">

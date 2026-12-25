@@ -20,6 +20,7 @@ import {
   ShoppingBag,
   Bike,
   Loader2,
+  MapPin,
 } from "lucide-react"
 import { Drawer, DrawerHeader, DrawerTitle, DrawerContent, DrawerFooter } from "@/components/ui/drawer"
 import { Button } from "@/components/ui/button"
@@ -27,13 +28,15 @@ import { Separator } from "@/components/ui/separator"
 import { useCartStore, MAX_LINE_QTY } from "@/stores/useCartStore"
 import { cn } from "@/lib/utils"
 import type { PaymentMethod, OrderType, OutletOperations } from "@/types/domain"
-import { resolveOps } from "@/features/admin/settings/operations"
+import { needsLocation, resolveOps } from "@/features/admin/settings/operations"
 
 interface CheckoutDrawerProps {
   open: boolean
   onClose: () => void
   tableId?: string
   isSubmitting?: boolean
+  /** The phone is finding its position (outlets that only take orders on the premises) */
+  isLocating?: boolean
   errorMessage?: string | null
   /** The outlet's operating rules: which order types and payment methods to offer */
   operations?: Partial<OutletOperations> | null
@@ -55,6 +58,8 @@ interface CheckoutDrawerProps {
     deliveryInstructions?: string
     consentAccepted?: boolean
     addServiceCharge?: boolean
+    /** The total on the button: the server refuses to charge more than this */
+    expectedTotal?: number
   }) => void
 }
 
@@ -63,6 +68,7 @@ export function CheckoutDrawer({
   onClose,
   tableId,
   isSubmitting = false,
+  isLocating = false,
   errorMessage = null,
   operations = null,
   gstPercentage = 5,
@@ -180,7 +186,7 @@ export function CheckoutDrawer({
     if (!isMobileValid || !isNameValid || !isAddressValid || !isTableValid || !isConsentValid || !isMinOrderMet) {
       // the fields sit in a scrolling sheet: bring the first problem into view so the guest sees why nothing happened
       requestAnimationFrame(() => {
-        const bad = bodyRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
+        const bad = bodyRef.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-problem]')
         bad?.scrollIntoView({ block: "center", behavior: "smooth" })
         bad?.focus({ preventScroll: true })
       })
@@ -197,6 +203,7 @@ export function CheckoutDrawer({
       deliveryInstructions: orderType === "DELIVERY" ? deliveryInstructions.trim() : undefined,
       consentAccepted: collectsPersonalData ? true : undefined,
       addServiceCharge: offersServiceCharge && addServiceCharge ? true : undefined,
+      expectedTotal: finalTotal,
     })
   }
 
@@ -210,7 +217,7 @@ export function CheckoutDrawer({
             </div>
             <div>
               <DrawerTitle className="text-base font-bold text-zinc-100">Checkout & Order</DrawerTitle>
-              <p className="text-[11px] text-zinc-500 font-medium">Review items & fulfillment option</p>
+              <p className="text-[11px] text-zinc-500 font-medium">Check your items before you order</p>
             </div>
           </div>
           <button
@@ -228,7 +235,7 @@ export function CheckoutDrawer({
         {/* Order Type Selection */}
         <div className="space-y-2">
           <span className="text-xs font-bold uppercase tracking-wider text-zinc-300">
-            Fulfillment Type
+            How would you like it?
           </span>
           <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(1, (["DINE_IN", "TAKEAWAY", "DELIVERY"] as OrderType[]).filter(typeAllowed).length)}, minmax(0, 1fr))` }}>
             {ops.orderTypes.dineIn && <button
@@ -299,7 +306,7 @@ export function CheckoutDrawer({
                   aria-invalid={hasAttemptedSubmit && !isTableValid}
                   onChange={(e) => setTableNumber(e.target.value)}
                   className={cn(
-                    "w-full h-10 px-3 rounded-xl bg-zinc-900 border text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none transition-all",
+                    "w-full h-10 px-3 rounded-xl bg-zinc-900 border text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none transition-all",
                     hasAttemptedSubmit && !isTableValid
                       ? "border-rose-500/80 bg-rose-950/10"
                       : "border-zinc-700 focus:border-emerald-500/70"
@@ -329,7 +336,7 @@ export function CheckoutDrawer({
                 autoComplete="name"
                 onChange={(e) => setCustomerName(e.target.value)}
                 className={cn(
-                  "w-full h-10 px-3 rounded-xl bg-zinc-900 border text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none transition-all",
+                  "w-full h-10 px-3 rounded-xl bg-zinc-900 border text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none transition-all",
                   hasAttemptedSubmit && !isNameValid
                     ? "border-rose-500/80 bg-rose-950/10"
                     : "border-zinc-700 focus:border-emerald-500/70"
@@ -352,7 +359,7 @@ export function CheckoutDrawer({
                     autoComplete="street-address"
                     onChange={(e) => setDeliveryAddress(e.target.value)}
                     className={cn(
-                      "w-full p-2.5 rounded-xl bg-zinc-900 border text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none transition-all resize-none",
+                      "w-full p-2.5 rounded-xl bg-zinc-900 border text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none transition-all resize-none",
                       hasAttemptedSubmit && !isAddressValid
                         ? "border-rose-500/80 bg-rose-950/10"
                         : "border-zinc-700 focus:border-emerald-500/70"
@@ -369,7 +376,7 @@ export function CheckoutDrawer({
                     placeholder="e.g. Leave with security, gate code 1234"
                     value={deliveryInstructions}
                     onChange={(e) => setDeliveryInstructions(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-emerald-500/70"
+                    className="w-full h-10 px-3 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500/70"
                   />
                 </div>
               </>
@@ -407,7 +414,7 @@ export function CheckoutDrawer({
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-zinc-100 leading-snug">{entry.name}</p>
+                    <p className="text-sm font-semibold text-zinc-100 leading-snug break-words">{entry.name}</p>
                     {entry.selectedModifiers.length > 0 && (
                       <p className="text-xs text-zinc-400 mt-0.5">
                         {entry.selectedModifiers.map((m) => m.name).join(", ")}
@@ -496,7 +503,7 @@ export function CheckoutDrawer({
             <span className="text-zinc-200 font-medium">₹{Number(gst || 0).toFixed(2)}</span>
           </div>
           {orderType === "DELIVERY" && !isMinOrderMet && (
-            <p role="alert" className="text-xs text-amber-300">
+            <p role="alert" data-problem className="text-xs text-amber-300">
               The minimum order for delivery is ₹{deliveryMin.toFixed(2)}. Add ₹{(deliveryMin - subtotal).toFixed(2)} more or choose takeaway.
             </p>
           )}
@@ -561,7 +568,7 @@ export function CheckoutDrawer({
                     </span>
                   </div>
                   <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                    Auto-opens Google Pay, PhonePe, Paytm, CRED or BHIM with seamless 1-tap confirmation.
+                    Opens your UPI app: Google Pay, PhonePe, Paytm, CRED or BHIM.
                   </p>
                 </div>
               </div>
@@ -680,7 +687,7 @@ export function CheckoutDrawer({
                       </span>
                     </div>
                     <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                      Order fires to kitchen immediately; settle bill at counter via Cash, Card, or QR.
+                      Your order goes to the kitchen right away. Pay at the counter by cash, card or QR.
                     </p>
                   </div>
                 </div>
@@ -716,7 +723,7 @@ export function CheckoutDrawer({
               autoComplete="tel-national"
               onChange={handleMobileChange}
               className={cn(
-                "w-full h-12 pl-13 pr-4 rounded-xl bg-zinc-900 border text-sm text-zinc-100 placeholder:text-zinc-600 font-medium tracking-wide focus:outline-none transition-all",
+                "w-full h-12 pl-13 pr-4 rounded-xl bg-zinc-900 border text-sm text-zinc-100 placeholder:text-zinc-500 font-medium tracking-wide focus:outline-none transition-all",
                 hasAttemptedSubmit && !isMobileValid
                   ? "border-rose-500/80 focus:ring-1 focus:ring-rose-500/40 bg-rose-950/10"
                   : "border-zinc-700 focus:border-emerald-500/70 focus:ring-1 focus:ring-emerald-500/40"
@@ -748,10 +755,16 @@ export function CheckoutDrawer({
           <div role="alert" className="p-3 rounded-xl bg-rose-950/40 border border-rose-500/50 flex items-start gap-2.5 text-xs text-rose-300">
             <AlertCircle className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
             <div className="min-w-0">
-              <p className="font-bold text-rose-200">Order Submission Failed</p>
+              <p className="font-bold text-rose-200">Your order was not placed</p>
               <p className="mt-0.5 text-rose-300/90 break-words">{errorMessage}</p>
             </div>
           </div>
+        )}
+        {needsLocation(operations, orderType) && !orderingClosed && !errorMessage && (
+          <p className="flex items-start gap-2 text-[11px] leading-snug text-zinc-400">
+            <MapPin className="mt-px h-3.5 w-3.5 shrink-0 text-emerald-400" />
+            <span>This restaurant takes orders from guests who are there. Your phone will ask to share your location; we use it once to check and don’t keep it.</span>
+          </p>
         )}
         <Button
           className={cn(
@@ -773,7 +786,7 @@ export function CheckoutDrawer({
           ) : isSubmitting ? (
             <>
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              Firing order to kitchen...
+              {isLocating ? "Checking you’re at the restaurant…" : "Placing your order…"}
             </>
           ) : paymentMethod === "UPI_INSTANT" ? (
             <>
@@ -788,12 +801,12 @@ export function CheckoutDrawer({
           ) : paymentMethod === "COD" ? (
             <>
               <Bike className="h-4 w-4 mr-1.5" />
-              Confirm Delivery Order (COD) • ₹{finalTotal.toFixed(2)}
+              Place delivery order (cash) • ₹{finalTotal.toFixed(2)}
             </>
           ) : (
             <>
               <Store className="h-4 w-4 mr-1.5" />
-              Confirm & Fire to Kitchen • ₹{finalTotal.toFixed(2)}
+              Place order • ₹{finalTotal.toFixed(2)}
             </>
           )}
         </Button>

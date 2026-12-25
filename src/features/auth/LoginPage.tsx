@@ -188,7 +188,7 @@ export function LoginPage() {
   }
 
   const field =
-    'h-12 rounded-xl border-white/10 bg-white/[0.04] pl-10 text-[15px] text-white placeholder:text-zinc-600 transition-colors focus-visible:border-emerald-400/60 focus-visible:bg-white/[0.06] focus-visible:ring-2 focus-visible:ring-emerald-400/20'
+    'h-12 rounded-xl border-white/10 bg-white/[0.04] pl-10 text-[15px] text-white placeholder:text-zinc-500 transition-colors focus-visible:border-emerald-400/60 focus-visible:bg-white/[0.06] focus-visible:ring-2 focus-visible:ring-emerald-400/20'
 
   return (
     <div className="lp relative grid min-h-dvh overflow-hidden lg:grid-cols-[1.05fr_1fr]">

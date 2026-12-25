@@ -37,7 +37,7 @@ export function useTicketTimer(createdAt: Date | string, { endAt, prepTargetMinu
   const colorClass = frozen
     ? "text-zinc-500"
     : isOverdue
-      ? "text-rose-500 font-bold animate-pulse"
+      ? "text-rose-400 font-bold animate-pulse"
       : isWarning
         ? "text-amber-400 font-semibold"
         : "text-zinc-400"

@@ -14,7 +14,7 @@ const KINDS = [
   { v: 'NOMINATE', l: 'I want to nominate someone to act for me' },
 ] as const
 
-const field = 'h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 text-[15px] text-white placeholder:text-zinc-600 outline-none focus:border-emerald-400/60'
+const field = 'h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 text-[15px] text-white placeholder:text-zinc-500 outline-none focus:border-emerald-400/60'
 
 export function PrivacyPage() {
   const c = useCompliance()
@@ -36,9 +36,10 @@ export function PrivacyPage() {
       <Section title="What we collect and why">
         <ul className={ul}>
           <li><strong className="text-white">Diners:</strong> name, phone number and delivery address, only for takeaway and delivery orders and only to make that order happen; what you ordered and its price; optional feedback you write. Dine-in orders by table need none of your personal details.</li>
+          <li><strong className="text-white">Your location, only at some restaurants and only when you order:</strong> a restaurant can choose to take orders only from guests who are there. Your browser then asks for your permission, and we compare your position with the restaurant&rsquo;s once, when you place the order. We do not store it, share it with the restaurant or track you. If you prefer not to share it, ask a staff member to take your order.</li>
           <li><strong className="text-white">Restaurant owners and team:</strong> name, email, phone number, role, sign-in history (time, device, network address) and the actions you take in the console, which we keep as a security record.</li>
           <li><strong className="text-white">People who ask for a demo:</strong> name, restaurant name, phone number and city, so we can contact you about Pangat.</li>
-          <li><strong className="text-white">Not collected:</strong> card numbers (payments go through the payment provider, or straight to the restaurant by UPI), contacts, location, or anything from your phone.</li>
+          <li><strong className="text-white">Not collected:</strong> card numbers (payments go through the payment provider, or straight to the restaurant by UPI), contacts, or anything else from your phone.</li>
         </ul>
         <p>We do not sell personal data and do not use it for advertising.</p>
       </Section>

@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
-import { api, errMsg } from "@/lib/api"
+import { api, ApiError, errMsg } from "@/lib/api"
 import { Loader2, ChefHat, Plus, Trash2, AlertCircle, History } from "lucide-react"
 import type { Ingredient, MenuItem, Recipe, UnitOfMeasure } from "@/types/domain"
 import { compatibleUnits } from "@/lib/units"
@@ -35,6 +35,11 @@ interface IngredientRow {
   unit: UnitOfMeasure
 }
 
+/** A small first portion in the ingredient's own unit: 100 of a KG or PIECE ingredient would be 100 kilos or pieces per plate */
+const PORTION: Partial<Record<UnitOfMeasure, string>> = { GRAM: "100", ML: "100", KG: "0.1", LITRE: "0.1" }
+const portionOf = (unit?: UnitOfMeasure) => (unit && PORTION[unit]) || "1"
+const newRow = (ing?: Ingredient): IngredientRow => ({ ingredientId: ing?.id || "", quantity: portionOf(ing?.unit), unit: ing?.unit || "GRAM" })
+
 export function RecipeModal({
   open,
   onOpenChange,
@@ -51,6 +56,8 @@ export function RecipeModal({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [confirmRemove, setConfirmRemove] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
 
   const handleRemoveRecipe = async () => {
     if (!menuItem || !currentRecipe) return
@@ -81,10 +88,13 @@ export function RecipeModal({
   useEffect(() => {
     if (!open || !menuItem) return
 
+    let alive = true
     const loadRecipe = async () => {
       setFetching(true)
+      setLoadError(null)
       try {
         const recipe = await api.inventory.getRecipeForMenuItem(menuItem.id, restaurantId)
+        if (!alive) return
         setCurrentRecipe(recipe)
         setNotes(recipe.notes || "")
         if (recipe.ingredients && recipe.ingredients.length > 0) {
@@ -96,29 +106,33 @@ export function RecipeModal({
             }))
           )
         } else {
-          setRows([{ ingredientId: ingredients[0]?.id || "", quantity: "100", unit: "GRAM" }])
+          setRows([newRow(ingredients[0])])
         }
-      } catch {
-        // No recipe yet
+      } catch (err) {
+        if (!alive) return
+        // Only a 404 means "no recipe yet". Anything else must not look like it: saving would replace a recipe nobody saw
+        if (!(err instanceof ApiError && err.status === 404)) {
+          setLoadError(errMsg(err, "Could not load the recipe"))
+          return
+        }
         setCurrentRecipe(null)
         setNotes("")
-        setRows([{ ingredientId: ingredients[0]?.id || "", quantity: "100", unit: "GRAM" }])
+        setRows([newRow(ingredients[0])])
       } finally {
-        setFetching(false)
+        if (alive) setFetching(false)
       }
     }
 
     loadRecipe()
-  }, [open, menuItem, restaurantId, ingredients])
+    return () => { alive = false }
+    // not on `ingredients`: the page makes a new list on every render, and reloading would wipe what is being typed
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, menuItem, restaurantId, attempt])
 
   if (!menuItem) return null
 
   const handleAddRow = () => {
-    const first = ingredients[0]
-    setRows([
-      ...rows,
-      { ingredientId: first?.id || "", quantity: "100", unit: first?.unit || "GRAM" },
-    ])
+    setRows([...rows, newRow(ingredients[0])])
   }
 
   const handleRemoveRow = (index: number) => {
@@ -133,6 +147,7 @@ export function RecipeModal({
     if (field === "ingredientId") {
       const ing = ingredients.find((i) => i.id === value)
       if (ing) {
+        if (rows[index].quantity === portionOf(rows[index].unit)) updated[index].quantity = portionOf(ing.unit)
         updated[index].unit = ing.unit
       }
     }
@@ -202,6 +217,11 @@ export function RecipeModal({
             <Loader2 className="w-6 h-6 animate-spin" />
             <p className="text-sm">Loading dish recipe data...</p>
           </div>
+        ) : loadError ? (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm text-rose-700 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-lg">
+            <span>{loadError}</span>
+            <Button type="button" variant="outline" size="sm" onClick={() => setAttempt((n) => n + 1)}>Try again</Button>
+          </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4 pt-1">
             {error && (
@@ -246,7 +266,7 @@ export function RecipeModal({
                     key={idx}
                     className="p-3 bg-zinc-100/70 dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center gap-2"
                   >
-                    <div className="w-full sm:flex-1 sm:min-w-[200px]">
+                    <div className="w-full sm:flex-1 sm:min-w-0">
                       <select
                         value={row.ingredientId}
                         onChange={(e) => handleRowChange(idx, "ingredientId", e.target.value)}

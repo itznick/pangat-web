@@ -556,7 +556,7 @@ export function OnboardingPage() {
                       placeholder="e.g. vaishalis-kitchen"
                       value={formData.slug}
                       onChange={(e) => handleSlugChange(e.target.value)}
-                      className="flex-1 min-w-0 bg-transparent py-1.5 text-xs font-mono font-bold text-emerald-400 placeholder:text-zinc-600 focus:outline-none"
+                      className="flex-1 min-w-0 bg-transparent py-1.5 text-xs font-mono font-bold text-emerald-400 placeholder:text-zinc-500 focus:outline-none"
                     />
                     <span className="text-xs text-zinc-500 select-none font-mono shrink-0 mx-1.5">
                       /t/01

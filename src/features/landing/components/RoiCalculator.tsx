@@ -65,7 +65,7 @@ export function RoiCalculator({ onOpenPilot }: RoiCalculatorProps) {
             </div>
 
             {/* Result */}
-            <div className="border-t border-white/[0.07] bg-black/30 p-7 sm:p-12 lg:border-l lg:border-t-0">
+            <div className="border-t border-white/[0.07] bg-white/[0.03] dark:bg-black/30 p-7 sm:p-12 lg:border-l lg:border-t-0">
               <p className="text-[13px] text-zinc-400">Additional revenue, every month</p>
               <p className="lp-display lp-grad-text mt-3 text-[3.4rem] leading-none sm:text-[5.2rem]">
                 ₹<NumberTicker value={monthlyExtraRevenue} />
@@ -130,7 +130,7 @@ function Control({
         aria-label={label}
         className="w-full py-2"
       />
-      <div className="mt-2 flex justify-between text-[11px] text-zinc-600">
+      <div className="mt-2 flex justify-between text-[11px] text-zinc-500">
         {marks.map((m) => (
           <span key={m}>{m}</span>
         ))}

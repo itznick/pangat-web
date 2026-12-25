@@ -11,6 +11,7 @@
 # The Content-Security-Policy allows exactly what the app loads: its own scripts, the one inline theme script (by hash),
 # Google Fonts, images from anywhere over https (menu photos) plus data:/blob: (QR codes), and API/WebSocket calls over https/wss.
 # Razorpay's payment window (plan checkout) needs its script, its frames and the payment permission: nothing else was opened up.
+# geolocation=(self): outlets can limit ordering to guests at the restaurant (src/lib/geolocation.ts). With () the browser refuses silently.
 # IF YOU CHANGE index.html's inline script, recompute its hash: see docs in the pangat-api repo (docs/COMPLIANCE.md, "Security controls").
 [[headers]]
   for = "/*"
@@ -19,7 +20,7 @@
     X-Content-Type-Options = "nosniff"
     X-Frame-Options = "DENY"
     Referrer-Policy = "strict-origin-when-cross-origin"
-    Permissions-Policy = 'camera=(), microphone=(), geolocation=(), payment=(self "https://api.razorpay.com" "https://checkout.razorpay.com"), usb=(), interest-cohort=()'
+    Permissions-Policy = 'camera=(), microphone=(), geolocation=(self), payment=(self "https://api.razorpay.com" "https://checkout.razorpay.com"), usb=(), interest-cohort=()'
     Cross-Origin-Opener-Policy = "same-origin"
     Content-Security-Policy = "default-src 'self'; script-src 'self' 'sha256-La+RFf2i+HwrCZm/7sQr8H1qe1sfCkxc7q5O9ZR2aCU=' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src https://api.razorpay.com https://checkout.razorpay.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
 

@@ -2,7 +2,7 @@ import { useState } from "react"
 import { useQuery } from "@/hooks/useQuery"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
-import { api } from "@/lib/api"
+import { api, errMsg } from "@/lib/api"
 import { Loader2, Search, ArrowUpRight, ArrowDownRight, RefreshCw } from "lucide-react"
 import type { StockMovement, StockMovementType } from "@/types/domain"
 
@@ -54,13 +54,8 @@ export function StockMovementsLedger({ restaurantId }: Props) {
 
   const ledger = useQuery(
     async () => {
-      try {
-        const res = await api.inventory.listMovements(restaurantId, { type: typeFilter === "ALL" ? undefined : (typeFilter as StockMovementType), limit: 50 })
-        return res.items || []
-      } catch (err) {
-        console.error("Failed to fetch stock movements ledger", err)
-        return [] as StockMovement[]
-      }
+      const res = await api.inventory.listMovements(restaurantId, { type: typeFilter === "ALL" ? undefined : (typeFilter as StockMovementType), limit: 50 })
+      return res.items || []
     },
     `${restaurantId}|${typeFilter}`,
   )
@@ -124,6 +119,11 @@ export function StockMovementsLedger({ restaurantId }: Props) {
           <div className="py-16 flex flex-col items-center justify-center text-zinc-500 gap-2">
             <Loader2 className="w-6 h-6 animate-spin text-emerald-600" />
             <p className="text-sm">Loading audited stock ledger...</p>
+          </div>
+        ) : ledger.error ? (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-rose-700 dark:text-rose-200">
+            <span>{errMsg(ledger.error, "Could not load the stock ledger")}</span>
+            <button type="button" onClick={fetchMovements} className="h-9 rounded-lg border border-rose-300/60 px-3 hover:bg-slate-900/10 dark:hover:bg-white/10">Try again</button>
           </div>
         ) : filteredMovements.length === 0 ? (
           <div className="py-16 text-center text-zinc-500 text-sm">

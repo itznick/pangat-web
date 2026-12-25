@@ -2,6 +2,7 @@ import { canCloseAsServed } from "@/lib/orderStage"
 import { inr } from "@/lib/money"
 import { BillView } from "../components/BillView"
 import { ServiceChargeToggle } from "../components/ServiceChargeToggle"
+import { useOnChange } from "@/hooks/useOnChange"
 import { useQuery } from "@/hooks/useQuery"
 import { keyFor, releaseKey } from "@/lib/idempotency"
 import { resolveOps } from "../settings/operations"
@@ -113,6 +114,7 @@ const PAYMENT_CONFIG: Record<
 }
 
 const NO_ORDERS: Order[] = []
+const PAST_PAGE = 100
 
 export function AdminOrdersPage() {
   const activeOrders = useAdminStore((s) => s.activeOrders)
@@ -173,16 +175,23 @@ export function AdminOrdersPage() {
   // The server refuses a refund above what is left on the bill; say so before the request
   const maxRefund = Math.max(0, Number(refundOrder?.totalAmount || 0) - Number(refundOrder?.refundAmount || 0))
 
+  // The API returns past orders in pages of at most 100, newest first; "Show older orders" asks for one page more
+  const [archivedPages, setArchivedPages] = useState(1)
+  useOnChange(`${startDate}|${endDate}`, () => setArchivedPages(1))
   // Archived orders from the API, only while that tab is open. If the API cannot be reached, fall back to what this screen already knows.
   const archivedQuery = useQuery(
     async () => {
       try {
-        return await api.orders.list(outletSlug, {
+        const read = (page: number) => api.orders.list(outletSlug, {
           status: "ARCHIVED",
+          page,
+          limit: PAST_PAGE,
           // whole days in the outlet's time zone (IST): a bare date would be read as UTC midnight and cut 5½ hours off each end
           startDate: startDate ? `${startDate}T00:00:00+05:30` : undefined,
           endDate: endDate ? `${endDate}T23:59:59.999+05:30` : undefined,
         })
+        const pages = await Promise.all(Array.from({ length: archivedPages }, (_, i) => read(i + 1)))
+        return [...new Map(pages.flat().map((o) => [o.id, o])).values()] // an order closed between two reads can appear on both pages
       } catch (err) {
         console.warn("Failed to fetch archived orders from API:", err)
         return activeOrders.filter((o) => o.orderStatus === "COMPLETED")
@@ -229,8 +238,8 @@ export function AdminOrdersPage() {
 
   const hasFilters = Boolean(search || statusFilter !== "all" || typeFilter !== "all" || startDate || endDate)
   const totalRevenue = currentDisplayList
-    .filter((o) => o.paymentStatus === "PAID")
-    .reduce((sum, o) => sum + Number(o.totalAmount || 0), 0)
+    .filter((o) => o.paymentStatus === "PAID" || o.paymentStatus === "PARTIALLY_REFUNDED")
+    .reduce((sum, o) => sum + Number(o.totalAmount || 0) - Number(o.refundAmount || 0), 0)
 
   const handlePrintReceipt = () => {
     window.print()
@@ -358,7 +367,7 @@ export function AdminOrdersPage() {
 
           <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             {/* Order Type Filter */}
-            <ScrollRow aria-label="Filter by order type" className="-mx-4 flex items-center gap-2 px-4 sm:mx-0 sm:px-0 sm:overflow-visible">
+            <ScrollRow aria-label="Filter by order type" className="-mx-4 flex items-center gap-2 px-4 sm:mx-0 sm:flex-wrap sm:px-0 sm:overflow-visible">
             {(["all", "DINE_IN", "TAKEAWAY", "DELIVERY"] as const).map((t) => (
               <button
                 key={t}
@@ -388,8 +397,8 @@ export function AdminOrdersPage() {
             <div className="hidden sm:block w-[1px] h-5 bg-zinc-200 dark:bg-zinc-800 mx-1" />
 
             {/* Payment Filter */}
-            <ScrollRow aria-label="Filter by payment status" className="-mx-4 flex items-center gap-2 px-4 sm:mx-0 sm:px-0 sm:overflow-visible">
-            {(["all", "PAID", "PENDING", "FAILED", "PARTIALLY_REFUNDED", "REFUNDED"] as const).map((s) => (
+            <ScrollRow aria-label="Filter by payment status" className="-mx-4 flex items-center gap-2 px-4 sm:mx-0 sm:flex-wrap sm:px-0 sm:overflow-visible">
+            {(["all", "PAID", "PENDING", "FAILED", "REFUND_PENDING", "PARTIALLY_REFUNDED", "REFUNDED"] as const).map((s) => (
               <button
                 key={s}
                 type="button"
@@ -940,6 +949,15 @@ export function AdminOrdersPage() {
         </div>
       </div>
 
+      {activeTab === "archived" && archivedOrders.length >= archivedPages * PAST_PAGE && (
+        <div className="px-4 pb-6 text-center text-xs text-zinc-500 sm:px-6">
+          <p>Showing the latest {archivedOrders.length} past orders. Search and the total above cover only these.</p>
+          <button type="button" disabled={loadingArchived} onClick={() => { setArchivedPages((n) => n + 1); fetchArchivedOrders() }} className="mt-1 min-h-10 font-semibold text-emerald-700 hover:underline disabled:opacity-50 dark:text-emerald-400">
+            {loadingArchived ? "Loading…" : "Show older orders"}
+          </button>
+        </div>
+      )}
+
       {/* ── Expandable Itemized Receipt Drawer / Dialog ──────────────────────── */}
       <Dialog
         open={Boolean(selectedReceiptOrder)}
@@ -1207,6 +1225,9 @@ export function AdminOrdersPage() {
                     await processRefund(refundOrder.id, { ...refundBody, idempotencyKey: keyFor(refundScope, refundBody) })
                     releaseKey(refundScope)
                     setRefundOrder(null)
+                    toast.success(`Refund of ₹${Number(refundAmount).toFixed(2)} recorded`)
+                    // the past orders are their own list: without this the order still reads "paid" and invites a second refund
+                    fetchArchivedOrders()
                   } catch (e) {
                     toast.error(errMsg(e, 'Failed to process refund'))
                   } finally {

@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { useOnChange } from "@/hooks/useOnChange"
 import {
   Dialog,
   DialogContent,
@@ -44,6 +45,15 @@ export function AdjustStockModal({
   const [customNote, setCustomNote] = useState("")
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // Nothing typed for one ingredient may be applied to the next one
+  useOnChange(ingredient?.id ?? "", () => {
+    setMode("ADD")
+    setAmount("")
+    setSelectedReason(REASON_PRESETS[0])
+    setCustomNote("")
+    setError(null)
+  })
 
   if (!ingredient) return null
 

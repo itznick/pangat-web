@@ -186,7 +186,7 @@ export function OverviewPage() {
                 <span className="mt-0.5"><StatusPill status={a.kind === 'admin' ? 'INFO' : a.severity} label={a.kind === 'admin' ? 'Admin' : 'Event'} /></span>
                 <div className="min-w-0 flex-1">
                   <p className="text-zinc-900 dark:text-zinc-100">{a.summary}</p>
-                  {a.organization_name && <button onClick={() => a.organization_id && navigate(`/super-admin/restaurants/${a.organization_id}`)} className="text-[12px] text-emerald-600 hover:underline dark:text-emerald-400">{a.organization_name}</button>}
+                  {a.organization_name && <button onClick={() => a.organization_id && navigate(`/super-admin/restaurants/${a.organization_id}`)} className="inline-flex min-h-7 items-center text-left text-[12px] text-emerald-700 hover:underline dark:text-emerald-400">{a.organization_name}</button>}
                 </div>
                 <time className="shrink-0 text-[12px] text-zinc-500" title={dateTime(a.created_at)}>{ago(a.created_at)}</time>
               </li>

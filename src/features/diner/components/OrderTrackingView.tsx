@@ -678,7 +678,7 @@ export function OrderTrackingView({
                     maxLength={250}
                     placeholder="e.g. Piping hot misal, quick service! (max 250 chars)"
                     rows={2}
-                    className="w-full text-xs bg-zinc-950/80 border border-zinc-800 focus:border-amber-400/60 rounded-xl p-2.5 text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-amber-400/40 resize-none transition-all shadow-inner"
+                    className="w-full text-xs bg-zinc-950/80 border border-zinc-800 focus:border-amber-400/60 rounded-xl p-2.5 text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-amber-400/40 resize-none transition-all shadow-inner"
                   />
                 </div>
 
@@ -846,6 +846,8 @@ export function OrderTrackingView({
             <p className="text-xs text-zinc-400 leading-relaxed">
               {payee
                 ? `Your order is sent to the kitchen. You can pay ${payee.name} by UPI below, then show the cashier. Your order is marked paid only when the restaurant confirms the money has arrived.`
+                : order.payee === undefined
+                ? "Your order is sent to the kitchen. Loading the payment details…"
                 : "Your order is sent to the kitchen. UPI payment is not available right now: please pay at the counter."}
             </p>
             {payee && (
@@ -951,7 +953,7 @@ export function OrderTrackingView({
                 type="button"
                 aria-label="Close"
                 onClick={() => setShowUpiModal(false)}
-                className="flex h-10 w-10 items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition-colors"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition-colors"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1041,7 +1043,9 @@ function ServiceChargeLine({ order, token }: { order: Order; token?: string }) {
   const amount = Number(order.serviceChargeAmount || 0)
   const included = order.serviceChargeIncluded ?? amount > 0
   const offered = Number(order.serviceChargeOffered || order.serviceChargePercent || 0)
-  const canChange = Boolean(order.serviceChargeChangeable && token && (included || offered > 0))
+  // the live "paid" and "cancelled" events arrive before the server's own flag is read again, and it is not read again once the order is settled
+  const open = order.paymentStatus === "PENDING" && order.orderStatus !== "CANCELLED"
+  const canChange = Boolean(order.serviceChargeChangeable && open && token && (included || offered > 0))
   if (!included && !canChange) return null
 
   const change = async (include: boolean) => {

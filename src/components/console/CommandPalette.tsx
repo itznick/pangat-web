@@ -79,7 +79,7 @@ export function CommandPalette({ open, onClose, items }: { open: boolean; onClos
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKeyDown}
             placeholder="Jump to a page or run an action…"
-            className="h-14 w-full bg-transparent text-[15px] text-white outline-none placeholder:text-zinc-600"
+            className="h-14 w-full bg-transparent text-[15px] text-white outline-none placeholder:text-zinc-500"
             aria-label="Search commands"
           />
           <kbd className="rounded-md border border-white/10 px-1.5 py-0.5 text-[10px] text-zinc-500">Esc</kbd>

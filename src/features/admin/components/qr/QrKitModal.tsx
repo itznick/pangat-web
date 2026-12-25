@@ -242,7 +242,7 @@ function Toggle({ checked, onChange, label, disabled }: { checked: boolean; onCh
     <button type="button" role="switch" aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)} className="flex w-full items-center justify-between gap-3 text-left text-[13.5px] text-zinc-300 disabled:opacity-40">
       <span>{label}</span>
       <span className={cn("relative h-5 w-9 shrink-0 rounded-full transition-colors", checked ? "bg-emerald-500" : "bg-white/15")}>
-        <span className={cn("absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all", checked ? "left-[18px]" : "left-0.5")} />
+        <span className={cn("absolute top-0.5 h-4 w-4 rounded-full bg-[#ffffff] shadow transition-all", checked ? "left-[18px]" : "left-0.5")} />
       </span>
     </button>
   )

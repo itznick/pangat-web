@@ -48,6 +48,16 @@ export interface DayHours {
   close: string
 }
 
+/** Only take orders at the restaurant. Guests receive it without the outlet's point (latitude / longitude absent). */
+export interface OutletGeofence {
+  enabled: boolean
+  latitude: number | null
+  longitude: number | null
+  radiusMeters: number
+  /** Takeaway is checked too (delivery never is) */
+  includeTakeaway: boolean
+}
+
 /** Per-outlet operating rules. Mirrors the API's OutletOperations. */
 export interface OutletOperations {
   acceptingOrders: boolean
@@ -63,6 +73,7 @@ export interface OutletOperations {
   stewardCanSettle: boolean
   /** Delivery pricing set by the outlet. The server charges exactly this; screens only display it. */
   delivery: { feeRupees: number; minOrderRupees: number }
+  geofence: OutletGeofence
 }
 
 /** Computed by the API: is the outlet taking orders right now? */

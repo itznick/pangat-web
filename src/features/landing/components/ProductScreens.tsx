@@ -62,9 +62,10 @@ export function TabletFrame({
 
 /* ── Diner screens ───────────────────────────────────────────────────────── */
 
-function StatusBar() {
+/** `onCamera`: over the camera picture, which is dark in both themes (colours written as hex are not remapped in light mode) */
+function StatusBar({ onCamera = false }: { onCamera?: boolean }) {
   return (
-    <div className="flex items-center justify-between px-5 pb-1 pt-2.5 text-[9px] font-semibold text-zinc-300">
+    <div className={`relative flex items-center justify-between px-5 pb-1 pt-2.5 text-[9px] font-semibold ${onCamera ? "text-[#d4d4d8]" : "text-zinc-300"}`}>
       <span>9:41</span>
       <span className="flex items-center gap-1">
         <Wifi className="h-2.5 w-2.5" />
@@ -271,10 +272,9 @@ export function DinerOrderScreen({ placed = false }: { placed?: boolean }) {
 
       <div className="mt-auto p-3">
         <div
-          className={`flex items-center justify-center gap-1.5 rounded-xl py-3 text-[11px] font-bold text-white transition-all duration-500 ${
-            placed ? "bg-emerald-600 shadow-lg shadow-emerald-600/40" : "bg-white text-zinc-950"
+          className={`flex items-center justify-center gap-1.5 rounded-xl py-3 text-[11px] font-bold transition-all duration-500 ${
+            placed ? "bg-emerald-600 text-white shadow-lg shadow-emerald-600/40" : "bg-zinc-100 text-zinc-950"
           }`}
-          style={placed ? undefined : { color: "#0a0a0b" }}
         >
           {placed ? (
             <>
@@ -300,7 +300,7 @@ export function ScanScreen({ scanned = false }: { scanned?: boolean }) {
   return (
     <div className="relative flex h-full flex-col bg-black">
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_40%,#1f2a24_0%,#050607_70%)]" />
-      <StatusBar />
+      <StatusBar onCamera />
       <div className="relative flex flex-1 items-center justify-center">
         <div className="relative h-[150px] w-[150px]">
           {[
@@ -311,7 +311,7 @@ export function ScanScreen({ scanned = false }: { scanned?: boolean }) {
           ].map((c) => (
             <span
               key={c}
-              className={`absolute h-7 w-7 transition-colors duration-500 ${c} ${scanned ? "border-emerald-400" : "border-white"}`}
+              className={`absolute h-7 w-7 transition-colors duration-500 ${c} ${scanned ? "border-[#34d399]" : "border-[#ffffff]"}`}
             />
           ))}
           <div className="absolute inset-3.5 opacity-90">
@@ -329,8 +329,8 @@ export function ScanScreen({ scanned = false }: { scanned?: boolean }) {
         <div
           className={`mx-auto inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[10px] font-medium backdrop-blur-md transition-all duration-500 ${
             scanned
-              ? "border-emerald-400/40 bg-emerald-500/20 text-emerald-200"
-              : "border-white/15 bg-white/10 text-zinc-200"
+              ? "border-[#34d399]/40 bg-[#10b981]/20 text-[#a7f3d0]"
+              : "border-[#ffffff]/15 bg-[#ffffff]/10 text-[#e4e4e7]"
           }`}
         >
           {scanned ? (
@@ -491,7 +491,7 @@ export function KdsScreen({ stage = "new", chime = false }: { stage?: KdsStage; 
       <div className="flex items-center gap-1.5 px-0.5">
         <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
         <span className="text-[9px] font-semibold uppercase tracking-wider text-zinc-400">{title}</span>
-        <span className="ml-auto text-[9px] text-zinc-600">{count}</span>
+        <span className="ml-auto text-[9px] text-zinc-500">{count}</span>
       </div>
       {children}
     </div>

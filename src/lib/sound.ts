@@ -34,7 +34,9 @@ export function armAudioUnlock(): () => void {
   }
   // The browser can suspend the context again (tab hidden, tablet slept): try to wake it whenever the page comes back, and always report the real state
   const onVisible = () => { if (document.visibilityState === "visible") unlock() }
-  const events: (keyof WindowEventMap)[] = ["pointerdown", "touchstart", "click", "keydown", "focus"]
+  // Not on press (pointerdown/touchstart): the "sound is off" banner would vanish and move the button away before the finger lifts, so the
+  // cook's first tap ("Start Prep") did nothing. A click has already reached its button.
+  const events: (keyof WindowEventMap)[] = ["click", "keydown", "focus"]
   events.forEach((e) => window.addEventListener(e, unlock, { passive: true }))
   document.addEventListener("visibilitychange", onVisible)
   return () => {

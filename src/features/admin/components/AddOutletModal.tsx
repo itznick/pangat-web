@@ -131,7 +131,7 @@ export function AddOutletModal({ open, onClose }: AddOutletModalProps) {
 
   const input = (bad: boolean) =>
     cn(
-      'h-11 w-full rounded-xl border bg-white/[0.04] px-3.5 text-[15px] text-white outline-none transition-colors placeholder:text-zinc-600 focus:bg-white/[0.06] focus:ring-2',
+      'h-11 w-full rounded-xl border bg-white/[0.04] px-3.5 text-[15px] text-white outline-none transition-colors placeholder:text-zinc-500 focus:bg-white/[0.06] focus:ring-2',
       bad ? 'border-rose-400/60 focus:ring-rose-400/15' : 'border-white/10 focus:border-emerald-400/60 focus:ring-emerald-400/15'
     )
 
@@ -192,7 +192,7 @@ export function AddOutletModal({ open, onClose }: AddOutletModalProps) {
                   autoCapitalize="none"
                   spellCheck={false}
                   placeholder="the-pangat-baner"
-                  className="h-full min-w-0 flex-1 bg-transparent px-3.5 font-mono text-[14px] text-white outline-none placeholder:text-zinc-600 sm:pl-0"
+                  className="h-full min-w-0 flex-1 bg-transparent px-3.5 font-mono text-[14px] text-white outline-none placeholder:text-zinc-500 sm:pl-0"
                   aria-invalid={!!show('slug')}
                 />
                 <span className="flex shrink-0 items-center gap-1.5 pr-3.5 text-xs">

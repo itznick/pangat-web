@@ -108,7 +108,7 @@ export function LiveDemoModal({ isOpen, onClose, onClaimPilot }: LiveDemoModalPr
         {/* Dual Simulation View */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* LEFT: Diner Mobile Screen */}
-          <div className="rounded-2xl border border-white/[0.08] bg-black/40 p-5 space-y-4">
+          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] dark:bg-black/40 p-5 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-white/[0.06] text-xs">
               <span className="font-medium text-zinc-200 flex items-center gap-1.5">
                 <Smartphone className="w-3.5 h-3.5 text-zinc-400" />
@@ -128,7 +128,7 @@ export function LiveDemoModal({ isOpen, onClose, onClaimPilot }: LiveDemoModalPr
                     Double shot espresso, Madagascar vanilla, cold foam
                   </p>
                 </div>
-                <span className="font-semibold text-white text-sm tabular-nums">₹280</span>
+                <span className="font-semibold text-white text-sm tabular-nums">₹240</span>
               </div>
 
               {/* Modifiers */}
@@ -198,7 +198,7 @@ export function LiveDemoModal({ isOpen, onClose, onClaimPilot }: LiveDemoModalPr
           </div>
 
           {/* RIGHT: Kitchen KDS Screen */}
-          <div className="rounded-2xl border border-white/[0.08] bg-black/40 p-5 space-y-4">
+          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] dark:bg-black/40 p-5 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-white/[0.06] text-xs">
               <span className="font-medium text-zinc-200 flex items-center gap-1.5">
                 <Tablet className="w-3.5 h-3.5 text-zinc-400" />

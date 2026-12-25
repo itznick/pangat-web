@@ -78,7 +78,7 @@ const randomPassword = () => {
 }
 
 const field =
-  'w-full h-11 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 text-[15px] text-white placeholder:text-zinc-600 outline-none transition-colors focus:border-emerald-400/60 focus:bg-white/[0.06] focus:ring-2 focus:ring-emerald-400/15'
+  'w-full h-11 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 text-[15px] text-white placeholder:text-zinc-500 outline-none transition-colors focus:border-emerald-400/60 focus:bg-white/[0.06] focus:ring-2 focus:ring-emerald-400/15'
 
 type ProvisionForm = {
   brandName: string; ownerFullName: string; mobileNumber: string; email: string; password: string; outletName: string; slug: string
@@ -400,7 +400,7 @@ function ProvisionRestaurantModalInner({ isOpen, onClose, initialLead, onSuccess
                         <div className="flex h-11 overflow-hidden rounded-xl border border-white/10 bg-white/[0.04] focus-within:border-emerald-400/60 focus-within:ring-2 focus-within:ring-emerald-400/15">
                           <span className="flex items-center border-r border-white/10 bg-white/[0.03] px-3 text-sm text-zinc-500">…/r/</span>
                           <input
-                            className="min-w-0 flex-1 bg-transparent px-3 text-[15px] text-white outline-none placeholder:text-zinc-600"
+                            className="min-w-0 flex-1 bg-transparent px-3 text-[15px] text-white outline-none placeholder:text-zinc-500"
                             value={f.slug}
                             onChange={(e) => {
                               slugEdited.current = true

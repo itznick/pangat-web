@@ -119,6 +119,7 @@ interface WalkInLine {
 
 function WalkInDialog({ open, onClose }: WalkInDialogProps) {
   const tables = useAdminStore((s) => s.tables)
+  const activeOrders = useAdminStore((s) => s.activeOrders)
   const menuItems = useAdminStore((s) => s.menuItems)
   const restaurant = useAdminStore((s) => s.restaurant)
   const currentOutlet = useAuthStore((s) => s.currentOutlet)
@@ -134,7 +135,8 @@ function WalkInDialog({ open, onClose }: WalkInDialogProps) {
   const [addService, setAddService] = useState(false)
   const servicePct = Number(restaurant.serviceChargePercentage ?? 0)
 
-  const vacantTables = tables.filter((t) => t.status === "VACANT")
+  // The same rule as the table map: free means no open order and not marked occupied by hand
+  const vacantTables = tables.filter((t) => t.status !== "OCCUPIED" && !activeOrders.some((o) => isSameTableNumber(o.tableNumber, t.tableNumber) && o.orderStatus !== "COMPLETED" && o.orderStatus !== "CANCELLED"))
 
   // The bill the kitchen ticket will carry: in paise, with GST and service charge, exactly as the server prices it (T-094, T-095)
   const totals = useMemo(() => {
@@ -308,7 +310,8 @@ function WalkInDialog({ open, onClose }: WalkInDialogProps) {
             />
             <div className="max-h-52 overflow-y-auto space-y-2 pr-1">
               {menuItems
-                .filter((m) => m.isAvailable && (!dishSearch.trim() || m.name.toLowerCase().includes(dishSearch.trim().toLowerCase())))
+                // a dish already in the order stays listed when it sells out, so it can be taken off
+                .filter((m) => (m.isAvailable || qtyOf(m.id) > 0) && (!dishSearch.trim() || m.name.toLowerCase().includes(dishSearch.trim().toLowerCase())))
                 .map((item) => {
                   const qty = qtyOf(item.id)
                   return (
@@ -318,7 +321,7 @@ function WalkInDialog({ open, onClose }: WalkInDialogProps) {
                     >
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-semibold text-slate-800 dark:text-zinc-200 leading-snug">{item.name}</p>
-                        <p className="text-[11px] text-zinc-500">₹{rupees(item.price)}{(item.modifiers || []).length > 0 ? " · has add-ons" : ""}</p>
+                        <p className="text-[11px] text-zinc-500">₹{rupees(item.price)}{(item.modifiers || []).length > 0 ? " · has add-ons" : ""}{item.isAvailable ? "" : " · sold out, take it off"}</p>
                       </div>
                       <div className="flex items-center gap-2">
                         {qty > 0 && (
@@ -335,6 +338,7 @@ function WalkInDialog({ open, onClose }: WalkInDialogProps) {
                         )}
                         <button
                           aria-label={`Add one ${item.name}`}
+                          disabled={!item.isAvailable}
                           onClick={() => addOne(item)}
                           className={cn(
                             "w-10 h-10 rounded-lg border flex items-center justify-center text-sm font-bold transition-colors",
@@ -762,7 +766,7 @@ export function AdminDashboardPage() {
                           statusColors[currentStatus],
                           isActive
                             ? "hover:scale-[1.03] hover:shadow-md cursor-pointer ring-0 hover:ring-1 hover:ring-white/10"
-                            : "cursor-default opacity-60"
+                            : "cursor-default opacity-85"
                         )}
                         title={isActive ? `Table ${table.tableNumber} (${currentStatus}) — click to view order` : undefined}
                       >
