@@ -86,6 +86,9 @@ html:not(.dark) :is(.df, .lp) {
   & .text-zinc-800[class*="dark:text-"] { color: #1e293b; }
 }
 
+/* Dialogs opened from a page with ordinary light colours: labels written in zinc-400 for the dark theme are too pale on white */
+html:not(.dark) .plain-dialog .text-zinc-400:not(:hover) { color: #52525b; }
+
 /* Text that sits on a solid saturated fill (buttons, badges) stays white */
 html:not(.dark) :is(.df, .lp) :is(
   [class~="bg-emerald-500"], [class~="bg-emerald-600"], [class~="bg-emerald-700"],
