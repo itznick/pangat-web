@@ -99,6 +99,13 @@ jobs:
         run: |
           UAT_WEB=http://127.0.0.1:5173 node --test test/e2e/roles.e2e.test.mjs
           UAT_WEB=http://127.0.0.1:5173 node --test test/e2e/menu-import.e2e.test.mjs
+      - name: Guest ordering, ordering area, stock and billing screens, readable text
+        working-directory: web
+        run: |
+          UAT_WEB=http://127.0.0.1:5173 node --test test/e2e/launch-guest.e2e.test.mjs
+          UAT_WEB=http://127.0.0.1:5173 node --test test/e2e/geofence.e2e.test.mjs
+          UAT_WEB=http://127.0.0.1:5173 node --test test/e2e/launch-owner-money.e2e.test.mjs
+          UAT_WEB=http://127.0.0.1:5173 node --test test/e2e/contrast.e2e.test.mjs
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
