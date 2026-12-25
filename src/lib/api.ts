@@ -132,6 +132,13 @@ export const platformGate = hub<ApiError>()
 export const passwordGate = hub()
 export const twoFactorGate = hub()
 
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    /** Leave the staff sign-in out of this request */
+    asGuest?: boolean
+  }
+}
+
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   headers: {
@@ -143,7 +150,7 @@ export const apiClient = axios.create({
 apiClient.interceptors.request.use((config) => {
   config.baseURL = resolveApiBaseUrl();
   const token = localStorage.getItem('pangat_access_token')
-  if (token && config.headers) {
+  if (token && config.headers && !config.asGuest) {
     config.headers.Authorization = `Bearer ${token}`
   }
   return config
@@ -215,11 +222,24 @@ export interface PublicMenuResponse {
   restaurant: Restaurant
   categories: MenuCategory[]
   items: MenuItem[]
-  /** Only when a table was asked about: the outlet's own name for it, or null when it has no such table */
+  /** Only when a table was asked about: the outlet's own name for it, or null when the link does not open that table (see tableCheck) */
   tableNumber?: string | null
+  /** Why: no such table, or the link lacks the secret part of that table's QR code. Absent on older APIs. */
+  tableCheck?: 'OK' | 'WRONG_KEY' | 'UNKNOWN_TABLE'
+}
+
+export interface GuestContactPayload {
+  restaurantSlug: string
+  phone: string
+  email: string
+  consentAccepted: boolean
 }
 
 export interface CreateOrderPayload {
+  /** The secret part of the table's QR code (only when the API says it checks it) */
+  tableKey?: string
+  /** Proof that the guest confirmed their code */
+  verificationToken?: string
   restaurantSlug: string
   orderType?: OrderType
   tableNumber?: string
@@ -440,13 +460,24 @@ export const api = {
       apiClient.delete(`/tables/${id}`),
     updateStatus: (id: string, status: TableStatus): Promise<Table> =>
       apiClient.patch(`/tables/${id}/status`, { status }),
+    /** A new QR code for the table: the printed one stops taking orders at once. */
+    renewQr: (id: string): Promise<Table> =>
+      apiClient.post(`/tables/${id}/new-qr`),
+  },
+
+  // A guest confirms who they are before their order goes to the kitchen
+  guest: {
+    requestCode: (data: GuestContactPayload): Promise<{ channel: 'EMAIL'; resendAfterSeconds: number; expiresInMinutes: number }> =>
+      apiClient.post('/guest-verification/code', data, { asGuest: true, timeout: 45_000 }),
+    confirmCode: (data: GuestContactPayload & { code: string }): Promise<{ token: string; expiresAt: string }> =>
+      apiClient.post('/guest-verification/confirm', data, { asGuest: true, timeout: 30_000 }),
   },
 
   // Menu
   menu: {
     /** With a table, the answer says which of the outlet's tables that is (`tableNumber`: null when it has no such table). */
-    getPublic: (restaurantSlug: string, table?: string): Promise<PublicMenuResponse> =>
-      apiClient.get(`/menu/public/${encodeURIComponent(restaurantSlug)}`, { params: { table: table || undefined }, timeout: 60_000 }),
+    getPublic: (restaurantSlug: string, table?: string, tableKey?: string): Promise<PublicMenuResponse> =>
+      apiClient.get(`/menu/public/${encodeURIComponent(restaurantSlug)}`, { params: { table: table || undefined, k: (table && tableKey) || undefined }, timeout: 60_000 }),
     /** CSV import. dryRun (the default on the server) previews; dryRun:false imports. */
     importCsv: (body: { restaurantId: string; csv: string; dryRun: boolean; updatePrices?: boolean }): Promise<MenuImportResult> =>
       apiClient.post('/menu/import', body),
@@ -474,8 +505,10 @@ export const api = {
   orders: {
     bill: (id: string, token?: string): Promise<BillDocument> =>
       apiClient.get(`/orders/${id}/bill`, { params: token ? { token } : undefined }),
-    create: (data: CreateOrderPayload, idempotencyKey: string): Promise<Order> =>
+    /** `asGuest`: an order from the public menu page is a guest's, also when a staff member is signed in on this phone: send no sign-in. */
+    create: (data: CreateOrderPayload, idempotencyKey: string, opts: { asGuest?: boolean } = {}): Promise<Order> =>
       apiClient.post('/orders', data, {
+        asGuest: opts.asGuest,
         headers: {
           'X-Idempotency-Key': idempotencyKey,
         },

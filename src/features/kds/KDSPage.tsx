@@ -22,8 +22,11 @@ export function KDSPage() {
   const [mobileStage, setMobileStage] = useState<"NEW" | "PREP" | "READY">("NEW")
 
   const tickets = useKdsStore((s) => s.tickets)
-  // the first load says so instead of showing an "All clear" kitchen that has not been read yet
-  const firstLoad = useKdsStore((s) => s.isLoading) && tickets.length === 0
+  // an empty board is "All clear" only once the order list has really been read: until then it says it is loading, or that it failed
+  const loading = useKdsStore((s) => s.isLoading)
+  const unread = !useKdsStore((s) => s.boardRead) && tickets.length === 0
+  const emptyLabel = !unread ? "All clear" : loading ? "Loading…" : "Not loaded"
+  const emptyText = (none: string) => (!unread ? none : loading ? "Loading tickets…" : "Orders could not be loaded. Trying again…")
   const advanceTicket = useKdsStore((s) => s.advanceTicket)
   const sendBackTicket = useKdsStore((s) => s.sendBackTicket)
   const archiveTicket = useKdsStore((s) => s.archiveTicket)
@@ -69,6 +72,7 @@ export function KDSPage() {
   // Sound: browsers keep audio locked until a tap. Show the truth and offer an explicit button; any tap also unlocks it.
   const soundEnabled = useKdsStore((s) => s.soundEnabled)
   const audioReady = useKdsStore((s) => s.audioReady)
+  const alertNewOrders = useKdsStore((s) => s.alertNewOrders)
   const enableAudio = useKdsStore((s) => s.enableAudio)
   useEffect(() => {
     useKdsStore.setState({ audioReady: isAudioReady() })
@@ -143,12 +147,12 @@ export function KDSPage() {
       )}
 
       {/* Sound is locked until someone taps: never pretend it is on */}
-      {soundEnabled && !audioReady && (
+      {soundEnabled && alertNewOrders && !audioReady && (
         <div role="alert" data-testid="enable-sound-banner" className="flex flex-wrap items-center gap-3 bg-rose-100 dark:bg-rose-500/15 border-b border-rose-300 dark:border-rose-500/30 px-4 py-2.5 shrink-0">
           <VolumeX className="h-4 w-4 text-rose-600 dark:text-rose-300 shrink-0" />
-          <span className="text-xs sm:text-sm font-medium text-rose-900 dark:text-rose-100 flex-1 min-w-48">Kitchen sound is OFF until you tap the button. New orders will be silent.</span>
+          <span className="text-xs sm:text-sm font-medium text-rose-900 dark:text-rose-100 flex-1 min-w-48">Kitchen sound is off. New orders will be silent until you turn it on.</span>
           <Button size="sm" onClick={() => void enableAudio()} className="min-h-10 bg-rose-500 hover:bg-rose-400 text-white font-semibold" data-testid="enable-sound">
-            Enable kitchen sound
+            Turn on sound
           </Button>
         </div>
       )}
@@ -171,7 +175,7 @@ export function KDSPage() {
               <span className={`text-xs font-semibold uppercase tracking-wider ${col.color}`}>
                 {col.label}
               </span>
-              <span className="text-xs text-zinc-500 font-mono">({col.count})</span>
+              <span className="text-xs text-zinc-500 font-mono">({unread ? "–" : col.count})</span>
             </div>
           ))}
         </div>
@@ -193,7 +197,7 @@ export function KDSPage() {
             >
               <div className={`w-1.5 h-1.5 rounded-full ${col.dotColor}`} />
               <span>{col.short}</span>
-              <span className="text-[11px] font-mono opacity-80">({col.count})</span>
+              <span className="text-[11px] font-mono opacity-80">({unread ? "–" : col.count})</span>
             </button>
           ))}
         </ScrollRow>
@@ -219,7 +223,7 @@ export function KDSPage() {
               <div className={`w-2 h-2 rounded-full ${col.dotColor}`} />
               <h2 className={`text-sm font-semibold tracking-tight ${col.color}`}>{col.label}</h2>
               <span className="ml-auto text-xs font-medium text-zinc-500">
-                {firstLoad ? "Loading…" : col.count === 0 ? "All clear" : `${col.count} ticket${col.count > 1 ? "s" : ""}`}
+                {col.count === 0 ? emptyLabel : `${col.count} ticket${col.count > 1 ? "s" : ""}`}
               </span>
             </div>
 
@@ -228,7 +232,7 @@ export function KDSPage() {
               {col.tickets.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-10 text-zinc-500">
                   <LayoutGrid className="h-8 w-8 mb-2" />
-                  <p className="text-xs font-medium">{firstLoad ? "Loading tickets…" : "No tickets"}</p>
+                  <p className="text-xs font-medium">{emptyText("No tickets")}</p>
                 </div>
               ) : (
                 col.tickets.map((ticket) => (
@@ -253,7 +257,7 @@ export function KDSPage() {
             <div className={`w-2 h-2 rounded-full ${activeMobileColumn.dotColor}`} />
             <h2 className={`text-sm font-semibold tracking-tight ${activeMobileColumn.color}`}>{activeMobileColumn.label}</h2>
             <span className="ml-auto text-xs font-medium text-zinc-500">
-              {firstLoad ? "Loading…" : activeMobileColumn.count === 0 ? "All clear" : `${activeMobileColumn.count} ticket${activeMobileColumn.count > 1 ? "s" : ""}`}
+              {activeMobileColumn.count === 0 ? emptyLabel : `${activeMobileColumn.count} ticket${activeMobileColumn.count > 1 ? "s" : ""}`}
             </span>
           </div>
 
@@ -261,7 +265,7 @@ export function KDSPage() {
             {activeMobileColumn.tickets.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 text-zinc-500 md:col-span-2">
                 <LayoutGrid className="h-8 w-8 mb-2" />
-                <p className="text-xs font-medium">{firstLoad ? "Loading tickets…" : "No tickets in this stage"}</p>
+                <p className="text-xs font-medium">{emptyText("No tickets in this stage")}</p>
               </div>
             ) : (
               activeMobileColumn.tickets.map((ticket) => (

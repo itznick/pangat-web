@@ -23,6 +23,10 @@ export function useAdminNotices(navigate: (to: string) => void) {
   const [feedback, setFeedback] = React.useState<CustomerFeedbackSummary | null>(null)
   const [inbox, setInbox] = React.useState<{ id: string; subject: string; body: string; read_at: string | null }[]>([])
 
+  // which of the reads below failed last time: "all caught up" would not be true while one of them is failing
+  const [failing, setFailing] = React.useState<string[]>([])
+  const report = React.useCallback((what: string, ok: boolean) => setFailing((f) => (ok === !f.includes(what) ? f : ok ? f.filter((x) => x !== what) : [...f, what])), [])
+
   const outletId = outlet?.id
   const outletSlug = outlet?.slug
   // Stock alerts exist only where the API says Inventory is available (plan, platform switch and per-restaurant override are already
@@ -34,20 +38,20 @@ export function useAdminNotices(navigate: (to: string) => void) {
   const alerts = inventoryAllowed ? loadedAlerts : null
   const loadStockAlerts = React.useCallback(() => {
     if (!outletId) return
-    api.inventory.getAlerts(outletId, { background: true }).then(setAlerts).catch(() => {})
-  }, [outletId])
+    api.inventory.getAlerts(outletId, { background: true }).then((r) => { setAlerts(r); report("stock", true) }, () => report("stock", false))
+  }, [outletId, report])
   usePolling(loadStockAlerts, inventoryAllowed && outletId ? 120000 : null, { immediate: true })
 
   const loadOutletSignals = React.useCallback(() => {
     if (!outletSlug) return
-    api.restaurants.getFeedback(outletSlug).then(setFeedback).catch(() => {})
-  }, [outletSlug])
+    api.restaurants.getFeedback(outletSlug).then((r) => { setFeedback(r); report("reviews", true) }, () => report("reviews", false))
+  }, [outletSlug, report])
   usePolling(loadOutletSignals, manager && outletId && outletSlug ? 120000 : null, { immediate: true })
 
   // Messages from the Pangat team (sent from the platform control centre)
   const loadInbox = React.useCallback(() => {
-    merchant.inbox().then((r) => setInbox((r.items ?? []) as typeof inbox)).catch(() => {})
-  }, [])
+    merchant.inbox().then((r) => { setInbox((r.items ?? []) as typeof inbox); report("inbox", true) }, () => report("inbox", false))
+  }, [report])
   usePolling(loadInbox, 120000, { immediate: true })
 
   const items = React.useMemo<Notice[]>(() => {
@@ -140,5 +144,5 @@ export function useAdminNotices(navigate: (to: string) => void) {
     return out
   }, [inbox, activeOrders, alerts, feedback, billing.loading, billing.failed, billing.status, billing.daysLeft, navigate, setBilling])
 
-  return { items, loading: !alerts && !feedback && billing.loading }
+  return { items, loading: !alerts && !feedback && billing.loading, failed: failing.length > 0 }
 }

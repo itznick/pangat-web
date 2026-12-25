@@ -6,6 +6,7 @@
 import { after, before, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
+import { tableLinks } from './support/table-links.mjs'
 
 const { chromium } = createRequire(import.meta.url)(process.env.UAT_PLAYWRIGHT || 'playwright')
 const WEB = process.env.UAT_WEB || 'http://127.0.0.1:5173'
@@ -13,6 +14,7 @@ const API = process.env.UAT_API || 'http://localhost:4000/api/v1'
 const run = Math.random().toString(36).slice(2, 7)
 const SLUG = `contrast-${run}`
 const PW = 'Str0ng-pass-1'
+let qr
 let browser, owner, order
 
 const j = async (method, path, { token, body, headers } = {}) => {
@@ -25,7 +27,8 @@ before(async () => {
   assert.equal((await j('POST', '/auth/onboard', { body: { brandName: `Contrast ${run}`, ownerFullName: 'Rita Owner', mobileNumber: '9876500001', email, password: PW, outletName: 'Contrast Cafe', branchArea: 'Pune', slug: SLUG, upiVpa: `ct${run}@upi`, gstPercentage: 5, indoorTableCount: 3, outdoorTableCount: 0, menuPreset: 'pune_cafe', teamMode: 'solo', kitchenPin: '2468' } })).status, 201)
   owner = (await j('POST', '/auth/login', { body: { email, password: PW } })).data
   const item = (await j('GET', `/menu/public/${SLUG}`)).data.items[0]
-  order = (await j('POST', '/orders', { headers: { 'x-idempotency-key': `contrast-${run}` }, body: { restaurantSlug: SLUG, orderType: 'DINE_IN', tableNumber: 'T01', paymentMethod: 'PAY_AT_COUNTER', items: [{ menuItemId: item.id, quantity: 1 }] } })).data
+  qr = await tableLinks(API, SLUG, owner.accessToken)
+  order = (await j('POST', '/orders', { headers: { 'x-idempotency-key': `contrast-${run}` }, body: { restaurantSlug: SLUG, orderType: 'DINE_IN', tableNumber: 'T01', tableKey: qr.key('T01'), paymentMethod: 'PAY_AT_COUNTER', items: [{ menuItemId: item.id, quantity: 1 }] } })).data
   assert.equal((await j('POST', '/inventory/ingredients', { token: owner.accessToken, body: { restaurantId: owner.outlets[0].id, name: 'Milk', unit: 'LITRE', openingStock: 2, minimumStock: 5, costPerUnit: 60 } })).status, 201)
   browser = await chromium.launch()
 })
@@ -83,7 +86,7 @@ const lowContrast = (page) => page.evaluate(() => {
 /** [screen, path, signed in, buttons that open a dialog there] */
 const SCREENS = () => [
   ['landing', '/', false, ['Try the live demo', /Book your free/]],
-  ['menu', `/r/${SLUG}/t/T01`, false, []],
+  ['menu', qr.path('T01'), false, []],
   ['tracker', `/r/${SLUG}/order/${order.id}?token=${order.trackingToken}`, false, []],
   ['sign in', '/login', false, []],
   ['kitchen', `/kds/${SLUG}`, true, ['Out of Stock Items']],

@@ -63,7 +63,7 @@ export function GeofenceCard({ value, onChange, delivery, error }: { value: Outl
         checked={value.enabled}
         onChange={(v) => onChange({ enabled: v })}
         label="Only accept orders at the restaurant"
-        desc={value.enabled ? "A guest’s phone is asked for its location when they place an order. We use it for that check only and never store it." : "Anyone with a link to your menu can place an order, from anywhere."}
+        desc={value.enabled ? "A guest’s phone is asked for its location when they place an order. We use it for that check only and never store it." : "Guests can order without being near your restaurant."}
       />
       {value.enabled && (
         <>

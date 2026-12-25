@@ -527,6 +527,7 @@ export function AdminDashboardPage() {
   const todaySales = useAdminStore((s) => s.todaySales)
   const todayTotals = useAdminStore((s) => s.todayTotals)
   const ordersLoadFailed = useAdminStore((s) => s.ordersLoadFailed)
+  const tablesLoadFailed = useAdminStore((s) => s.tablesLoadFailed)
   const tables = useAdminStore((s) => s.tables)
   const dataLoading = useAdminStore((s) => s.isLoading)
   const connStatus = useConnectionStore((s) => s.status)
@@ -744,6 +745,8 @@ export function AdminDashboardPage() {
                   <div className="col-span-full py-8 text-center text-xs text-zinc-500" aria-live="polite">
                     {dataLoading
                       ? "Loading tables…"
+                      : tablesLoadFailed
+                      ? "Your tables could not be loaded. Check your connection and refresh."
                       : "No tables configured for this branch yet. Use Floor & Tables to generate or manage table batches."}
                   </div>
                 ) : (

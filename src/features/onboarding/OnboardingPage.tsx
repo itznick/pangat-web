@@ -1191,8 +1191,6 @@ export function OnboardingPage() {
         brandName={formData.brandName}
         outletName={formData.outletName}
         slug={formData.slug}
-        indoorTables={indoorTables}
-        outdoorTables={outdoorTables}
         upiVpa={formData.upiVpa}
       />
     </div>

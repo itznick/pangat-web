@@ -119,6 +119,9 @@ interface AdminStore {
   todayTotals: { netSales: number; orders: number } | null
   /** The orders could not be loaded: the dashboard says so instead of showing ₹0 (T-087) */
   ordersLoadFailed: boolean
+  /** The tables / the menu could not be read and there is nothing on screen: say that, never "you have none, add one" */
+  tablesLoadFailed: boolean
+  menuLoadFailed: boolean
   refreshTodayTotals: (slug?: string) => Promise<void>
   isLoading: boolean
   error: string | null
@@ -232,6 +235,8 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
   todaySales: DEFAULT_SALES,
   todayTotals: null,
   ordersLoadFailed: false,
+  tablesLoadFailed: false,
+  menuLoadFailed: false,
   isLoading: false,
   error: null,
 
@@ -294,6 +299,8 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
         activeOrders: ordersData,
         todaySales: sales,
         ordersLoadFailed: ordersFailed,
+        tablesLoadFailed: !tablesData && synchronizedTables.length === 0,
+        menuLoadFailed: !publicMenuData && get().menuItems.length === 0,
         isLoading: false,
       })
 

@@ -207,6 +207,8 @@ function ModifierBuilder({ modifiers, onChange }: ModifierBuilderProps) {
 
 export function AdminMenuPage() {
   const menuItems = useAdminStore((s) => s.menuItems)
+  const menuLoading = useAdminStore((s) => s.isLoading)
+  const menuLoadFailed = useAdminStore((s) => s.menuLoadFailed)
   const categories = useAdminStore((s) => s.categories)
   const categoryNameMap = useAdminStore((s) => s.categoryNameMap)
   const toggleMenuAvailability = useAdminStore((s) => s.toggleMenuAvailability)
@@ -264,6 +266,15 @@ export function AdminMenuPage() {
     const matchCategory = categoryFilter === "all" || item.categoryId === categoryFilter
     return matchSearch && matchCategory
   })
+
+  // An empty list has four different reasons; say the real one
+  const emptyMenu = menuItems.length > 0
+    ? { title: "No dishes found", text: "No dish matches your search or category." }
+    : menuLoading
+      ? { title: "Loading your menu…", text: "" }
+      : menuLoadFailed
+        ? { title: "Your menu could not be loaded", text: "Nothing has been deleted. Check your connection and refresh the page." }
+        : { title: "No dishes yet", text: "Add your first dish, or import your menu from a CSV file." }
 
   const handleSavePrice = (id: string) => {
     if (!editingPrice || editingPrice.id !== id) return
@@ -597,9 +608,9 @@ export function AdminMenuPage() {
                   <TableCell colSpan={7} className="h-48 text-center">
                     <div className="flex flex-col items-center justify-center text-zinc-500">
                       <UtensilsCrossed className="h-8 w-8 mb-2 text-zinc-500" />
-                      <p className="text-sm font-semibold text-slate-700 dark:text-zinc-300">No dishes found</p>
+                      <p className="text-sm font-semibold text-slate-700 dark:text-zinc-300">{emptyMenu.title}</p>
                       <p className="text-xs text-zinc-500 mt-1 max-w-sm">
-                        No dishes match your active filter. Try resetting your search or add a new dish to your menu.
+                        {emptyMenu.text}
                       </p>
                       <Button
                         size="sm"
@@ -697,7 +708,7 @@ export function AdminMenuPage() {
 
                     <div className="flex items-center gap-3">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[11px] text-zinc-500">Live</span>
+                        <span className="text-[11px] text-zinc-500">{item.isAvailable ? "On the menu" : "Sold out"}</span>
                         <Switch
                           aria-label={`${item.name}: ${item.isAvailable ? "available, tap to hide" : "hidden, tap to make available"}`}
                           checked={item.isAvailable}
@@ -723,9 +734,9 @@ export function AdminMenuPage() {
             {filtered.length === 0 && (
               <div className="py-12 px-4 text-center text-zinc-500 space-y-2">
                 <UtensilsCrossed className="h-8 w-8 mx-auto text-zinc-500" />
-                <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">No dishes found</p>
+                <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{emptyMenu.title}</p>
                 <p className="text-xs text-zinc-500 max-w-xs mx-auto">
-                  No dishes match your active filter.
+                  {emptyMenu.text}
                 </p>
               </div>
             )}

@@ -13,6 +13,7 @@ interface TopBarProps {
   mobileTitle?: string
   notices: Notice[]
   noticesLoading?: boolean
+  noticesFailed?: boolean
   feedbackHref: string
   helpHref: string
   /** Extra controls rendered before the bell (e.g. a primary action) */
@@ -20,7 +21,7 @@ interface TopBarProps {
 }
 
 /** Slim application bar: sidebar toggle · breadcrumb · global search · feedback / help / notifications. */
-export function TopBar({ trail, mobileTitle, notices, noticesLoading, feedbackHref, helpHref, actions }: TopBarProps) {
+export function TopBar({ trail, mobileTitle, notices, noticesLoading, noticesFailed, feedbackHref, helpHref, actions }: TopBarProps) {
   const setPalette = useConsoleUi((s) => s.setPalette)
   const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform)
 
@@ -80,7 +81,7 @@ export function TopBar({ trail, mobileTitle, notices, noticesLoading, feedbackHr
           <LifeBuoy className="h-4 w-4 text-zinc-500" /> Help
         </a>
         <ThemeToggle />
-        <NotificationsMenu items={notices} loading={noticesLoading} />
+        <NotificationsMenu items={notices} loading={noticesLoading} failed={noticesFailed} />
       </div>
     </header>
   )

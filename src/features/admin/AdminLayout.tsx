@@ -1,3 +1,4 @@
+import { guestMenuPath } from "@/lib/tableLink"
 import { supportEmailLink, supportLink } from "@/config/support"
 import '@/features/landing/landing.css'
 import { Outlet, useNavigate, useLocation, Navigate } from "react-router"
@@ -172,7 +173,7 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
   const indoorTables = tables
     .filter((t) => /^T\d+$/i.test(t.tableNumber))
     .sort((a, b) => Number(a.tableNumber.replace(/\D/g, "")) - Number(b.tableNumber.replace(/\D/g, "")))
-  const sampleTable = (indoorTables[0] ?? tables[0])?.tableNumber ?? null
+  const sampleTable = indoorTables[0] ?? tables[0] ?? null
 
   const handleSelectOutlet = (outlet: Restaurant) => {
     setCurrentOutlet(outlet)
@@ -316,7 +317,7 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
             <SidebarMenuItem>
               <SidebarMenuButton
                 tooltip="Guest menu preview"
-                href={`/r/${currentOutlet.slug}/t/${encodeURIComponent(sampleTable)}`}
+                href={guestMenuPath(currentOutlet.slug, sampleTable.qrToken ? sampleTable.tableNumber : null, sampleTable.qrToken)}
                 target="_blank"
               >
                 <Smartphone className="h-4 w-4 flex-shrink-0 text-emerald-600 dark:text-emerald-400" />
@@ -421,6 +422,7 @@ export function AdminLayout() {
   const [isResolvingOutlets, setIsResolvingOutlets] = useState(
     (!outlets || outlets.length === 0) && Boolean(user)
   )
+  const [outletsFailed, setOutletsFailed] = useState(false)
 
   const [storedImpersonation, setImpersonatingOutlet] = useState<Restaurant | null>(() => {
     try {
@@ -441,9 +443,10 @@ export function AdminLayout() {
     if ((!outlets || outlets.length === 0) && user) {
       // (isResolvingOutlets already starts true in exactly this situation)
       const resolveOutlets = async () => {
+        let failed = false
         try {
           if (isPlatformSuperAdmin) {
-            const allOutlets = await api.admin.listOutlets().catch(() => [])
+            const allOutlets = await api.admin.listOutlets().catch(() => { failed = true; return [] })
             if (allOutlets && allOutlets.length > 0) {
               const formatted: Restaurant[] = allOutlets.map((o) => ({
                 id: o.id,
@@ -461,7 +464,7 @@ export function AdminLayout() {
             }
           }
 
-          const orgOutlets = await api.organizations.listOutlets().catch(() => [])
+          const orgOutlets = await api.organizations.listOutlets().catch(() => { failed = true; return [] })
           if (orgOutlets && orgOutlets.length > 0) {
             useAuthStore.getState().setOutlets(orgOutlets)
             setCurrentOutlet(orgOutlets[0])
@@ -477,6 +480,7 @@ export function AdminLayout() {
             }
           }
         } finally {
+          setOutletsFailed(failed)
           setIsResolvingOutlets(false)
         }
       }
@@ -572,7 +576,10 @@ export function AdminLayout() {
       group: "Stations",
       icon: Smartphone,
       keywords: "diner qr customer",
-      run: () => window.open(`/r/${currentOutlet?.slug || "main"}/t/${useAdminStore.getState().tables[0]?.tableNumber || "01"}`, "_blank"),
+      run: () => {
+        const t = useAdminStore.getState().tables[0]
+        window.open(guestMenuPath(currentOutlet?.slug || "main", t?.qrToken ? t.tableNumber : null, t?.qrToken), "_blank")
+      },
     },
     ...outlets
       .filter((o) => o.slug !== currentOutlet?.slug)
@@ -634,6 +641,7 @@ export function AdminLayout() {
           mobileTitle={currentOutlet?.name || "Pangat"}
           notices={notices.items}
           noticesLoading={notices.loading}
+          noticesFailed={notices.failed}
           feedbackHref={FEEDBACK_MAILTO}
           helpHref={SUPPORT_WHATSAPP}
         />
@@ -686,17 +694,17 @@ export function AdminLayout() {
             <div className="flex items-center gap-2.5">
               <PangatLogo size="sm" className="shrink-0" />
               <div>
-                <p className="font-bold text-zinc-900 dark:text-white">Welcome to Pangat Hospitality!</p>
-                <p className="text-[11px] text-zinc-600 dark:text-emerald-300/80">No active dining outlets configured yet. Add your first branch location to generate dynamic QR codes and accept orders.</p>
+                <p className="font-bold text-zinc-900 dark:text-white">{outletsFailed ? "Your outlets could not be loaded" : "Welcome to Pangat Hospitality!"}</p>
+                <p className="text-[11px] text-zinc-600 dark:text-emerald-300/80">{outletsFailed ? "Nothing has been deleted. Check your connection and try again." : "No outlet has been set up yet. Add your first one to print table QR codes and take orders."}</p>
               </div>
             </div>
             <button
               type="button"
-              onClick={() => setAddOutletOpen(true)}
+              onClick={() => (outletsFailed ? window.location.reload() : setAddOutletOpen(true))}
               className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl transition-all cursor-pointer shadow-sm shrink-0 flex items-center gap-1.5"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Setup Dining Outlet Now</span>
+              {!outletsFailed && <Plus className="w-3.5 h-3.5" />}
+              <span>{outletsFailed ? "Try again" : "Set up your outlet"}</span>
             </button>
           </div>
         )}

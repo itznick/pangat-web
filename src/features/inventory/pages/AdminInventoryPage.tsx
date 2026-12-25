@@ -59,6 +59,7 @@ export function AdminInventoryPage() {
   const [recipes, setRecipes] = useState<Recipe[]>([])
   const [alerts, setAlerts] = useState<InventoryAlerts | null>(null)
   const [loading, setLoading] = useState(!!currentOutlet?.id) // the first read is in flight from the start
+  const [recipesFailed, setRecipesFailed] = useState(false)
   const [search, setSearch] = useState("")
   const [stockFilter, setStockFilter] = useState<"ALL" | "HEALTHY" | "LOW" | "OUT" | "ARCHIVED">("ALL")
 
@@ -73,18 +74,19 @@ export function AdminInventoryPage() {
 
   const [loadError, setLoadError] = useState<{ message: string; plan: boolean } | null>(null)
 
-  type InventorySnapshot = { ings: Ingredient[]; recs: Recipe[]; alts: InventoryAlerts | null }
+  type InventorySnapshot = { ings: Ingredient[]; recs: Recipe[] | null; alts: InventoryAlerts | null }
   const readInventory = async (): Promise<InventorySnapshot> => {
     const [ings, recs, alts] = await Promise.all([
       api.inventory.listIngredients(restaurantId),
-      api.inventory.listRecipes(restaurantId).catch(() => []),
+      api.inventory.listRecipes(restaurantId).catch(() => null),
       api.inventory.getAlerts(restaurantId).catch(() => null),
     ])
-    return { ings: ings || [], recs: recs || [], alts }
+    return { ings: ings || [], recs, alts }
   }
   const applyInventory = (r: InventorySnapshot) => {
     setIngredients(r.ings)
-    setRecipes(r.recs)
+    if (r.recs) setRecipes(r.recs)
+    setRecipesFailed(!r.recs)
     setAlerts(r.alts)
     setLoadError(null)
     if (currentOutlet?.slug) fetchDashboardData(currentOutlet.slug)
@@ -705,7 +707,7 @@ export function AdminInventoryPage() {
                               ))}
                             </div>
                           ) : (
-                            <span className="text-xs text-zinc-500 italic">No ingredients linked</span>
+                            <span className="text-xs text-zinc-500 italic">{recipesFailed ? "Recipe could not be loaded" : "No ingredients linked"}</span>
                           )}
                         </TableCell>
 
@@ -763,7 +765,7 @@ export function AdminInventoryPage() {
                             ))}
                           </div>
                         ) : (
-                          <span className="text-xs text-zinc-500 italic">No ingredients linked</span>
+                          <span className="text-xs text-zinc-500 italic">{recipesFailed ? "Recipe could not be loaded" : "No ingredients linked"}</span>
                         )}
                       </div>
 

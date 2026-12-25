@@ -138,6 +138,8 @@ function SettingsForm({ embedded }: { embedded: boolean }) {
   })
 
   const dirty = JSON.stringify(form) !== baseline
+  // the switch below shows what will be saved; its words must not claim guests are already affected
+  const savedAccepting = (JSON.parse(baseline) as typeof form).ops.acceptingOrders
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }))
   const setOps = (patch: Partial<OutletOperations>) => setForm((f) => ({ ...f, ops: { ...f.ops, ...patch } }))
 
@@ -275,7 +277,7 @@ function SettingsForm({ embedded }: { embedded: boolean }) {
                 <Switch
                   checked={ops.acceptingOrders}
                   onChange={(v) => setOps({ acceptingOrders: v })}
-                  label={ops.acceptingOrders ? "Taking orders" : "Ordering is paused"}
+                  label={ops.acceptingOrders === savedAccepting ? (ops.acceptingOrders ? "Taking orders" : "Ordering is paused") : ops.acceptingOrders ? "Orders open again when you save" : "Ordering pauses when you save"}
                   desc={ops.acceptingOrders ? "Guests can place orders from their table." : "Guests see your message and cannot place new orders. Existing orders are not affected."}
                   tone={ops.acceptingOrders ? "good" : "warn"}
                 />
@@ -406,7 +408,7 @@ function SettingsForm({ embedded }: { embedded: boolean }) {
           {section === "kitchen" && (
             <>
               <Card title="Kitchen alerts" desc="What the kitchen screen does when things happen.">
-                <Switch checked={form.kdsNewOrderAlert} onChange={(v) => set("kdsNewOrderAlert", v)} label="Chime on new orders" desc="Plays a sound on the kitchen display when an order is paid." />
+                <Switch checked={form.kdsNewOrderAlert} onChange={(v) => set("kdsNewOrderAlert", v)} label="Chime on new orders" desc="Plays a sound on the kitchen display for every new order, paid or not." />
                 <Switch checked={form.orderReadyChime} onChange={(v) => set("orderReadyChime", v)} label="Chime when an order is ready" desc="Alerts front-of-house to collect a finished order." />
                 <Switch checked={form.outOfStockNotification} onChange={(v) => set("outOfStockNotification", v)} label="Out-of-stock alerts" desc="Notifies the team when an item is marked sold out." />
               </Card>

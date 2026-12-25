@@ -38,6 +38,16 @@ export function KDSTopBar({ restaurantSlug }: KDSTopBarProps) {
 
   const soundEnabled = useKdsStore((s) => s.soundEnabled)
   const setSoundEnabled = useKdsStore((s) => s.setSoundEnabled)
+  const audioReady = useKdsStore((s) => s.audioReady)
+  const enableAudio = useKdsStore((s) => s.enableAudio)
+  const alertNewOrders = useKdsStore((s) => s.alertNewOrders)
+  // "On" only when a new order will really be heard: wanted here, allowed by the browser, and not switched off in the outlet's settings
+  const soundOn = soundEnabled && audioReady && alertNewOrders
+  const soundLabel = !alertNewOrders ? "New-order alert is off in Settings" : `Sound: ${soundOn ? "ON" : "OFF"}`
+  const switchSound = (on: boolean) => {
+    setSoundEnabled(on)
+    if (on && !audioReady) void enableAudio()
+  }
   const wakeLock = useKdsStore((s) => s.wakeLock)
   const wakeLockDetail = useKdsStore((s) => s.wakeLockDetail)
   const setWakeLock = useKdsStore((s) => s.setWakeLock)
@@ -120,16 +130,16 @@ export function KDSTopBar({ restaurantSlug }: KDSTopBarProps) {
       <div className="flex flex-wrap items-center justify-between md:justify-end gap-x-2 gap-y-2 sm:gap-x-4 pt-1 md:pt-0 border-t border-zinc-800/50 md:border-t-0">
         <ThemeToggle className="!h-11 !w-11" />
         {/* Sound toggle */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          {soundEnabled ? (
+        <div className="flex items-center gap-1.5 sm:gap-2" title={alertNewOrders ? undefined : soundLabel} data-testid="kitchen-sound" data-on={soundOn}>
+          {soundOn ? (
             <Volume2 className="h-3.5 w-3.5 text-zinc-400" />
           ) : (
             <VolumeX className="h-3.5 w-3.5 text-zinc-500" />
           )}
-          <span className={cn("hidden lg:inline text-[11px] sm:text-xs font-medium", soundEnabled ? "text-zinc-300" : "text-zinc-500")}>
-            Sound: {soundEnabled ? "ON" : "OFF"}
+          <span className={cn("hidden lg:inline text-[11px] sm:text-xs font-medium", soundOn ? "text-zinc-300" : "text-zinc-500")}>
+            {soundLabel}
           </span>
-          <Switch checked={soundEnabled} onCheckedChange={setSoundEnabled} aria-label={`Kitchen sound ${soundEnabled ? "on" : "off"}`} />
+          <Switch checked={soundOn} onCheckedChange={switchSound} disabled={!alertNewOrders} aria-label={alertNewOrders ? `Kitchen sound ${soundOn ? "on" : "off"}` : soundLabel} />
         </div>
 
         <ConnectionBadge onRetry={() => void resync(restaurantSlug)} />

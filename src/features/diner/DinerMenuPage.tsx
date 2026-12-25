@@ -2,14 +2,16 @@ import { useState, useMemo, useEffect, useLayoutEffect, useRef } from "react"
 import { useOnChange } from "@/hooks/useOnChange"
 import { usePolling } from "@/hooks/usePolling"
 import { keyFor, releaseKey } from "@/lib/idempotency"
-import { useParams, useNavigate } from "react-router"
+import { useParams, useNavigate, useSearchParams } from "react-router"
 import { Search, X, ChefHat, ArrowRight, Clock, WifiOff, QrCode } from "lucide-react"
 import { DinerTopBar } from "./components/DinerTopBar"
 import { CategoryNav } from "./components/CategoryNav"
 import { MenuItemCard } from "./components/MenuItemCard"
 import { CustomizationDrawer } from "./components/CustomizationDrawer"
 import { FloatingCartPill } from "./components/FloatingCartPill"
-import { CheckoutDrawer } from "./components/CheckoutDrawer"
+import { CheckoutDrawer, type CheckoutRequest } from "./components/CheckoutDrawer"
+import { VerifyGuestSheet } from "./components/VerifyGuestSheet"
+import { clearPass, loadPass, type GuestPass } from "@/lib/guestPass"
 import { toast } from "@/components/ui/toast"
 import { useCartStore, useOrderTrackingStore } from "@/stores/useCartStore"
 import { useKdsStore } from "@/stores/useKdsStore"
@@ -22,8 +24,6 @@ import type {
   MenuCategory,
   Restaurant,
   SelectedModifier,
-  PaymentMethod,
-  OrderType,
 } from "@/types/domain"
 
 const DEFAULT_RESTAURANT: Restaurant = {
@@ -42,8 +42,12 @@ export function DinerMenuPage() {
   }>()
   // a link such as /t/takeaway is "no table", not a table called "takeaway"
   const scannedTable = rawTableId && !/^(takeaway|delivery|parcel|none)$/i.test(rawTableId.trim()) ? rawTableId : undefined
-  // The outlet's own name for the scanned table; null when it has no such table (an old or mistyped QR code)
+  // The secret part of the table's QR code. The number alone can be typed by anyone, so the server ignores it without this.
+  const [query] = useSearchParams()
+  const tableKey = (scannedTable && query.get("k")) || undefined
+  // The outlet's own name for the scanned table; null when this link does not open one (wrong or old QR code, edited address)
   const [confirmedTable, setConfirmedTable] = useState<string | null | undefined>(undefined)
+  const [wrongKey, setWrongKey] = useState(false)
   const unknownTable = Boolean(scannedTable) && confirmedTable === null
   const tableId = unknownTable ? undefined : (confirmedTable ?? scannedTable)
   const navigate = useNavigate()
@@ -56,12 +60,21 @@ export function DinerMenuPage() {
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false)
   const [isLocating, setIsLocating] = useState(false)
   const [orderError, setOrderError] = useState<string | null>(null)
+  // The server asked who is ordering: this order waits, unsent, until the guest confirms their code
+  const [waiting, setWaiting] = useState<{ order: CheckoutRequest; location?: GuestLocation } | null>(null)
+  const [pass, setPass] = useState<GuestPass | null>(() => loadPass(restaurantSlug))
+  useOnChange(restaurantSlug, (slug) => { setPass(loadPass(slug)); setWaiting(null) })
 
   const closeCheckout = () => {
     setShowCheckout(false)
     setOrderError(null)
   }
   useBackCloses(showCheckout, closeCheckout)
+  const leaveVerify = () => {
+    setWaiting(null)
+    setShowCheckout(true) // back to the order they were about to send
+  }
+  useBackCloses(waiting !== null, leaveVerify)
   useBackCloses(showCustomization, () => setShowCustomization(false))
 
   // Dynamic API state
@@ -86,7 +99,7 @@ export function DinerMenuPage() {
   const { order: activeOrder, placeOrder } = useOrderTrackingStore()
 
   // Load public menu from NestJS backend API
-  useOnChange(`${restaurantSlug}|${scannedTable}|${reloadKey}`, () => {
+  useOnChange(`${restaurantSlug}|${scannedTable}|${tableKey}|${reloadKey}`, () => {
     setIsLoading(true)
     setLoadFailed(false)
     setNotFound(false)
@@ -94,10 +107,11 @@ export function DinerMenuPage() {
   })
   useEffect(() => {
     let stale = false // a slow answer for a previous restaurant / attempt must never overwrite the current menu
-    api.menu.getPublic(restaurantSlug, scannedTable)
+    api.menu.getPublic(restaurantSlug, scannedTable, tableKey)
       .then((data) => {
         if (stale) return
         setConfirmedTable(data.tableNumber)
+        setWrongKey(data.tableCheck === "WRONG_KEY")
         if (data.restaurant) {
           setRestaurant(data.restaurant)
           document.title = `${data.restaurant.name} menu | Pangat`
@@ -125,7 +139,7 @@ export function DinerMenuPage() {
     return () => {
       stale = true
     }
-  }, [restaurantSlug, scannedTable, reloadKey])
+  }, [restaurantSlug, scannedTable, tableKey, reloadKey])
 
   const categoryNameMap = useMemo(() => {
     return Object.fromEntries(categories.map((c) => [c.id, c.name]))
@@ -223,18 +237,9 @@ export function DinerMenuPage() {
     setSelectedItem(null)
   }
 
-  const handleProceedToPay = async (data: {
-    mobile?: string
-    paymentMethod: PaymentMethod
-    orderType: OrderType
-    tableNumber?: string
-    customerName?: string
-    deliveryAddress?: string
-    deliveryInstructions?: string
-    consentAccepted?: boolean
-    addServiceCharge?: boolean
-    expectedTotal?: number
-  }) => {
+  const checks = restaurant.guestChecks
+
+  const sendOrder = async (data: CheckoutRequest, guest: GuestPass | null, knownLocation?: GuestLocation) => {
     const orderItems = toOrderItems()
     const finalTableNumber =
       data.orderType === "DINE_IN" ? (data.tableNumber || tableId) : undefined
@@ -268,29 +273,49 @@ export function DinerMenuPage() {
           addServiceCharge: data.addServiceCharge === true ? true : undefined,
           location,
           expectedTotal: checksShownTotal(restaurant.operations) ? expectedTotal : undefined,
+          // an older API refuses fields it does not know
+          tableKey: checks?.tableKey && data.orderType === "DINE_IN" ? tableKey : undefined,
+          verificationToken: checks ? guest?.token : undefined,
           items: orderItems,
         },
         idempotencyKey,
+        { asGuest: true },
       )
       // An outlet that only takes orders on the premises needs the guest's position. It is not part of the idempotency key: a retry
       // from a slightly different reading is still the same order.
-      const location = needsLocation(restaurant.operations, data.orderType) ? await readLocation() : undefined
+      let location = knownLocation ?? (needsLocation(restaurant.operations, data.orderType) ? await readLocation() : undefined)
       const placedOrder = await send(location).catch(async (err) => {
         // the owner switched the check on after this menu was loaded
         if (location || !(err instanceof ApiError) || err.code !== "LOCATION_REQUIRED") throw err
-        return send(await readLocation())
+        location = await readLocation()
+        return send(location)
+      }).catch((err) => {
+        if (!(err instanceof ApiError) || err.code !== "VERIFICATION_REQUIRED") throw err
+        // The order itself is fine; the server only wants to know who is ordering (first order here, or the last check has expired)
+        if (guest) {
+          clearPass(restaurantSlug)
+          setPass(null)
+        }
+        return { needsGuest: location }
       })
+      if ("needsGuest" in placedOrder) {
+        setShowCheckout(false)
+        setWaiting({ order: data, location: placedOrder.needsGuest })
+        return
+      }
 
       releaseKey(idemScope)
       // 2. Set in diner tracking store (persisted to localStorage)
-      placeOrder({ ...placedOrder, restaurantSlug })
+      placeOrder({ ...placedOrder, restaurantSlug, tableKey: placedOrder.tableNumber ? tableKey : undefined })
 
       // 3. Reset cart & navigate to live order tracking with token
       clearCart()
       setAddServiceCharge(false)
       setShowCheckout(false)
+      setWaiting(null)
       navigate(`/r/${restaurantSlug}/order/${placedOrder.id}?token=${placedOrder.trackingToken || ""}`)
     } catch (err) {
+      setWaiting(null)
       setShowCheckout(true) // the guest may have closed the sheet while waiting: they must see that the order did not go through
       if (err instanceof LocationError) {
         setOrderError(err.message) // nothing was sent, and nothing on the menu changed
@@ -341,8 +366,12 @@ export function DinerMenuPage() {
           <div role="status" className="mx-4 mt-3 flex items-start gap-3 rounded-2xl border border-amber-300/25 bg-amber-300/[0.07] p-3.5">
             <QrCode className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-amber-200">We don’t have a table “{scannedTable}”</p>
-              <p className="mt-0.5 text-[13px] leading-snug text-zinc-400">You can still order. Choose dine-in at checkout and enter the number shown on your table, or ask a staff member.</p>
+              <p className="text-sm font-semibold text-amber-200">{wrongKey ? `This link can’t order for table ${scannedTable}` : `We don’t have a table “${scannedTable}”`}</p>
+              <p className="mt-0.5 text-[13px] leading-snug text-zinc-400">
+                {checks?.tableKey
+                  ? "To order at your table, scan the QR code on it. If that doesn’t work, ask a staff member to take your order."
+                  : "You can still order. Choose dine-in at checkout and enter the number shown on your table, or ask a staff member."}
+              </p>
             </div>
           </div>
         )}
@@ -557,11 +586,32 @@ export function DinerMenuPage() {
           addServiceCharge={addServiceCharge}
           onAddServiceChargeChange={setAddServiceCharge}
           orderingClosed={orderingClosed}
-          onProceedToPay={handleProceedToPay}
+          needsTableQr={Boolean(checks?.tableKey)}
+          verifiesGuest={Boolean(checks?.verify)}
+          guest={checks?.verify ? pass : null}
+          onForgetGuest={() => {
+            clearPass(restaurantSlug)
+            setPass(null)
+          }}
+          onProceedToPay={(data) => void sendOrder(data, pass)}
+        />
+
+        {/* Who is ordering? Opens after "Place order"; the order goes out once the code is right */}
+        <VerifyGuestSheet
+          open={waiting !== null}
+          onClose={leaveVerify}
+          restaurantSlug={restaurantSlug}
+          restaurantName={restaurant.name}
+          consentGiven={waiting?.order.consentAccepted === true}
+          placing={isSubmittingOrder}
+          onVerified={(p) => {
+            setPass(p)
+            if (waiting) void sendOrder(waiting.order, p, waiting.location)
+          }}
         />
 
         {/* Floating Cart Pill */}
-        {!showCheckout && !showCustomization && <FloatingCartPill gstPercentage={restaurant.gstPercentage} serviceChargePercentage={addServiceCharge ? restaurant.serviceChargePercentage : 0} onViewOrder={() => {
+        {!showCheckout && !showCustomization && !waiting && <FloatingCartPill gstPercentage={restaurant.gstPercentage} serviceChargePercentage={addServiceCharge ? restaurant.serviceChargePercentage : 0} onViewOrder={() => {
           setOrderError(null)
           setShowCheckout(true)
         }} />}

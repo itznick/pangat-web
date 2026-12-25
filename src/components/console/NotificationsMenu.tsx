@@ -34,7 +34,7 @@ function loadRead(): Set<string> {
 }
 
 /** Bell with an unread count and a popover list. Items are computed live by the caller. */
-export function NotificationsMenu({ items, loading }: { items: Notice[]; loading?: boolean }) {
+export function NotificationsMenu({ items, loading, failed }: { items: Notice[]; loading?: boolean; failed?: boolean }) {
   const [open, setOpen] = React.useState(false)
   const [read, setRead] = React.useState<Set<string>>(loadRead)
   const ref = React.useRef<HTMLDivElement>(null)
@@ -99,8 +99,8 @@ export function NotificationsMenu({ items, loading }: { items: Notice[]; loading
                 <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-white/[0.05] text-zinc-500">
                   <Bell className="h-5 w-5" />
                 </span>
-                <p className="mt-4 text-sm font-medium text-zinc-200">{loading ? "Checking…" : "You’re all caught up"}</p>
-                <p className="mt-1 text-xs text-zinc-500">New orders, low stock, reviews and billing alerts show up here.</p>
+                <p className="mt-4 text-sm font-medium text-zinc-200">{loading ? "Checking…" : failed ? "Notifications could not be loaded" : "You’re all caught up"}</p>
+                <p className="mt-1 text-xs text-zinc-500">{failed && !loading ? "We’ll keep trying. Check your connection." : <>New orders, low stock, reviews and billing alerts show up here.</>}</p>
               </div>
             ) : (
               items.map((n) => {

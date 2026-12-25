@@ -165,7 +165,7 @@ export function RestaurantProfilePage() {
                 {
                   key: 'a', header: '', cell: (o: any) => (
                     <div className="flex justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
-                      <Button variant="ghost" size="icon-sm" aria-label="QR kit" title="Printable QR kit" onClick={() => setQr({ brandName: org.name, outletName: o.name, slug: o.slug, indoorTables: (o.table_numbers ?? []).filter((t: string) => !t.startsWith('OD')), outdoorTables: (o.table_numbers ?? []).filter((t: string) => t.startsWith('OD')), upiVpa: o.upi_vpa })}><QrCode className="h-4 w-4" /></Button>
+                      <Button variant="ghost" size="icon-sm" aria-label="QR kit" title="Printable QR kit" onClick={() => setQr({ brandName: org.name, outletName: o.name, slug: o.slug, upiVpa: o.upi_vpa })}><QrCode className="h-4 w-4" /></Button>
                       {can('restaurants.manage') && <OutletToggle outlet={o} onDone={r.reload} />}
                     </div>
                   ),

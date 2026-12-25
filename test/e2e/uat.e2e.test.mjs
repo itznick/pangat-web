@@ -10,6 +10,7 @@
 import { describe, it, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
+import { tableLinks } from './support/table-links.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require(process.env.UAT_PLAYWRIGHT || 'playwright')
@@ -21,7 +22,7 @@ const SLUG = 'uat-cafe'
 const PHONE = { width: 375, height: 700 }
 const DESKTOP = { width: 1366, height: 800 }
 
-let browser
+let browser, qr
 const sessions = new Set()
 
 async function seed() {
@@ -38,6 +39,7 @@ async function seed() {
   // Guests are offered UPI only after the OWNER confirms the outlet's own UPI ID (pilot safety rule), exactly as a real owner would in Settings
   const login = await fetch(`${API}/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(OWNER) })
   const d = (await login.json()).data
+  qr = await tableLinks(API, SLUG, d.accessToken)
   const confirm = await fetch(`${API}/restaurants/${d.outlets[0].id}/upi/confirm`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${d.accessToken}` }, body: JSON.stringify({ vpa: 'uat@upi' }) })
   assert.ok([200, 201].includes(confirm.status), `UPI confirmation failed: ${confirm.status}`)
 }
@@ -301,7 +303,7 @@ describe('UAT · owner on a tablet', () => {
 
 describe('UAT · guest scans a table QR on a phone', () => {
   it('sticky category bar sits directly under the header (not overlapped) while scrolling', async () => {
-    const page = await openPage(PHONE, `/r/${SLUG}/t/T1`)
+    const page = await openPage(PHONE, qr.path('T1'))
     await page.mouse.wheel(0, 400)
     await page.waitForTimeout(300)
     const gap = await page.evaluate(() => {
@@ -313,7 +315,7 @@ describe('UAT · guest scans a table QR on a phone', () => {
   })
 
   it('ordering controls are comfortably tappable (>= 40px)', async () => {
-    const page = await openPage(PHONE, `/r/${SLUG}/t/T1`)
+    const page = await openPage(PHONE, qr.path('T1'))
     const sizes = await page.evaluate(() =>
       [...document.querySelectorAll('button')]
         .filter((b) => /^\+?\s*Add$|^All$|Veg|Non-Veg/.test(b.textContent.trim()))
@@ -323,7 +325,7 @@ describe('UAT · guest scans a table QR on a phone', () => {
   })
 
   it('cart pill total matches the checkout total (uses the outlet GST, not a hard-coded 5%)', async () => {
-    const page = await openPage(PHONE, `/r/${SLUG}/t/T1`)
+    const page = await openPage(PHONE, qr.path('T1'))
     await page.getByRole('button', { name: /^Add .* to order$/ }).first().click()
     const pill = page.getByRole('button', { name: /^Review order/ })
     await pill.waitFor()
@@ -342,7 +344,7 @@ describe('UAT · guest scans a table QR on a phone', () => {
 
 describe('UAT · guest places an order and tracks it', () => {
   it('order tracker has a back-to-menu button', async () => {
-    const page = await openPage(PHONE, `/r/${SLUG}/t/T1`)
+    const page = await openPage(PHONE, qr.path('T1'))
     await page.getByRole('button', { name: /^Add .* to order$/ }).first().click()
     await page.getByRole('button', { name: /^Review order/ }).click()
     await page.getByRole('button', { name: /Proceed to/ }).click()
@@ -421,7 +423,7 @@ describe('UAT · owner reads the numbers and tunes tax', () => {
     const as = apiAs(t.accessToken)
     await as('PATCH', `/restaurants/${SLUG}/settings`, { serviceChargePercentage: 10, gstPercentage: 12 })
     try {
-      const page = await openPage(PHONE, `/r/${SLUG}/t/T1`)
+      const page = await openPage(PHONE, qr.path('T1'))
       await page.getByRole('button', { name: /^Add .* to order$/ }).first().click()
       await page.getByRole('button', { name: /^Review order/ }).click()
       const drawer = page.getByRole('dialog').filter({ hasText: /Taxes & GST/ })
@@ -551,7 +553,7 @@ describe('UAT · one order, three screens, in real time', () => {
     const owner = await openPage(DESKTOP, '/admin/orders', { signedIn: true })
 
     // Guest scans the QR on a phone and orders (UPI)
-    const guest = await openPage(PHONE, `/r/${SLUG}/t/T2`)
+    const guest = await openPage(PHONE, qr.path('T2'))
     await guest.getByRole('button', { name: /^Add .* to order$/ }).first().click()
     await guest.getByRole('button', { name: /^Review order/ }).click()
     await guest.getByRole('button', { name: /Proceed to/ }).click()

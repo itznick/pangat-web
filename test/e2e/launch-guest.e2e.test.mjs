@@ -5,6 +5,7 @@
 import { describe, it, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
+import { tableLinks } from './support/table-links.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require(process.env.UAT_PLAYWRIGHT || 'playwright')
@@ -14,7 +15,7 @@ const run = Math.random().toString(36).slice(2, 7)
 const A = `guest-a-${run}`, B = `guest-b-${run}`
 const LONG = `Supercalifragilistic${'dosachutney'.repeat(4)}`
 
-let browser, owner, first
+let browser, owner, first, qrA, qrB
 const j = async (method, path, { token, body } = {}) => {
   const r = await fetch(API + path, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined })
   const b = await r.json().catch(() => ({}))
@@ -39,7 +40,9 @@ const place = (p) => p.locator('[role=dialog]:not([inert]) button', { hasText: '
 
 before(async () => {
   owner = await signUp(A, 1)
-  await signUp(B, 2)
+  const ownerB = await signUp(B, 2)
+  qrA = await tableLinks(API, A, owner.accessToken)
+  qrB = await tableLinks(API, B, ownerB.accessToken)
   must(await staff('POST', `/restaurants/${owner.outlets[0].id}/upi/confirm`, { vpa: `guest1${run}@upi` }), 201)
   must(await staff('PATCH', `/restaurants/${A}/settings`, { serviceChargePercentage: 10 }), 200)
   const menu = must(await j('GET', `/menu/public/${A}`), 200)
@@ -51,7 +54,7 @@ after(async () => { await browser?.close() })
 
 describe('Guest ordering', () => {
   it('a very long dish name neither widens the page nor hides the cart button, which is readable in light mode', async () => {
-    const ctx = await phone(), p = await open(ctx, `/r/${A}/t/T01`)
+    const ctx = await phone(), p = await open(ctx, qrA.path('T01'))
     await addFirst(p)
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 320)
     const box = await pill(p).boundingBox()
@@ -61,7 +64,7 @@ describe('Guest ordering', () => {
   })
 
   it('an order whose answer was lost, then a reload and a second try, is one order', async () => {
-    const ctx = await phone(), p = await open(ctx, `/r/${A}/t/T01`)
+    const ctx = await phone(), p = await open(ctx, qrA.path('T01'))
     await addFirst(p)
     const start = await ordersCount()
     // the server gets the order; the phone never hears back
@@ -79,7 +82,7 @@ describe('Guest ordering', () => {
   })
 
   it('a price that went up is shown before it is charged', async () => {
-    const ctx = await phone(), p = await open(ctx, `/r/${A}/t/T02`)
+    const ctx = await phone(), p = await open(ctx, qrA.path('T02'))
     await addFirst(p)
     await pill(p).click()
     const start = await ordersCount()
@@ -97,11 +100,11 @@ describe('Guest ordering', () => {
   })
 
   it('each restaurant keeps its own cart, and an order in one tab empties the same cart in the other', async () => {
-    const ctx = await phone(), one = await open(ctx, `/r/${A}/t/T03`)
+    const ctx = await phone(), one = await open(ctx, qrA.path('T03'))
     await addFirst(one)
-    const other = await open(ctx, `/r/${B}/t/T01`)
+    const other = await open(ctx, qrB.path('T01'))
     assert.equal(await pill(other).count(), 0)
-    const two = await open(ctx, `/r/${A}/t/T03`)
+    const two = await open(ctx, qrA.path('T03'))
     assert.equal(await pill(two).count(), 1)
     await pill(one).click()
     await place(one).click()
@@ -111,7 +114,7 @@ describe('Guest ordering', () => {
   })
 
   it('the UPI sheet takes the focus, and a paid bill offers no service charge', async () => {
-    const ctx = await phone(), p = await open(ctx, `/r/${A}/t/T04`)
+    const ctx = await phone(), p = await open(ctx, qrA.path('T04'))
     await addFirst(p)
     await pill(p).click()
     await place(p).click()
@@ -130,7 +133,7 @@ describe('Guest ordering', () => {
 
   it('the Back button closes the checkout and stays on the menu; after ordering, one Back returns to the menu', async () => {
     const ctx = await phone(), p = await ctx.newPage()
-    const menu = `${WEB}/r/${A}/t/T02`, sheet = p.locator('[role=dialog]:not([inert])')
+    const menu = WEB + qrA.path('T02'), sheet = p.locator('[role=dialog]:not([inert])')
     await p.goto(`${WEB}/terms`)
     await p.goto(menu, { waitUntil: 'networkidle' })
     await addFirst(p)
