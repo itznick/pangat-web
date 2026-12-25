@@ -364,7 +364,8 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
       })
     })
 
-    socket.on('order:updated', (updatedOrder: Order) => {
+    socket.on('order:updated', ({ order: updatedOrder }: { orderId: string; order: Order }) => {
+      if (!updatedOrder) return
       set((s) => {
         const nextOrders = s.activeOrders.map((o) =>
           o.id === updatedOrder.id ? { ...o, ...updatedOrder } : o
@@ -376,16 +377,17 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
       })
     })
 
-    socket.on('order:paid', ({ orderId }: { orderId: string }) => {
+    socket.on('order:paid', ({ orderId, order }: { orderId: string; order?: Order }) => {
       set((s) => {
         const nextOrders = s.activeOrders.map((o) =>
-          o.id === orderId ? { ...o, paymentStatus: 'PAID' as PaymentStatus } : o
+          // the method can change with the payment: a guest who chose online may have handed cash to the cashier
+          o.id === orderId ? { ...o, paymentStatus: 'PAID' as PaymentStatus, paymentMethod: order?.paymentMethod ?? o.paymentMethod } : o
         )
         const targetOrder = nextOrders.find((o) => o.id === orderId)
         let nextTables = s.tables
         if (targetOrder) {
           const tableOrders = nextOrders.filter((o) => isSameTableNumber(o.tableNumber, targetOrder.tableNumber))
-          const openOrders = tableOrders.filter((o) => o.orderStatus !== 'COMPLETED')
+          const openOrders = tableOrders.filter((o) => o.orderStatus !== 'COMPLETED' && o.orderStatus !== 'CANCELLED')
           let nextTableStatus: TableStatus = 'VACANT'
           if (openOrders.length > 0) {
             const hasCooking = openOrders.some((o) => o.orderStatus === 'RECEIVED' || o.orderStatus === 'PREPARING')
@@ -610,7 +612,7 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
       let nextTables = s.tables
       if (targetOrder) {
         const tableOrders = nextOrders.filter((o) => isSameTableNumber(o.tableNumber, targetOrder.tableNumber))
-        const openOrders = tableOrders.filter((o) => o.orderStatus !== 'COMPLETED')
+        const openOrders = tableOrders.filter((o) => o.orderStatus !== 'COMPLETED' && o.orderStatus !== 'CANCELLED')
         let nextTableStatus: TableStatus = 'VACANT'
         if (openOrders.length > 0) {
           const hasCooking = openOrders.some((o) => o.orderStatus === 'RECEIVED' || o.orderStatus === 'PREPARING')
@@ -739,7 +741,7 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
       let nextTables = s.tables
       if (targetOrder) {
         const tableOrders = nextOrders.filter((o) => isSameTableNumber(o.tableNumber, targetOrder.tableNumber))
-        const openOrders = tableOrders.filter((o) => o.orderStatus !== 'COMPLETED')
+        const openOrders = tableOrders.filter((o) => o.orderStatus !== 'COMPLETED' && o.orderStatus !== 'CANCELLED')
         let nextTableStatus: TableStatus = 'VACANT'
         if (openOrders.length > 0) {
           const hasCooking = openOrders.some((o) => o.orderStatus === 'RECEIVED' || o.orderStatus === 'PREPARING')
