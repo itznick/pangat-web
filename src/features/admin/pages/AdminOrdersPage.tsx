@@ -367,7 +367,7 @@ export function AdminOrdersPage() {
 
           <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             {/* Order Type Filter */}
-            <ScrollRow aria-label="Filter by order type" className="-mx-4 flex items-center gap-2 px-4 sm:mx-0 sm:px-0 sm:overflow-visible">
+            <ScrollRow aria-label="Filter by order type" className="-mx-4 flex items-center gap-2 px-4 sm:mx-0 sm:flex-wrap sm:px-0 sm:overflow-visible">
             {(["all", "DINE_IN", "TAKEAWAY", "DELIVERY"] as const).map((t) => (
               <button
                 key={t}
@@ -397,7 +397,7 @@ export function AdminOrdersPage() {
             <div className="hidden sm:block w-[1px] h-5 bg-zinc-200 dark:bg-zinc-800 mx-1" />
 
             {/* Payment Filter */}
-            <ScrollRow aria-label="Filter by payment status" className="-mx-4 flex items-center gap-2 px-4 sm:mx-0 sm:px-0 sm:overflow-visible">
+            <ScrollRow aria-label="Filter by payment status" className="-mx-4 flex items-center gap-2 px-4 sm:mx-0 sm:flex-wrap sm:px-0 sm:overflow-visible">
             {(["all", "PAID", "PENDING", "FAILED", "REFUND_PENDING", "PARTIALLY_REFUNDED", "REFUNDED"] as const).map((s) => (
               <button
                 key={s}

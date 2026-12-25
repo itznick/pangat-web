@@ -23,7 +23,7 @@ export function AuditPage() {
 
   return (
     <Page title="Audit log" description="Who did what, to which record, and when. Entries are append-only: the database itself refuses edits and deletions." actions={<Button variant="outline" onClick={exportCsv} disabled={csv.exporting}><Download className="h-4 w-4" /> Export CSV</Button>}>
-      <Notice tone="neutral"><span className="inline-flex items-center gap-1.5"><Lock className="h-4 w-4" /> Tamper-resistant: no screen or API in the control centre can change or remove an audit entry.</span></Notice>
+      <Notice tone="neutral"><span className="inline-flex items-center gap-1.5"><Lock className="h-4 w-4 shrink-0" /> Tamper-resistant: no screen or API in the control centre can change or remove an audit entry.</span></Notice>
       <Panel flush>
         <div className="px-4 pt-4 sm:px-5">
           <Toolbar onReset={st.reset} active={st.active}>

@@ -226,7 +226,7 @@ export function KDSPage() {
             {/* Tickets scroll area */}
             <div className="flex-1 overflow-y-auto p-3 space-y-3">
               {col.tickets.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-10 text-zinc-700">
+                <div className="flex flex-col items-center justify-center py-10 text-zinc-500">
                   <LayoutGrid className="h-8 w-8 mb-2" />
                   <p className="text-xs font-medium">{firstLoad ? "Loading tickets…" : "No tickets"}</p>
                 </div>
@@ -257,9 +257,9 @@ export function KDSPage() {
             </span>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-3 space-y-3 md:grid md:grid-cols-2 md:content-start md:items-start md:gap-3 md:space-y-0">
+          <div className="flex-1 overflow-y-auto p-3 space-y-3 md:grid md:auto-rows-max md:grid-cols-2 md:content-start md:items-start md:gap-3 md:space-y-0">
             {activeMobileColumn.tickets.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-16 text-zinc-700 md:col-span-2">
+              <div className="flex flex-col items-center justify-center py-16 text-zinc-500 md:col-span-2">
                 <LayoutGrid className="h-8 w-8 mb-2" />
                 <p className="text-xs font-medium">{firstLoad ? "Loading tickets…" : "No tickets in this stage"}</p>
               </div>
