@@ -122,6 +122,8 @@
   background-clip: text;
   color: transparent;
 }
+/* each word carries its own clipped gradient, so each needs the room below for the tails of g and y */
+.lp .lp-words .w > span { padding-bottom: 0.16em; margin-bottom: -0.16em; }
 .lp .lp-words .w > span.lp-accent-text,
 .lp .lp-words.lp-grad-text .w > span.lp-accent-text {
   background: linear-gradient(100deg, #6ee7b7 0%, #34d399 45%, #fcd34d 140%);
