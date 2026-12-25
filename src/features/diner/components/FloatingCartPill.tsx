@@ -38,13 +38,13 @@ export function FloatingCartPill({ onViewOrder, gstPercentage = 5, serviceCharge
             <span className="text-white text-on-fill font-bold text-sm">
               {itemCount} {itemCount === 1 ? "item" : "items"}
             </span>
-            <span className="text-emerald-200 text-on-fill text-xs block">Tap to review order</span>
+            <span className="text-white text-on-fill text-xs block">Tap to review order</span>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5">
           <span className="text-white text-on-fill font-bold text-base">₹{Number(total || 0).toFixed(2)}</span>
-          <ChevronRight className="h-4 w-4 text-emerald-200 text-on-fill" />
+          <ChevronRight className="h-4 w-4 text-white text-on-fill" />
         </div>
       </button>
     </div>
