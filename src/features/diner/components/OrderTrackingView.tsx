@@ -953,7 +953,7 @@ export function OrderTrackingView({
                 type="button"
                 aria-label="Close"
                 onClick={() => setShowUpiModal(false)}
-                className="flex h-10 w-10 items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition-colors"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition-colors"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1043,7 +1043,9 @@ function ServiceChargeLine({ order, token }: { order: Order; token?: string }) {
   const amount = Number(order.serviceChargeAmount || 0)
   const included = order.serviceChargeIncluded ?? amount > 0
   const offered = Number(order.serviceChargeOffered || order.serviceChargePercent || 0)
-  const canChange = Boolean(order.serviceChargeChangeable && token && (included || offered > 0))
+  // the live "paid" and "cancelled" events arrive before the server's own flag is read again, and it is not read again once the order is settled
+  const open = order.paymentStatus === "PENDING" && order.orderStatus !== "CANCELLED"
+  const canChange = Boolean(order.serviceChargeChangeable && open && token && (included || offered > 0))
   if (!included && !canChange) return null
 
   const change = async (include: boolean) => {

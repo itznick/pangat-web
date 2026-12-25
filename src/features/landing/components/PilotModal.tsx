@@ -36,7 +36,7 @@ export function PilotModal({ isOpen, onClose, intent }: PilotModalProps) {
   const [formData, setFormData] = React.useState({
     ownerName: "",
     restaurantName: "",
-    city: "Hinjawadi, Pune",
+    city: "",
     phone: "",
     tableCount: "6-12 tables",
   })
@@ -47,6 +47,11 @@ export function PilotModal({ isOpen, onClose, intent }: PilotModalProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    const digits = formData.phone.replace(/\D/g, "").length
+    if (digits < 10 || digits > 15) {
+      setErrorMessage("Enter a phone number we can reach you on, with all 10 digits.")
+      return
+    }
     setSubmitting(true)
     setErrorMessage(null)
 
@@ -117,7 +122,7 @@ export function PilotModal({ isOpen, onClose, intent }: PilotModalProps) {
             </p>
 
             {errorMessage && (
-              <div className="mt-4 p-3 rounded-xl bg-red-950/40 border border-red-500/20 text-xs text-red-200">
+              <div role="alert" className="mt-4 p-3 rounded-xl bg-red-950/40 border border-red-500/20 text-xs text-red-200">
                 {errorMessage}
               </div>
             )}

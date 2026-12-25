@@ -187,7 +187,11 @@ export function CustomizationDrawer({ item, open, onClose, onConfirm }: Customiz
           </div>
 
         <Button
-          className="h-auto min-h-12 min-w-0 grow basis-28 whitespace-normal py-2 leading-tight text-sm font-bold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/30 touch-manipulation disabled:bg-zinc-800 disabled:text-zinc-400 disabled:shadow-none disabled:opacity-100"
+          // not the button's own disabled colours: this text tells the guest what is still missing, so it must stay readable in both themes
+          className={cn(
+            "h-auto min-h-12 min-w-0 grow basis-28 whitespace-normal py-2 leading-tight text-sm font-bold rounded-xl touch-manipulation",
+            missingRequired ? "bg-zinc-800 text-zinc-400 shadow-none disabled:opacity-100" : "bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/30",
+          )}
           onClick={handleConfirm}
           disabled={Boolean(missingRequired)}
         >
