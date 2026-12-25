@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { KeyRound, Lock, Save, Wrench } from 'lucide-react'
+import { KeyRound, Lock, Mail, Save, Wrench } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { toast } from '@/components/ui/toast'
@@ -66,6 +66,7 @@ export function SettingsPage() {
                   {val(s.data.settings.find((x) => x.key === 'operations.maintenanceEnabled')!) ? <Notice tone="warn" title="Maintenance mode is ON"><span className="inline-flex items-center gap-1.5"><Wrench className="h-4 w-4" /> Restaurant users are blocked and see the maintenance message. Platform administrators are unaffected.</span></Notice> : <Notice tone="neutral">Maintenance mode is off. Turning it on blocks every restaurant sign-in and API call immediately.</Notice>}
                 </div>
               )}
+              {group === 'email' && editable && <TestEmail unsaved={dirtyKeys.some((k) => k.startsWith('email.'))} />}
               <div className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
                 {fields.map((f) => (
                   <div key={f.key} className="grid gap-2 py-4 first:pt-0 last:pb-0 md:grid-cols-[1fr_minmax(0,320px)] md:items-start md:gap-6">
@@ -111,6 +112,38 @@ export function SettingsPage() {
       )}
       <ConfirmDialog open={confirm} onClose={() => setConfirm(false)} title="Change maintenance mode" description="This takes effect immediately for every restaurant user." confirmLabel="Apply and save" tone="danger" onConfirm={save} />
     </Page>
+  )
+}
+
+/** Guests cannot order while their code does not arrive, so the operator needs a way to see that email works, and why not. */
+function TestEmail({ unsaved }: { unsaved: boolean }) {
+  const [busy, setBusy] = React.useState(false)
+  const [result, setResult] = React.useState<Awaited<ReturnType<typeof sa.testEmail>> | null>(null)
+  const [error, setError] = React.useState<string | null>(null)
+  const send = async () => {
+    setBusy(true)
+    setResult(null)
+    setError(null)
+    try {
+      setResult(await sa.testEmail())
+    } catch (e) {
+      setError(errMsg(e, 'The test could not be started. Try again.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="mb-5 space-y-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <Button size="sm" variant="outline" onClick={send} disabled={busy || unsaved} className="min-h-11">{busy ? <Spinner /> : <Mail className="h-4 w-4" />} Send me a test email</Button>
+        <p className="min-w-0 flex-1 basis-56 text-[12.5px] text-zinc-500">{unsaved ? 'Save your changes first. The test uses the saved settings.' : 'Guests need this to work: their order code comes by email.'}</p>
+      </div>
+      <div role="status">
+        {result?.ok && <Notice tone="good" title="Test email sent"><span className="break-words">It went to {result.to} from {result.from}. If it is not there in a minute, look in the spam folder.</span></Notice>}
+        {result && !result.ok && <Notice tone="bad" title="Emails are not going out"><span className="break-words">{result.fix ?? result.problem}</span>{result.fix && result.problem && <span className="mt-1 block break-words text-[12px] opacity-80">{result.problem}</span>}</Notice>}
+        {error && <Notice tone="bad" title="Test not sent">{error}</Notice>}
+      </div>
+    </div>
   )
 }
 
