@@ -182,7 +182,7 @@ export function CheckoutDrawer({
     if (!isMobileValid || !isNameValid || !isAddressValid || !isTableValid || !isConsentValid || !isMinOrderMet) {
       // the fields sit in a scrolling sheet: bring the first problem into view so the guest sees why nothing happened
       requestAnimationFrame(() => {
-        const bad = bodyRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
+        const bad = bodyRef.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-problem]')
         bad?.scrollIntoView({ block: "center", behavior: "smooth" })
         bad?.focus({ preventScroll: true })
       })
@@ -499,7 +499,7 @@ export function CheckoutDrawer({
             <span className="text-zinc-200 font-medium">₹{Number(gst || 0).toFixed(2)}</span>
           </div>
           {orderType === "DELIVERY" && !isMinOrderMet && (
-            <p role="alert" className="text-xs text-amber-300">
+            <p role="alert" data-problem className="text-xs text-amber-300">
               The minimum order for delivery is ₹{deliveryMin.toFixed(2)}. Add ₹{(deliveryMin - subtotal).toFixed(2)} more or choose takeaway.
             </p>
           )}
