@@ -1,3 +1,4 @@
+import type { GuestLocation } from './geolocation'
 import { refusedCurrentSession } from './session'
 import axios from 'axios'
 import type {
@@ -231,6 +232,8 @@ export interface CreateOrderPayload {
   paymentMethod?: PaymentMethod
   /** The guest chose the optional service charge. Never sent as true unless they ticked it: it may not be added by default. */
   addServiceCharge?: boolean
+  /** Sent only to outlets that take orders on the premises; the API checks it and does not keep it */
+  location?: GuestLocation
   /** The total the guest was shown: the server answers PRICE_CHANGED instead of charging more */
   expectedTotal?: number
   items: {

@@ -70,14 +70,20 @@ const OPERATIONS_NAV = [
   { label: "Reports", path: "/admin/reports", icon: LineChart, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
 ] as const
 
+const SUPPORT_NAV = { label: "Help & support", path: "/admin/support", icon: LifeBuoy, roles: ["SUPER_OWNER", "STORE_MANAGER"] } as const
+
 const MANAGEMENT_NAV = [
   { label: "Menu & Modifiers", path: "/admin/menu", icon: UtensilsCrossed, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
   { label: "Inventory & Recipes", path: "/admin/inventory", icon: Boxes, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
   { label: "Feedback & Ratings", path: "/admin/feedback", icon: Star, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
-  { label: "Help & support", path: "/admin/support", icon: LifeBuoy, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
+  SUPPORT_NAV,
   // T-066: Settings (team, hours, payments, tax) had no sidebar entry, only the profile menu
   { label: "Settings", path: "/admin/settings", icon: Settings, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
 ] as const
+
+/** The Pangat team opens an outlet's console as its owner would see it; only the support desk is the restaurant's alone (the API refuses it) */
+const canSeeNav = (item: { path: string; roles: readonly string[] }, role?: string) =>
+  !role || (role === "PLATFORM_SUPER_ADMIN" ? item.path !== "/admin/support" : item.roles.includes(role))
 
 const SUPPORT_WHATSAPP = supportLink("Hi Pangat team, I need help with my portal.")
 const FEEDBACK_MAILTO = supportEmailLink("Pangat portal feedback")
@@ -148,7 +154,10 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
     { label: "Two-factor sign-in", icon: ShieldCheck, onSelect: () => navigate("/account/security") },
     { label: "Keyboard shortcuts", icon: Keyboard, shortcut: "?", onSelect: () => setShortcuts(true), divider: true },
     { label: "What’s new", icon: Sparkles, onSelect: () => setChangelog(true) },
-    { label: "Help & support", icon: LifeBuoy, onSelect: () => navigate("/admin/support"), divider: true },
+    // the support desk is for owners and managers; other staff get the WhatsApp help every console page links to
+    canSeeNav(SUPPORT_NAV, user?.role)
+      ? { label: "Help & support", icon: LifeBuoy, onSelect: () => navigate("/admin/support"), divider: true }
+      : { label: "Help & support", icon: LifeBuoy, href: SUPPORT_WHATSAPP, divider: true },
     { label: "Send feedback", icon: MessageSquareText, href: FEEDBACK_MAILTO },
     { label: "Sign out", icon: LogOut, danger: true, divider: true, onSelect: () => { logout(); navigate("/") } },
   ]
@@ -171,10 +180,7 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
     fetchDashboardData(outlet.slug)
   }
 
-  const isItemVisible = (roles: readonly string[]) => {
-    if (!user?.role) return true
-    return (roles as readonly string[]).includes(user.role)
-  }
+  const managementNav = MANAGEMENT_NAV.filter((item) => canSeeNav(item, user?.role))
 
   return (
     <>
@@ -213,7 +219,7 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
         <SidebarGroup>
           <SidebarGroupLabel>Operations</SidebarGroupLabel>
           <SidebarMenu>
-            {OPERATIONS_NAV.filter((item) => isItemVisible(item.roles)).map((item) => {
+            {OPERATIONS_NAV.filter((item) => canSeeNav(item, user?.role)).map((item) => {
               const isActive = location.pathname === item.path
               return (
                 <SidebarMenuItem key={item.path}>
@@ -247,11 +253,11 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
           </SidebarMenu>
         </SidebarGroup>
 
-        {/* Group 2: Management */}
-        <SidebarGroup>
+        {/* Group 2: Management (nothing in it for floor staff) */}
+        {managementNav.length > 0 && <SidebarGroup>
           <SidebarGroupLabel>Management</SidebarGroupLabel>
           <SidebarMenu>
-            {MANAGEMENT_NAV.filter((item) => isItemVisible(item.roles)).map((item) => {
+            {managementNav.map((item) => {
               const isActive = location.pathname === item.path
               return (
                 <SidebarMenuItem key={item.path}>
@@ -283,7 +289,7 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
               )
             })}
           </SidebarMenu>
-        </SidebarGroup>
+        </SidebarGroup>}
 
         {/* Group 3: Live Stations */}
         <SidebarGroup>
@@ -530,7 +536,7 @@ export function AdminLayout() {
     return <Navigate to={`/kds/${chefSlug}`} replace />
   }
 
-  const visibleNav = [...OPERATIONS_NAV, ...MANAGEMENT_NAV].filter((n) => !user?.role || (n.roles as readonly string[]).includes(user.role))
+  const visibleNav = [...OPERATIONS_NAV, ...MANAGEMENT_NAV].filter((n) => canSeeNav(n, user?.role))
   const goTo: Record<string, () => void> = {}
   Object.entries(GO_KEYS).forEach(([k, path]) => {
     if (visibleNav.some((n) => n.path === path)) goTo[k] = () => navigate(path)
@@ -589,14 +595,13 @@ export function AdminLayout() {
     ...(canAddOutlet ? [{ id: "add-outlet", label: "Add a new outlet", group: "Outlets", icon: Plus, keywords: "branch", run: () => setAddOutletOpen(true) }] : []),
     { id: "shortcuts", label: "Keyboard shortcuts", group: "Help", icon: Keyboard, shortcut: "?", run: () => useConsoleUi.getState().setShortcuts(true) },
     { id: "changelog", label: "What’s new", group: "Help", icon: Sparkles, keywords: "changelog updates", run: () => useConsoleUi.getState().setChangelog(true) },
-    { id: "support", label: "Help & support", group: "Help", icon: LifeBuoy, keywords: "ticket contact issue bug complaint", run: () => navigate("/admin/support") },
+    { id: "support", label: "Help & support", group: "Help", icon: LifeBuoy, keywords: "ticket contact issue bug complaint", run: () => (canSeeNav(SUPPORT_NAV, user?.role) ? navigate("/admin/support") : void window.open(SUPPORT_WHATSAPP, "_blank", "noopener")) },
   ]
   const shortcutRows = [
     { keys: "Ctrl K", label: "Open the command palette" },
     { keys: "?", label: "Show keyboard shortcuts" },
     ...visibleNav.filter((n) => GO_LABEL[n.path]).map((n) => ({ keys: GO_LABEL[n.path], label: `Go to ${n.label}` })),
-    { keys: "G S", label: "Open settings" },
-    { keys: "G B", label: "Open plan & billing" },
+    ...(canAdminOutlet ? [{ keys: "G S", label: "Open settings" }, { keys: "G B", label: "Open plan & billing" }] : []),
     { keys: "Ctrl B", label: "Show or hide the sidebar" },
   ]
 
@@ -655,7 +660,7 @@ export function AdminLayout() {
         {isPlatformSuperAdmin && impersonatingOutlet && (
           <div className="sticky top-0 z-50 bg-amber-400 text-zinc-950 px-4 py-2.5 text-xs font-semibold flex flex-wrap items-center justify-between gap-2 border-b border-amber-500 shadow-md">
             <div className="flex items-center gap-2.5">
-              <span className="font-bold text-[10px] bg-black text-amber-300 px-2 py-0.5 rounded uppercase tracking-wider font-mono">
+              <span className="font-bold text-[10px] bg-black text-white px-2 py-0.5 rounded uppercase tracking-wider font-mono">
                 Super-Admin Impersonation Mode
               </span>
               <span>
@@ -698,7 +703,8 @@ export function AdminLayout() {
         <AnnouncementBanner />
         <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <LiveConnectionBanner />
-          <Outlet />
+          {/* a page's half-typed form, filters and open drawers belong to one outlet: start it afresh for another */}
+          <Outlet key={currentOutlet?.id} />
         </div>
       </SidebarInset>
 

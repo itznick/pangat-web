@@ -20,6 +20,7 @@ import {
   ShoppingBag,
   Bike,
   Loader2,
+  MapPin,
 } from "lucide-react"
 import { Drawer, DrawerHeader, DrawerTitle, DrawerContent, DrawerFooter } from "@/components/ui/drawer"
 import { Button } from "@/components/ui/button"
@@ -27,13 +28,15 @@ import { Separator } from "@/components/ui/separator"
 import { useCartStore, MAX_LINE_QTY } from "@/stores/useCartStore"
 import { cn } from "@/lib/utils"
 import type { PaymentMethod, OrderType, OutletOperations } from "@/types/domain"
-import { resolveOps } from "@/features/admin/settings/operations"
+import { needsLocation, resolveOps } from "@/features/admin/settings/operations"
 
 interface CheckoutDrawerProps {
   open: boolean
   onClose: () => void
   tableId?: string
   isSubmitting?: boolean
+  /** The phone is finding its position (outlets that only take orders on the premises) */
+  isLocating?: boolean
   errorMessage?: string | null
   /** The outlet's operating rules: which order types and payment methods to offer */
   operations?: Partial<OutletOperations> | null
@@ -65,6 +68,7 @@ export function CheckoutDrawer({
   onClose,
   tableId,
   isSubmitting = false,
+  isLocating = false,
   errorMessage = null,
   operations = null,
   gstPercentage = 5,
@@ -213,7 +217,7 @@ export function CheckoutDrawer({
             </div>
             <div>
               <DrawerTitle className="text-base font-bold text-zinc-100">Checkout & Order</DrawerTitle>
-              <p className="text-[11px] text-zinc-500 font-medium">Review items & fulfillment option</p>
+              <p className="text-[11px] text-zinc-500 font-medium">Check your items before you order</p>
             </div>
           </div>
           <button
@@ -231,7 +235,7 @@ export function CheckoutDrawer({
         {/* Order Type Selection */}
         <div className="space-y-2">
           <span className="text-xs font-bold uppercase tracking-wider text-zinc-300">
-            Fulfillment Type
+            How would you like it?
           </span>
           <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(1, (["DINE_IN", "TAKEAWAY", "DELIVERY"] as OrderType[]).filter(typeAllowed).length)}, minmax(0, 1fr))` }}>
             {ops.orderTypes.dineIn && <button
@@ -564,7 +568,7 @@ export function CheckoutDrawer({
                     </span>
                   </div>
                   <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                    Auto-opens Google Pay, PhonePe, Paytm, CRED or BHIM with seamless 1-tap confirmation.
+                    Opens your UPI app: Google Pay, PhonePe, Paytm, CRED or BHIM.
                   </p>
                 </div>
               </div>
@@ -683,7 +687,7 @@ export function CheckoutDrawer({
                       </span>
                     </div>
                     <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                      Order fires to kitchen immediately; settle bill at counter via Cash, Card, or QR.
+                      Your order goes to the kitchen right away. Pay at the counter by cash, card or QR.
                     </p>
                   </div>
                 </div>
@@ -751,10 +755,16 @@ export function CheckoutDrawer({
           <div role="alert" className="p-3 rounded-xl bg-rose-950/40 border border-rose-500/50 flex items-start gap-2.5 text-xs text-rose-300">
             <AlertCircle className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
             <div className="min-w-0">
-              <p className="font-bold text-rose-200">Order Submission Failed</p>
+              <p className="font-bold text-rose-200">Your order was not placed</p>
               <p className="mt-0.5 text-rose-300/90 break-words">{errorMessage}</p>
             </div>
           </div>
+        )}
+        {needsLocation(operations, orderType) && !orderingClosed && !errorMessage && (
+          <p className="flex items-start gap-2 text-[11px] leading-snug text-zinc-400">
+            <MapPin className="mt-px h-3.5 w-3.5 shrink-0 text-emerald-400" />
+            <span>This restaurant takes orders from guests who are there. Your phone will ask to share your location; we use it once to check and don’t keep it.</span>
+          </p>
         )}
         <Button
           className={cn(
@@ -776,7 +786,7 @@ export function CheckoutDrawer({
           ) : isSubmitting ? (
             <>
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              Firing order to kitchen...
+              {isLocating ? "Checking you’re at the restaurant…" : "Placing your order…"}
             </>
           ) : paymentMethod === "UPI_INSTANT" ? (
             <>
@@ -791,12 +801,12 @@ export function CheckoutDrawer({
           ) : paymentMethod === "COD" ? (
             <>
               <Bike className="h-4 w-4 mr-1.5" />
-              Confirm Delivery Order (COD) • ₹{finalTotal.toFixed(2)}
+              Place delivery order (cash) • ₹{finalTotal.toFixed(2)}
             </>
           ) : (
             <>
               <Store className="h-4 w-4 mr-1.5" />
-              Confirm & Fire to Kitchen • ₹{finalTotal.toFixed(2)}
+              Place order • ₹{finalTotal.toFixed(2)}
             </>
           )}
         </Button>
