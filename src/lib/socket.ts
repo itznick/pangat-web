@@ -56,8 +56,10 @@ export const socket: Socket = io(WS_BASE_URL, {
   autoConnect: true,
   withCredentials: true,
   reconnection: true,
-  reconnectionAttempts: 20,
+  // never give up: a kitchen tablet or a guest's phone can be without a connection for longer than any fixed number of tries
+  reconnectionAttempts: Infinity,
   reconnectionDelay: 1500,
+  reconnectionDelayMax: 10_000,
 })
 
 let currentKdsSlug: string | null = null
