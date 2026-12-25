@@ -66,15 +66,15 @@ describe('live order edits', () => {
     assert.deepEqual(useKdsStore.getState().tickets.map((t) => t.items[0].name), ['Poha', 'Poha'])
   })
 
-  it('a paid order shows how it was really paid, and a cancelled order on the table does not keep the table busy', () => {
+  it('a guest who chose the counter pays online: the screen shows it, and a cancelled order on the table does not keep the table busy', () => {
     useAdminStore.setState({
-      activeOrders: [order({ orderStatus: 'COMPLETED', paymentMethod: 'ONLINE' }), order({ id: 'ORD-9', orderStatus: 'CANCELLED', paymentStatus: 'FAILED' })],
+      activeOrders: [order({ orderStatus: 'COMPLETED' }), order({ id: 'ORD-9', orderStatus: 'CANCELLED', paymentStatus: 'FAILED' })],
       tables: [{ id: 't1', tableNumber: 'T01', status: 'VACANT' }],
     })
-    emit('order:paid', { orderId: 'ORD-1', paymentStatus: 'PAID', order: order({ orderStatus: 'COMPLETED', paymentStatus: 'PAID', paymentMethod: 'PAY_AT_COUNTER' }) })
+    emit('order:paid', { orderId: 'ORD-1', paymentStatus: 'PAID', order: order({ orderStatus: 'COMPLETED', paymentStatus: 'PAID', paymentMethod: 'ONLINE' }) })
     const s = useAdminStore.getState()
     assert.equal(s.activeOrders[0].paymentStatus, 'PAID')
-    assert.equal(s.activeOrders[0].paymentMethod, 'PAY_AT_COUNTER')
+    assert.equal(s.activeOrders[0].paymentMethod, 'ONLINE')
     assert.equal(s.tables[0].status, 'VACANT')
   })
 })
