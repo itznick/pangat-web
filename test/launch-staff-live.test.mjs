@@ -216,6 +216,24 @@ describe('the pages use it safely', () => {
     assert.match(srcText('features/admin/AdminLayout.tsx'), /<Outlet key=\{currentOutlet\?\.id\} \/>/)
     assert.match(srcText('features/admin/pages/AdminSettingsPage.tsx'), /if \(outletId\) return <SettingsForm key=\{outletId\}/)
   })
+  it('kitchen tickets on a tablet keep their full height and scroll, never squeezed on top of each other', () => {
+    // a ticket is overflow-hidden, so plain auto rows in the screen-high grid shrink to fit and the tickets overlap
+    const grid = srcText('features/kds/KDSPage.tsx').match(/className="[^"]*overflow-y-auto[^"]*md:grid[^"]*"/)
+    assert.ok(grid, 'the tablet ticket grid')
+    assert.match(grid[0], /md:auto-rows-max/)
+  })
+  it('the first tap on the kitchen screen is not lost: sound unlocks on the click, never on the press', async () => {
+    // unlocking removes the "sound is off" banner and moves every button; between press and release that swallows the tap
+    const armed = []
+    globalThis.window = { addEventListener: (e) => armed.push(e), removeEventListener() {} }
+    globalThis.document = { addEventListener() {}, removeEventListener() {} }
+    try {
+      const { armAudioUnlock } = await import('../src/lib/sound.ts')
+      armAudioUnlock()()
+    } finally { delete globalThis.window; delete globalThis.document }
+    assert.ok(armed.includes('click'))
+    assert.deepEqual(armed.filter((e) => /down|up|touch/.test(e) && e !== 'keydown'), [])
+  })
   it('a refund re-reads the past orders, so the same order does not look refundable in full again', () => {
     const page = srcText('features/admin/pages/AdminOrdersPage.tsx')
     assert.match(page.slice(page.indexOf('await processRefund(')), /^[\s\S]{0,700}fetchArchivedOrders\(\)/)
