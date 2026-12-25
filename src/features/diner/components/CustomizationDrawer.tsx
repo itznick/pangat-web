@@ -5,6 +5,7 @@ import { Drawer, DrawerHeader, DrawerTitle, DrawerContent, DrawerFooter } from "
 import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { inr } from "@/lib/money"
 import { MAX_LINE_QTY } from "@/stores/useCartStore"
 import type { MenuItem, Modifier, SelectedModifier } from "@/types/domain"
 
@@ -113,8 +114,8 @@ export function CustomizationDrawer({ item, open, onClose, onConfirm }: Customiz
   return (
     <Drawer open={open} onClose={onClose} className="flex max-h-[92dvh] flex-col">
       <DrawerHeader className="shrink-0">
-        <div className="flex items-center justify-between">
-          <div>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1 break-words">
             <DrawerTitle>{item.name}</DrawerTitle>
             <p className="text-xs text-zinc-500 mt-0.5">Base ₹{Number.isInteger(Number(item.price)) ? Number(item.price) : Number(item.price).toFixed(2)}</p>
           </div>
@@ -122,7 +123,7 @@ export function CustomizationDrawer({ item, open, onClose, onConfirm }: Customiz
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 transition-colors"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 transition-colors"
           >
             <X className="h-4 w-4" />
           </button>
@@ -146,12 +147,13 @@ export function CustomizationDrawer({ item, open, onClose, onConfirm }: Customiz
 
         {/* Chef Notes */}
         <div className="mt-4">
-          <label className="flex items-center gap-1.5 text-xs font-semibold text-zinc-400 mb-2">
+          <label htmlFor="chef-note" className="flex items-center gap-1.5 text-xs font-semibold text-zinc-400 mb-2">
             <ChefHat className="h-3.5 w-3.5" />
             Chef's Note
             <span className="text-zinc-500">(optional)</span>
           </label>
           <Textarea
+            id="chef-note"
             placeholder="e.g., Extra crispy, less salt, no onions…"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
@@ -162,7 +164,7 @@ export function CustomizationDrawer({ item, open, onClose, onConfirm }: Customiz
 
       <DrawerFooter className="shrink-0 border-t border-zinc-800/80 pt-3 pb-6 sm:pb-4">
         {/* Quantity and Add on one row, so a phone held sideways keeps room for the options above */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="flex shrink-0 items-center gap-2" role="group" aria-label="Quantity">
             <button
               type="button"
@@ -185,11 +187,11 @@ export function CustomizationDrawer({ item, open, onClose, onConfirm }: Customiz
           </div>
 
         <Button
-          className="h-12 min-w-0 flex-1 whitespace-normal leading-tight text-sm font-bold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/30 min-h-[44px] touch-manipulation disabled:bg-zinc-800 disabled:text-zinc-400 disabled:shadow-none disabled:opacity-100"
+          className="h-auto min-h-12 min-w-0 grow basis-28 whitespace-normal py-2 leading-tight text-sm font-bold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/30 touch-manipulation disabled:bg-zinc-800 disabled:text-zinc-400 disabled:shadow-none disabled:opacity-100"
           onClick={handleConfirm}
           disabled={Boolean(missingRequired)}
         >
-          {missingRequired ? `Choose ${missingRequired.name} to continue` : `Add to Order • ₹${Number.isInteger(totalPrice) ? totalPrice : totalPrice.toFixed(2)}`}
+          {missingRequired ? `${/^(choose|select|pick)\b/i.test(missingRequired.name) ? "" : "Choose "}${missingRequired.name} to continue` : `Add to Order • ₹${Number.isInteger(totalPrice) ? totalPrice : totalPrice.toFixed(2)}`}
         </Button>
         </div>
       </DrawerFooter>
@@ -218,7 +220,7 @@ function ModifierGroupSection({
 }: ModifierGroupSectionProps) {
   return (
     <div className="mb-5">
-      <div className="flex items-center gap-2 mb-2.5">
+      <div className="flex flex-wrap items-center gap-2 mb-2.5">
         <h4 className="text-sm font-semibold text-zinc-200">{group.name}</h4>
         {group.isRequired ? (
           <span className="px-1.5 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 text-rose-400 text-[10px] font-bold uppercase tracking-wide">
@@ -252,13 +254,13 @@ function ModifierGroupSection({
                   : onMultiToggle(group.id, option.name)
               }
               className={cn(
-                "w-full flex items-center justify-between px-3 py-2.5 rounded-xl border text-sm transition-all duration-150 min-h-[44px] touch-manipulation",
+                "w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border text-sm transition-all duration-150 min-h-[44px] touch-manipulation",
                 isSelected
                   ? "border-emerald-500 bg-emerald-500/10 text-zinc-100"
                   : "border-zinc-800 bg-zinc-800/50 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
               )}
             >
-              <div className="flex items-center gap-2.5">
+              <div className="flex min-w-0 items-center gap-2.5 text-left">
                 {/* Radio / Checkbox indicator */}
                 <div
                   className={cn(
@@ -284,10 +286,10 @@ function ModifierGroupSection({
                     </svg>
                   )}
                 </div>
-                <span className="font-medium">{option.name}</span>
+                <span className="min-w-0 break-words font-medium">{option.name}</span>
               </div>
               {option.price > 0 && (
-                <span className="text-xs text-emerald-400 font-semibold">+₹{option.price}</span>
+                <span className="shrink-0 text-xs text-emerald-400 font-semibold">+{inr(option.price)}</span>
               )}
             </button>
           )

@@ -58,6 +58,8 @@ interface CheckoutDrawerProps {
     deliveryInstructions?: string
     consentAccepted?: boolean
     addServiceCharge?: boolean
+    /** The total on the button: the server refuses to charge more than this */
+    expectedTotal?: number
   }) => void
 }
 
@@ -201,6 +203,7 @@ export function CheckoutDrawer({
       deliveryInstructions: orderType === "DELIVERY" ? deliveryInstructions.trim() : undefined,
       consentAccepted: collectsPersonalData ? true : undefined,
       addServiceCharge: offersServiceCharge && addServiceCharge ? true : undefined,
+      expectedTotal: finalTotal,
     })
   }
 
@@ -411,7 +414,7 @@ export function CheckoutDrawer({
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-zinc-100 leading-snug">{entry.name}</p>
+                    <p className="text-sm font-semibold text-zinc-100 leading-snug break-words">{entry.name}</p>
                     {entry.selectedModifiers.length > 0 && (
                       <p className="text-xs text-zinc-400 mt-0.5">
                         {entry.selectedModifiers.map((m) => m.name).join(", ")}

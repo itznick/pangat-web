@@ -38,8 +38,9 @@ export function DinerTopBar({ cafeName, tableId, vegOnly = false, closed = false
   return (
     <div id="diner-topbar" className="sticky top-0 [@media(max-height:500px)]:static z-30 bg-zinc-950/80 backdrop-blur-xl border-b border-white/[0.07] px-4 py-3 space-y-2.5">
       {/* Row 1: Cafe name + Table ID + Live connectivity */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* the basis makes the pills wrap under the name, not over it, when the phone's text size is very large */}
+        <div className="flex items-center gap-3 min-w-0 grow basis-36">
           <PangatLogo size="sm" className="shrink-0" />
           <div className="min-w-0">
             <h1 title={cafeName} className="truncate font-heading text-base font-semibold text-zinc-100 tracking-tight">{cafeName}</h1>
@@ -68,7 +69,7 @@ export function DinerTopBar({ cafeName, tableId, vegOnly = false, closed = false
       </div>
 
       {/* Row 2: Dietary Filter Pills */}
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs text-zinc-500 font-medium">Filter:</span>
         <button
           type="button"
