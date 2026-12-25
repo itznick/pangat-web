@@ -128,6 +128,39 @@ describe('Guest ordering', () => {
     await ctx.close()
   })
 
+  it('the Back button closes the checkout and stays on the menu; after ordering, one Back returns to the menu', async () => {
+    const ctx = await phone(), p = await ctx.newPage()
+    const menu = `${WEB}/r/${A}/t/T02`, sheet = p.locator('[role=dialog]:not([inert])')
+    await p.goto(`${WEB}/terms`)
+    await p.goto(menu, { waitUntil: 'networkidle' })
+    await addFirst(p)
+    await pill(p).click()
+    await sheet.waitFor()
+    await p.goBack()
+    await sheet.waitFor({ state: 'detached', timeout: 5000 })
+    assert.equal(p.url(), menu)
+    await pill(p).waitFor() // the cart is still there
+
+    // closed another way: nothing is left behind, so Back leaves the menu at the first press
+    await pill(p).click()
+    await sheet.waitFor()
+    await p.keyboard.press('Escape')
+    await sheet.waitFor({ state: 'detached' })
+    await p.waitForFunction(() => !history.state?.sheet)
+    await p.goBack()
+    await p.waitForURL(/\/terms$/)
+
+    await p.goForward({ waitUntil: 'networkidle' })
+    await pill(p).click()
+    await place(p).click()
+    await p.waitForURL(/\/order\//)
+    await p.goBack()
+    await p.waitForURL(menu)
+    await p.getByRole('button', { name: `Add ${first.name} to order` }).waitFor()
+    assert.equal(await sheet.count(), 0)
+    await ctx.close()
+  })
+
   it('a menu link without a table opens the menu', async () => {
     const ctx = await phone(), p = await open(ctx, `/r/${A}`)
     await p.getByRole('button', { name: `Add ${first.name} to order` }).waitFor()

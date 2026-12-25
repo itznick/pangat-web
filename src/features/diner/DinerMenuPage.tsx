@@ -14,6 +14,7 @@ import { toast } from "@/components/ui/toast"
 import { useCartStore, useOrderTrackingStore } from "@/stores/useCartStore"
 import { useKdsStore } from "@/stores/useKdsStore"
 import { ApiError, api, errMsg } from "@/lib/api"
+import { useBackCloses } from "@/hooks/useBackCloses"
 import { LocationError, locate, type GuestLocation } from "@/lib/geolocation"
 import { needsLocation } from "@/features/admin/settings/operations"
 import type {
@@ -55,6 +56,13 @@ export function DinerMenuPage() {
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false)
   const [isLocating, setIsLocating] = useState(false)
   const [orderError, setOrderError] = useState<string | null>(null)
+
+  const closeCheckout = () => {
+    setShowCheckout(false)
+    setOrderError(null)
+  }
+  useBackCloses(showCheckout, closeCheckout)
+  useBackCloses(showCustomization, () => setShowCustomization(false))
 
   // Dynamic API state
   const [restaurant, setRestaurant] = useState<Restaurant>(DEFAULT_RESTAURANT)
@@ -283,6 +291,7 @@ export function DinerMenuPage() {
       setShowCheckout(false)
       navigate(`/r/${restaurantSlug}/order/${placedOrder.id}?token=${placedOrder.trackingToken || ""}`)
     } catch (err) {
+      setShowCheckout(true) // the guest may have closed the sheet while waiting: they must see that the order did not go through
       if (err instanceof LocationError) {
         setOrderError(err.message) // nothing was sent, and nothing on the menu changed
         return
@@ -537,10 +546,7 @@ export function DinerMenuPage() {
         {/* Checkout Drawer */}
         <CheckoutDrawer
           open={showCheckout}
-          onClose={() => {
-            setShowCheckout(false)
-            setOrderError(null)
-          }}
+          onClose={closeCheckout}
           tableId={tableId}
           isSubmitting={isSubmittingOrder}
           isLocating={isLocating}
