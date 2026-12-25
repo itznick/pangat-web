@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { useOnChange } from "@/hooks/useOnChange"
 import {
   Dialog,
   DialogContent,
@@ -43,6 +44,13 @@ export function ReceiveStockModal({
   ])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // The list may have been empty (or an ingredient archived) since the lines were made: each line gets one that can be received
+  useOnChange(open, (isOpen) => {
+    if (!isOpen) return
+    setError(null)
+    setRows((prev) => prev.map((r) => (ingredients.some((i) => i.id === r.ingredientId) ? r : { ...r, ingredientId: ingredients[0]?.id || "" })))
+  })
 
   const handleAddRow = () => {
     setRows([

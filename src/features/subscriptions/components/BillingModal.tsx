@@ -29,6 +29,10 @@ export function BillingModal() {
   const ask = (msg: string) => window.open(SUPPORT_WHATSAPP(`${msg} (${outlet?.name || "my outlet"})`), "_blank")
   const plan = b.plan
   const meta = STATUS_META[b.status]
+  // T-012: nothing more is charged once a plan has ended or its renewal is off
+  const ended = b.status === "CANCELLED" || b.status === "EXPIRED"
+  const renewing = !ended && !b.details?.subscription?.cancelAtPeriodEnd
+  const autoPay = renewing && Boolean(b.details?.subscription?.razorpaySubscriptionId)
   const gstin = restaurant.gstin || outlet?.gstin
 
   return createPortal(
@@ -73,12 +77,14 @@ export function BillingModal() {
 
               <div className="mt-5 rounded-2xl border border-white/[0.08] bg-white/[0.02] px-5">
                 <Row label="Current plan">{plan.name}</Row>
-                <Row label={b.status === "TRIAL" ? "Trial ends" : "Next billing date"} hint={b.daysLeft !== null ? `${b.daysLeft} day${b.daysLeft === 1 ? "" : "s"} left` : undefined}>
+                <Row label={ended ? "Ended on" : b.status === "TRIAL" ? "Trial ends" : renewing ? "Next billing date" : "Access until"} hint={!ended && b.daysLeft !== null ? `${b.daysLeft} day${b.daysLeft === 1 ? "" : "s"} left` : undefined}>
                   {fmtDate(b.periodEnd)}
                 </Row>
-                <Row label="Next payment" hint={`Includes ${plan.taxPercentage}% GST`}>
-                  {inr(plan.pricing?.totalPayable ?? plan.basePrice, 2)}
-                </Row>
+                {renewing && (
+                  <Row label="Next payment" hint={`Includes ${plan.taxPercentage}% GST`}>
+                    {inr(plan.pricing?.totalPayable ?? plan.basePrice, 2)}
+                  </Row>
+                )}
                 <Row label="Billing period">
                   {plan.billingInterval === "YEARLY" ? "Yearly" : "Monthly"}
                   <button onClick={() => ask(`I'd like to switch my Pangat plan to ${plan.billingInterval === "YEARLY" ? "monthly" : "yearly"} billing.`)} className="lp-btn lp-btn-ghost !h-8 !px-3 !text-xs">
@@ -100,9 +106,13 @@ export function BillingModal() {
               </div>
 
               <div className="mt-3 rounded-2xl border border-white/[0.08] bg-white/[0.02] px-5">
-                <Row label="Payment method" hint="Autopay via UPI mandate">
-                  <span className="text-zinc-400">Not set up</span>
-                  <button onClick={() => ask("I'd like to set up autopay for my Pangat subscription.")} className="lp-btn lp-btn-ghost !h-8 !px-3 !text-xs">Set up</button>
+                <Row label="Payment method" hint={autoPay ? undefined : "Autopay via UPI mandate"}>
+                  {autoPay ? <span className="text-zinc-400">Auto-pay via Razorpay</span> : (
+                    <>
+                      <span className="text-zinc-400">Not set up</span>
+                      <button onClick={() => ask("I'd like to set up autopay for my Pangat subscription.")} className="lp-btn lp-btn-ghost !h-8 !px-3 !text-xs">Set up</button>
+                    </>
+                  )}
                 </Row>
                 <Row label="GSTIN on invoices">
                   <span className={gstin ? "font-mono text-[13px]" : "text-zinc-400"}>{gstin || "Not added"}</span>

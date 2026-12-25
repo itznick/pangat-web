@@ -155,14 +155,14 @@ export function AdminSubscriptionPage() {
                     ) : (
                       <>
                         <div>
-                          <p className="text-xs text-zinc-500">{b.status === "TRIAL" ? "Trial ends" : "Renews on"}</p>
+                          <p className="text-xs text-zinc-500">{b.status === "TRIAL" ? "Trial ends" : cancelling ? "Access until" : "Renews on"}</p>
                           <p className="mt-1 text-xl font-semibold text-white">{fmtDate(b.periodEnd, { day: "numeric", month: "short" })}</p>
                           <p className="mt-0.5 text-xs text-zinc-500">{b.daysLeft !== null ? `${b.daysLeft} day${b.daysLeft === 1 ? "" : "s"} left` : "—"}</p>
                         </div>
                         <div>
                           <p className="text-xs text-zinc-500">Next payment</p>
-                          <p className="mt-1 text-xl font-semibold tabular-nums text-white">{inr(plan.pricing?.totalPayable ?? plan.basePrice, 2)}</p>
-                          <p className="mt-0.5 text-xs text-zinc-500">Including GST</p>
+                          <p className="mt-1 text-xl font-semibold tabular-nums text-white">{cancelling ? "None" : inr(plan.pricing?.totalPayable ?? plan.basePrice, 2)}</p>
+                          <p className="mt-0.5 text-xs text-zinc-500">{cancelling ? "Renewal is off" : "Including GST"}</p>
                         </div>
                       </>
                     )}
@@ -282,7 +282,7 @@ export function AdminSubscriptionPage() {
                 )}
               </div>
 
-              {!b.plans.some((p) => p.id === plan.id) && (
+              {plan.code !== "PANGAT_TRIAL" && !b.plans.some((p) => p.id === plan.id) && (
                 <p role="note" className="mb-6 rounded-2xl border border-white/10 bg-white/[0.025] p-4 text-[13px] leading-relaxed text-zinc-400">
                   You are on <span className="font-medium text-zinc-200">{plan.name}</span>, a plan we no longer offer. Your price, limits and features have not changed, and nothing moves unless you ask. Request any plan below to switch.
                 </p>

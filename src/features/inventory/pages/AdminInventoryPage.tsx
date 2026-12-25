@@ -130,6 +130,9 @@ export function AdminInventoryPage() {
     0
   )
 
+  // An empty list only means "nothing here" once it has really been read
+  const emptyTitle = loading ? "Loading ingredients…" : loadError ? "Ingredients could not be loaded" : "No ingredients found"
+
   const filteredIngredients = ingredients.filter((i) => {
     if ((stockFilter === "ARCHIVED") !== (i.isActive === false)) return false
     const stock = Number(i.currentStock)
@@ -184,7 +187,7 @@ export function AdminInventoryPage() {
             variant="outline"
             size="sm"
             onClick={() => setShowReceiveModal(true)}
-            disabled={!restaurantId || ingredients.length === 0}
+            disabled={!restaurantId || activeIngredients.length === 0}
             className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 text-xs font-semibold h-8 rounded-lg shadow-xs cursor-pointer min-h-10"
           >
             <PackagePlus className="w-3.5 h-3.5 mr-1.5" />
@@ -205,7 +208,7 @@ export function AdminInventoryPage() {
 
       <div className="flex-1 p-4 sm:p-6 space-y-6">
         {loadError && (
-          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-400/25 bg-rose-400/10 px-4 py-3 text-sm text-rose-200">
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-400/25 bg-rose-400/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-200">
             <span>{loadError.message}</span>
             <button type="button" onClick={loadData} className="h-9 rounded-lg border border-rose-300/30 px-3 hover:bg-slate-900/10 dark:hover:bg-white/10">Try again</button>
           </div>
@@ -412,11 +415,13 @@ export function AdminInventoryPage() {
                         <div className="flex flex-col items-center justify-center gap-2">
                           <Package className="w-8 h-8 text-zinc-500" />
                           <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">
-                            No ingredients found
+                            {emptyTitle}
                           </p>
-                          <p className="text-xs text-zinc-500">
-                            Add raw materials to start recipe-based inventory deductions.
-                          </p>
+                          {!loading && !loadError && (
+                            <p className="text-xs text-zinc-500">
+                              Add raw materials to start recipe-based inventory deductions.
+                            </p>
+                          )}
                         </div>
                       </TableCell>
                     </TableRow>
@@ -622,7 +627,7 @@ export function AdminInventoryPage() {
                 {filteredIngredients.length === 0 && (
                   <div className="py-12 px-4 text-center text-zinc-500 space-y-2">
                     <Package className="w-8 h-8 mx-auto text-zinc-500" />
-                    <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">No ingredients found</p>
+                    <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{emptyTitle}</p>
                   </div>
                 )}
               </div>
