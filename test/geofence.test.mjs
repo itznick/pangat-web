@@ -3,7 +3,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { distanceMeters, locate, parseCoordinates } from '../src/lib/geolocation.ts'
-import { geofencePoint, needsLocation, resolveOps } from '../src/features/admin/settings/operations.ts'
+import { changedOps, checksShownTotal, geofencePoint, needsLocation, resolveOps } from '../src/features/admin/settings/operations.ts'
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -106,5 +106,22 @@ describe('Small things guests and owners see', () => {
   })
   it('switch knobs are white in light mode too (plain bg-white becomes ink there)', () => {
     for (const f of ['features/admin/settings/parts.tsx', 'features/admin/components/qr/QrKitModal.tsx', 'components/ui/switch.tsx']) assert.doesNotMatch(read(`src/${f}`), /rounded-full bg-white shadow/, f)
+  })
+})
+
+describe('The web app and the API are deployed separately: the new web app must work with the previous API', () => {
+  it('sends the total the guest saw only to an API that knows the field (it refuses unknown ones)', () => {
+    assert.equal(checksShownTotal({ acceptingOrders: true }), false) // the previous API never mentions the ordering area
+    assert.equal(checksShownTotal(null), false)
+    assert.equal(checksShownTotal({ geofence: { enabled: false, radiusMeters: 100, includeTakeaway: true } }), true)
+  })
+
+  it('sends the ordering area only when the owner changed it; the API keeps what is left out', () => {
+    const ops = resolveOps({ acceptingOrders: true })
+    assert.equal('geofence' in changedOps({ ...ops, acceptingOrders: false }, { acceptingOrders: true }), false)
+    assert.equal(changedOps({ ...ops, acceptingOrders: false }, null).acceptingOrders, false)
+    const on = { enabled: true, latitude: 18.5, longitude: 73.8, radiusMeters: 100, includeTakeaway: true }
+    assert.deepEqual(changedOps({ ...ops, geofence: on }, null).geofence, on)
+    assert.deepEqual(changedOps({ ...ops, geofence: { ...on, enabled: false } }, { geofence: on }).geofence.enabled, false) // switching it off is a change
   })
 })

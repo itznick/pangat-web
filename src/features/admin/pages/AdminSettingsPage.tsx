@@ -7,7 +7,7 @@ import { useAuthStore } from "@/stores/useAuthStore"
 import { api, errMsg } from "@/lib/api"
 import { cn } from "@/lib/utils"
 import type { DayKey, OutletOperations } from "@/types/domain"
-import { DAY_ORDER, GEOFENCE_RADIUS, HHMM, geofencePoint, resolveOps } from "../settings/operations"
+import { DAY_ORDER, GEOFENCE_RADIUS, HHMM, changedOps, geofencePoint, resolveOps } from "../settings/operations"
 import { GeofenceCard } from "../settings/GeofenceCard"
 import { Card, DecimalInput, Field, Input, Switch } from "../settings/parts"
 import { PageHeader, PageShell } from "@/components/console/PageHeader"
@@ -193,7 +193,7 @@ function SettingsForm({ embedded }: { embedded: boolean }) {
           outOfStockNotification: form.outOfStockNotification,
           autoDeductInventory: form.autoDeductInventory,
           ...(isOwner ? { upiVpa: form.upiVpa.trim() } : {}),
-          operations: form.ops,
+          operations: changedOps(form.ops, restaurant.operations),
         },
         outletSlug
       )

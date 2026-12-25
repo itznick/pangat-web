@@ -16,7 +16,7 @@ import { useKdsStore } from "@/stores/useKdsStore"
 import { ApiError, api, errMsg } from "@/lib/api"
 import { useBackCloses } from "@/hooks/useBackCloses"
 import { LocationError, locate, type GuestLocation } from "@/lib/geolocation"
-import { needsLocation } from "@/features/admin/settings/operations"
+import { checksShownTotal, needsLocation } from "@/features/admin/settings/operations"
 import type {
   MenuItem,
   MenuCategory,
@@ -267,7 +267,7 @@ export function DinerMenuPage() {
           paymentMethod: data.paymentMethod,
           addServiceCharge: data.addServiceCharge === true ? true : undefined,
           location,
-          expectedTotal,
+          expectedTotal: checksShownTotal(restaurant.operations) ? expectedTotal : undefined,
           items: orderItems,
         },
         idempotencyKey,

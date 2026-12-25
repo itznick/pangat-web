@@ -53,4 +53,18 @@ export const needsLocation = (raw: Partial<OutletOperations> | null | undefined,
   return g.enabled && (type === "DINE_IN" || (type === "TAKEAWAY" && g.includeTakeaway))
 }
 
+/**
+ * The web app and the API go live separately, and the API refuses fields it does not know. An API that has the ordering area also compares
+ * the total the guest was shown; the one before it does neither, and must still get an order it can take.
+ */
+export const checksShownTotal = (raw: Partial<OutletOperations> | null | undefined): boolean => Boolean(raw?.geofence)
+
+/** What Settings saves: the ordering area goes along only when it was changed (the API keeps what is left out), for the same reason. */
+export const changedOps = (ops: OutletOperations, saved: Partial<OutletOperations> | null | undefined): Partial<OutletOperations> => {
+  const { geofence, ...rest } = ops
+  const before = resolveOps(saved).geofence
+  const same = (Object.keys(before) as (keyof OutletGeofence)[]).every((k) => before[k] === geofence[k])
+  return same ? rest : ops
+}
+
 export const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/
