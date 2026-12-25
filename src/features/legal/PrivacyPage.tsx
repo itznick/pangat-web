@@ -14,7 +14,7 @@ const KINDS = [
   { v: 'NOMINATE', l: 'I want to nominate someone to act for me' },
 ] as const
 
-const field = 'h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 text-[15px] text-white placeholder:text-zinc-600 outline-none focus:border-emerald-400/60'
+const field = 'h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 text-[15px] text-white placeholder:text-zinc-500 outline-none focus:border-emerald-400/60'
 
 export function PrivacyPage() {
   const c = useCompliance()

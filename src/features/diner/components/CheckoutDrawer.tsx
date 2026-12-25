@@ -306,7 +306,7 @@ export function CheckoutDrawer({
                   aria-invalid={hasAttemptedSubmit && !isTableValid}
                   onChange={(e) => setTableNumber(e.target.value)}
                   className={cn(
-                    "w-full h-10 px-3 rounded-xl bg-zinc-900 border text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none transition-all",
+                    "w-full h-10 px-3 rounded-xl bg-zinc-900 border text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none transition-all",
                     hasAttemptedSubmit && !isTableValid
                       ? "border-rose-500/80 bg-rose-950/10"
                       : "border-zinc-700 focus:border-emerald-500/70"
@@ -336,7 +336,7 @@ export function CheckoutDrawer({
                 autoComplete="name"
                 onChange={(e) => setCustomerName(e.target.value)}
                 className={cn(
-                  "w-full h-10 px-3 rounded-xl bg-zinc-900 border text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none transition-all",
+                  "w-full h-10 px-3 rounded-xl bg-zinc-900 border text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none transition-all",
                   hasAttemptedSubmit && !isNameValid
                     ? "border-rose-500/80 bg-rose-950/10"
                     : "border-zinc-700 focus:border-emerald-500/70"
@@ -359,7 +359,7 @@ export function CheckoutDrawer({
                     autoComplete="street-address"
                     onChange={(e) => setDeliveryAddress(e.target.value)}
                     className={cn(
-                      "w-full p-2.5 rounded-xl bg-zinc-900 border text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none transition-all resize-none",
+                      "w-full p-2.5 rounded-xl bg-zinc-900 border text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none transition-all resize-none",
                       hasAttemptedSubmit && !isAddressValid
                         ? "border-rose-500/80 bg-rose-950/10"
                         : "border-zinc-700 focus:border-emerald-500/70"
@@ -376,7 +376,7 @@ export function CheckoutDrawer({
                     placeholder="e.g. Leave with security, gate code 1234"
                     value={deliveryInstructions}
                     onChange={(e) => setDeliveryInstructions(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-emerald-500/70"
+                    className="w-full h-10 px-3 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500/70"
                   />
                 </div>
               </>
@@ -723,7 +723,7 @@ export function CheckoutDrawer({
               autoComplete="tel-national"
               onChange={handleMobileChange}
               className={cn(
-                "w-full h-12 pl-13 pr-4 rounded-xl bg-zinc-900 border text-sm text-zinc-100 placeholder:text-zinc-600 font-medium tracking-wide focus:outline-none transition-all",
+                "w-full h-12 pl-13 pr-4 rounded-xl bg-zinc-900 border text-sm text-zinc-100 placeholder:text-zinc-500 font-medium tracking-wide focus:outline-none transition-all",
                 hasAttemptedSubmit && !isMobileValid
                   ? "border-rose-500/80 focus:ring-1 focus:ring-rose-500/40 bg-rose-950/10"
                   : "border-zinc-700 focus:border-emerald-500/70 focus:ring-1 focus:ring-emerald-500/40"

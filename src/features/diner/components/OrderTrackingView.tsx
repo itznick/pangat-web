@@ -678,7 +678,7 @@ export function OrderTrackingView({
                     maxLength={250}
                     placeholder="e.g. Piping hot misal, quick service! (max 250 chars)"
                     rows={2}
-                    className="w-full text-xs bg-zinc-950/80 border border-zinc-800 focus:border-amber-400/60 rounded-xl p-2.5 text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-amber-400/40 resize-none transition-all shadow-inner"
+                    className="w-full text-xs bg-zinc-950/80 border border-zinc-800 focus:border-amber-400/60 rounded-xl p-2.5 text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-amber-400/40 resize-none transition-all shadow-inner"
                   />
                 </div>
 

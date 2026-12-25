@@ -143,7 +143,7 @@ export function CheckoutDialog({ plan, onClose, onDone }: { plan: SubscriptionPl
                   <label htmlFor="coupon" className="text-[12.5px] text-zinc-500">Have a coupon?</label>
                   <div className="mt-1 flex gap-2">
                     <input id="coupon" value={code} onChange={(e) => { setCode(e.target.value.toUpperCase()); setCouponError(null) }} placeholder="Enter code" autoComplete="off" spellCheck={false} maxLength={40}
-                      className="h-11 min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 font-mono text-[14px] uppercase tracking-wide text-white placeholder:normal-case placeholder:tracking-normal placeholder:text-zinc-600 focus:border-emerald-400/50 focus:outline-none" />
+                      className="h-11 min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 font-mono text-[14px] uppercase tracking-wide text-white placeholder:normal-case placeholder:tracking-normal placeholder:text-zinc-500 focus:border-emerald-400/50 focus:outline-none" />
                     <button type="submit" disabled={!code.trim() || working || busy} className="lp-btn lp-btn-ghost !h-11 !px-5 !text-sm">{working ? <Loader2 className="h-4 w-4 animate-spin" /> : "Apply"}</button>
                   </div>
                   {couponError && <p role="alert" className="mt-1.5 text-[13px] text-rose-300">{couponError}</p>}

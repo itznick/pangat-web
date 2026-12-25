@@ -96,7 +96,7 @@ export function Operations() {
                   className="group relative border-t border-white/[0.07] py-5 text-left first:border-t-0 sm:py-6"
                 >
                   <span className="flex items-baseline gap-4">
-                    <span className={`font-mono text-[11px] transition-colors ${on ? "text-emerald-300" : "text-zinc-600"}`}>
+                    <span className={`font-mono text-[11px] transition-colors ${on ? "text-emerald-300" : "text-zinc-500"}`}>
                       0{i + 1}
                     </span>
                     <span

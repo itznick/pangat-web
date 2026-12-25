@@ -124,7 +124,7 @@ export function Footer({ onOpenPilot }: FooterProps) {
           </FooterCol>
         </div>
 
-        <div className="mt-16 flex flex-col items-center justify-between gap-4 border-t border-white/[0.07] pt-6 text-[12px] text-zinc-600 sm:flex-row">
+        <div className="mt-16 flex flex-col items-center justify-between gap-4 border-t border-white/[0.07] pt-6 text-[12px] text-zinc-500 sm:flex-row">
           <span className="flex items-center gap-2">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
             © 2026 Pangat Technologies · Made in Pune, Maharashtra

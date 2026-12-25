@@ -13,7 +13,7 @@ export const GST_STATES: [string, string][] = [
   ["37", "Andhra Pradesh"], ["38", "Ladakh"], ["97", "Other Territory"], ["99", "Centre Jurisdiction"],
 ]
 
-const field = "h-10 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-[14px] text-white placeholder:text-zinc-600 focus:border-emerald-400/50 focus:outline-none disabled:opacity-60"
+const field = "h-10 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-[14px] text-white placeholder:text-zinc-500 focus:border-emerald-400/50 focus:outline-none disabled:opacity-60"
 
 /**
  * The details Pangat's own tax invoices are addressed to. They decide the place of supply (CGST+SGST in the same state as Pangat,

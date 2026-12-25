@@ -245,7 +245,7 @@ export function AdminFeedbackPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative min-w-[200px] flex-1">
                   <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-                  <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search comments, tags or table…" aria-label="Search reviews" className="h-10 w-full rounded-xl border border-white/10 bg-white/[0.04] pl-10 pr-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-emerald-400/50" />
+                  <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search comments, tags or table…" aria-label="Search reviews" className="h-10 w-full rounded-xl border border-white/10 bg-white/[0.04] pl-10 pr-3 text-sm text-white outline-none placeholder:text-zinc-500 focus:border-emerald-400/50" />
                 </div>
                 <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort reviews" className="h-10 rounded-xl border border-white/10 bg-[#0c0c0f] px-3 text-sm text-zinc-300 outline-none">
                   <option value="newest">Newest first</option>

@@ -48,7 +48,7 @@ export function SecurityPage() {
 
   const refreshFlags = (totpEnabled: boolean) => setSession(token, { ...user, totpEnabled, mustEnrollTotp: false })
 
-  const field = 'h-12 rounded-xl border-white/10 bg-white/[0.04] text-center font-mono text-xl tracking-[0.4em] text-white placeholder:text-zinc-600 focus-visible:border-emerald-400/60'
+  const field = 'h-12 rounded-xl border-white/10 bg-white/[0.04] text-center font-mono text-xl tracking-[0.4em] text-white placeholder:text-zinc-500 focus-visible:border-emerald-400/60'
   return (
     <div className="lp min-h-screen px-5 py-8">
       <div className="mx-auto w-full max-w-[28rem]">

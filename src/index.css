@@ -78,6 +78,14 @@ html:not(.dark) :is([class^="text-blue-300"], [class*=" text-blue-300"], [class^
 html:not(.dark) :is([class^="text-sky-300"], [class*=" text-sky-300"], [class^="text-sky-400"], [class*=" text-sky-400"], [class^="text-sky-100"], [class*=" text-sky-100"]) { --color-sky-100: #0c4a6e; --color-sky-300: #0369a1; --color-sky-400: #0369a1; }
 html:not(.dark) :is([class^="text-purple-200"], [class*=" text-purple-200"], [class^="text-purple-300"], [class*=" text-purple-300"], [class^="text-purple-400"], [class*=" text-purple-400"], [class^="text-purple-100"], [class*=" text-purple-100"]) { --color-purple-100: #581c87; --color-purple-200: #6b21a8; --color-purple-300: #7e22ce; --color-purple-400: #7e22ce; }
 
+/* Text written light-first ("text-zinc-700 dark:text-zinc-300") inside a dark-first area: the zinc remap above would turn its light-mode
+ * colour into a pale grey on white. A class with its own dark: colour already names the right light one, so it keeps the native shade. */
+html:not(.dark) :is(.df, .lp) {
+  & .text-zinc-600[class*="dark:text-"] { color: #475569; }
+  & .text-zinc-700[class*="dark:text-"] { color: #334155; }
+  & .text-zinc-800[class*="dark:text-"] { color: #1e293b; }
+}
+
 /* Text that sits on a solid saturated fill (buttons, badges) stays white */
 html:not(.dark) :is(.df, .lp) :is(
   [class~="bg-emerald-500"], [class~="bg-emerald-600"], [class~="bg-emerald-700"],

@@ -149,7 +149,7 @@ export function OutletSwitcher({ outlets, current, fallbackName, onSelect, onAdd
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Search outlets…"
                     aria-label="Search outlets"
-                    className="h-10 w-full rounded-lg border border-white/10 bg-white/[0.04] pl-9 pr-3 text-[13px] text-white outline-none placeholder:text-zinc-600 focus:border-emerald-400/50"
+                    className="h-10 w-full rounded-lg border border-white/10 bg-white/[0.04] pl-9 pr-3 text-[13px] text-white outline-none placeholder:text-zinc-500 focus:border-emerald-400/50"
                   />
                 </div>
               </div>

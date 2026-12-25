@@ -130,7 +130,7 @@ function Control({
         aria-label={label}
         className="w-full py-2"
       />
-      <div className="mt-2 flex justify-between text-[11px] text-zinc-600">
+      <div className="mt-2 flex justify-between text-[11px] text-zinc-500">
         {marks.map((m) => (
           <span key={m}>{m}</span>
         ))}

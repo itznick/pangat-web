@@ -396,7 +396,7 @@ function SettingsForm({ embedded }: { embedded: boolean }) {
               </Card>
               <Card title="Receipts" desc="Printed at the bottom of every customer receipt.">
                 <Field label="Footer message" optional hint="e.g. Thank you for dining with us. Follow us @yourcafe.">
-                  <textarea value={ops.receiptFooter} onChange={(e) => setOps({ receiptFooter: e.target.value })} maxLength={240} rows={3} className="w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-[15px] text-white outline-none placeholder:text-zinc-600 focus:border-emerald-400/50" placeholder="Thank you for dining with us!" />
+                  <textarea value={ops.receiptFooter} onChange={(e) => setOps({ receiptFooter: e.target.value })} maxLength={240} rows={3} className="w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-[15px] text-white outline-none placeholder:text-zinc-500 focus:border-emerald-400/50" placeholder="Thank you for dining with us!" />
                   <p className="mt-1 text-right text-xs text-zinc-500">{ops.receiptFooter.length}/240</p>
                 </Field>
               </Card>
@@ -515,7 +515,7 @@ function KitchenPinCard({ outletId }: { outletId?: string }) {
             inputMode="numeric"
             autoComplete="off"
             placeholder="4 to 6 digits"
-            className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 font-mono text-[15px] tracking-[0.3em] text-white outline-none transition-colors placeholder:font-sans placeholder:tracking-normal placeholder:text-zinc-600 focus:border-emerald-400/60 focus:bg-white/[0.06] focus:ring-2 focus:ring-emerald-400/15 sm:max-w-[220px]"
+            className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 font-mono text-[15px] tracking-[0.3em] text-white outline-none transition-colors placeholder:font-sans placeholder:tracking-normal placeholder:text-zinc-500 focus:border-emerald-400/60 focus:bg-white/[0.06] focus:ring-2 focus:ring-emerald-400/15 sm:max-w-[220px]"
           />
           <button type="button" onClick={() => void save()} disabled={saving || !valid || !outletId} className="lp-btn lp-btn-primary !h-11 !px-6 !text-sm disabled:opacity-50 sm:w-auto">
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : configured ? "Change PIN" : "Save PIN"}
