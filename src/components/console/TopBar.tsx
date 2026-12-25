@@ -29,7 +29,7 @@ export function TopBar({ trail, mobileTitle, notices, noticesLoading, feedbackHr
       <SidebarTrigger />
 
       {/* Breadcrumb (desktop) / title (phone) */}
-      <nav aria-label="Breadcrumb" className="ml-1 hidden min-w-0 shrink-0 items-center gap-1.5 text-[14px] md:flex">
+      <nav aria-label="Breadcrumb" className="ml-1 hidden min-w-0 items-center gap-1.5 text-[14px] md:flex lg:shrink-0">
         {trail.map((t, i) => (
           <React.Fragment key={t + i}>
             {i > 0 && <ChevronRight className="hidden h-3.5 w-3.5 shrink-0 text-zinc-500 xl:block" />}

@@ -17,7 +17,7 @@ export function PaymentsPage() {
   const [tab, setTab] = React.useState<Tab>('transactions')
   return (
     <Page title="Payments & finance" description="Subscription payments recorded from signed gateway events. Nothing here can be marked paid by hand.">
-      <Notice tone="info"><span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4" /> Payment records are created only when the Razorpay webhook signature verifies. Administrators can view, reconcile and export them but never mark a payment successful.</span></Notice>
+      <Notice tone="info"><span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 shrink-0" /> Payment records are created only when the Razorpay webhook signature verifies. Administrators can view, reconcile and export them but never mark a payment successful.</span></Notice>
       <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ id: 'transactions', label: 'Transactions' }, { id: 'revenue', label: 'Revenue analytics' }, { id: 'reconciliation', label: 'Reconciliation' }, { id: 'reports', label: 'Reports', hidden: !can('payments.export') }]} />
       {tab === 'transactions' && <Transactions />}
       {tab === 'revenue' && <Revenue />}

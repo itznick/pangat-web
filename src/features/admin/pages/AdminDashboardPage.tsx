@@ -766,7 +766,7 @@ export function AdminDashboardPage() {
                           statusColors[currentStatus],
                           isActive
                             ? "hover:scale-[1.03] hover:shadow-md cursor-pointer ring-0 hover:ring-1 hover:ring-white/10"
-                            : "cursor-default opacity-60"
+                            : "cursor-default opacity-85"
                         )}
                         title={isActive ? `Table ${table.tableNumber} (${currentStatus}) — click to view order` : undefined}
                       >
