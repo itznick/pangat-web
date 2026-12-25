@@ -72,6 +72,7 @@ export function SettingsPage() {
                     <div>
                       <p className="flex items-center gap-2 text-[13.5px] font-medium text-zinc-900 dark:text-zinc-50">{f.label}{f.secret && <Pill tone="violet"><Lock className="mr-1 h-3 w-3" />Encrypted</Pill>}</p>
                       {f.help && <p className="mt-0.5 text-[12.5px] text-zinc-500">{f.help}</p>}
+                      {f.warning && !(f.key in draft) && <p role="status" className="mt-1 text-[12.5px] font-medium text-amber-700 dark:text-amber-300">{f.warning}</p>}
                       {f.updatedAt && f.isSet && <p className="mt-0.5 text-[11.5px] text-zinc-500">Changed {dateTime(f.updatedAt)} by {f.updatedBy}</p>}
                     </div>
                     <div>

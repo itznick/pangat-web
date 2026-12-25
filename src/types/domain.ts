@@ -113,6 +113,8 @@ export interface Restaurant {
   operations?: Partial<OutletOperations> | null
   /** Only present on the public menu response */
   ordering?: OrderingStatus
+  /** Public menu only: what the API checks on a guest order. Absent on older APIs, which refuse the matching fields. */
+  guestChecks?: { tableKey: boolean; verify: 'EMAIL' | null }
 }
 
 // ── Table ─────────────────────────────────────────────────────────────────────
@@ -124,6 +126,8 @@ export interface Table {
   restaurantId: string
   tableNumber: string
   qrCodeUrl: string
+  /** The secret part of the table's QR code. Only owners and managers receive it. */
+  qrToken?: string | null
   status: TableStatus
 }
 
@@ -237,10 +241,17 @@ export interface Order {
   restaurantId: string
   /** Added by the guest app when the order is placed, so a saved order is never shown under another restaurant's menu */
   restaurantSlug?: string
+  /** Added by the guest app: the table's QR key, so "Add more items" returns to a menu that can order for the table */
+  tableKey?: string
   orderType?: OrderType
   tableNumber?: string | null
   customerName?: string | null
   customerPhone?: string | null
+  /** Staff screens only, and never the kitchen's */
+  customerEmail?: string | null
+  /** When the guest confirmed a code, and how: 'EMAIL' confirms the address, not the mobile number */
+  contactVerifiedAt?: Date | string | null
+  contactChannel?: 'EMAIL' | null
   deliveryAddress?: string | null
   deliveryInstructions?: string | null
   deliveryFee?: number

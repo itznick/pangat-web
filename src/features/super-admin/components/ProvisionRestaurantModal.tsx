@@ -677,7 +677,7 @@ function Success({
 
       <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {[
-          { href: `/r/${result.outlet.slug}/t/T01`, icon: QrCode, title: 'Open guest menu', sub: 'Table T01 preview' },
+          { href: `/r/${result.outlet.slug}`, icon: QrCode, title: 'Open guest menu', sub: 'As guests see it' },
           { href: `/kds/${result.outlet.slug}`, icon: Utensils, title: 'Open kitchen display', sub: 'Live ticket screen' },
         ].map((l) => (
           <a key={l.href} href={l.href} target="_blank" rel="noreferrer" className="group flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.025] p-4 transition-colors hover:border-white/20">

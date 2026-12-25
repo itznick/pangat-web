@@ -106,6 +106,12 @@ jobs:
           UAT_WEB=http://127.0.0.1:5173 node --test test/e2e/geofence.e2e.test.mjs
           UAT_WEB=http://127.0.0.1:5173 node --test test/e2e/launch-owner-money.e2e.test.mjs
           UAT_WEB=http://127.0.0.1:5173 node --test test/e2e/contrast.e2e.test.mjs
+          UAT_WEB=http://127.0.0.1:5173 node --test test/e2e/launch-honest-screens.e2e.test.mjs
+      - name: Who is ordering, and links changed by hand (last, because it switches order codes on for the whole API)
+        run: |
+          (cd api && nohup node test/support/order-codes.mjs 4188 > ../codes.log 2>&1 &)
+          sleep 2
+          cd web && UAT_WEB=http://127.0.0.1:5173 UAT_CODES=http://127.0.0.1:4188 node --test test/e2e/launch-guest-checks.e2e.test.mjs
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

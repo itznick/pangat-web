@@ -21,14 +21,32 @@ import {
   Bike,
   Loader2,
   MapPin,
+  QrCode,
+  ShieldCheck,
 } from "lucide-react"
 import { Drawer, DrawerHeader, DrawerTitle, DrawerContent, DrawerFooter } from "@/components/ui/drawer"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { useCartStore, MAX_LINE_QTY } from "@/stores/useCartStore"
 import { cn } from "@/lib/utils"
+import { maskMobile, mobileDigits } from "@/lib/guestPass"
 import type { PaymentMethod, OrderType, OutletOperations } from "@/types/domain"
 import { needsLocation, resolveOps } from "@/features/admin/settings/operations"
+
+/** What the guest chose at checkout */
+export interface CheckoutRequest {
+  mobile?: string
+  paymentMethod: PaymentMethod
+  orderType: OrderType
+  tableNumber?: string
+  customerName?: string
+  deliveryAddress?: string
+  deliveryInstructions?: string
+  consentAccepted?: boolean
+  addServiceCharge?: boolean
+  /** The total on the button: the server refuses to charge more than this */
+  expectedTotal?: number
+}
 
 interface CheckoutDrawerProps {
   open: boolean
@@ -48,19 +66,14 @@ interface CheckoutDrawerProps {
   onAddServiceChargeChange?: (add: boolean) => void
   /** Ordering is paused or the outlet is closed: the order cannot be placed */
   orderingClosed?: boolean
-  onProceedToPay: (data: {
-    mobile?: string
-    paymentMethod: PaymentMethod
-    orderType: OrderType
-    tableNumber?: string
-    customerName?: string
-    deliveryAddress?: string
-    deliveryInstructions?: string
-    consentAccepted?: boolean
-    addServiceCharge?: boolean
-    /** The total on the button: the server refuses to charge more than this */
-    expectedTotal?: number
-  }) => void
+  /** Table orders are accepted only from the QR code on the table: without one (`tableId`), dine-in is not offered */
+  needsTableQr?: boolean
+  /** The server confirms the guest with a code after "Place order", and takes their mobile number there */
+  verifiesGuest?: boolean
+  /** The guest who already confirmed on this phone */
+  guest?: { phone: string } | null
+  onForgetGuest?: () => void
+  onProceedToPay: (data: CheckoutRequest) => void
 }
 
 export function CheckoutDrawer({
@@ -76,6 +89,10 @@ export function CheckoutDrawer({
   addServiceCharge = false,
   onAddServiceChargeChange,
   orderingClosed = false,
+  needsTableQr = false,
+  verifiesGuest = false,
+  guest = null,
+  onForgetGuest,
   onProceedToPay,
 }: CheckoutDrawerProps) {
   const ops = resolveOps(operations)
@@ -104,12 +121,12 @@ export function CheckoutDrawer({
 
   // A guest who scanned a table QR is sitting in the restaurant: delivery is not offered there (T-049)
   const atTable = Boolean(tableId && !/^takeaway$/i.test(tableId))
-  const typeAllowed = (t: OrderType) => (t === "DINE_IN" ? ops.orderTypes.dineIn : t === "TAKEAWAY" ? ops.orderTypes.takeaway : ops.orderTypes.delivery && !atTable)
+  const typeAllowed = (t: OrderType) => (t === "DINE_IN" ? ops.orderTypes.dineIn && !(needsTableQr && !tableId) : t === "TAKEAWAY" ? ops.orderTypes.takeaway : ops.orderTypes.delivery && !atTable)
   const payAllowed = (m: PaymentMethod, t: OrderType) =>
     m === "UPI_INSTANT" ? ops.payments.upi : m === "ONLINE" ? ops.payments.online : m === "COD" ? ops.payments.cod && t === "DELIVERY" : ops.payments.payAtCounter && t !== "DELIVERY"
 
   // if the outlet does not offer the chosen order type (or switches one off), move to one it does
-  useOnChange(`${JSON.stringify(operations)}|${orderType}`, () => {
+  useOnChange(`${JSON.stringify(operations)}|${orderType}|${needsTableQr}|${tableId}`, () => {
     if (!typeAllowed(orderType)) {
       const next = (["DINE_IN", "TAKEAWAY", "DELIVERY"] as OrderType[]).find(typeAllowed)
       if (next) setOrderType(next)
@@ -142,25 +159,21 @@ export function CheckoutDrawer({
   // Mobile validation: mandatory only for DELIVERY; optional for DINE_IN and TAKEAWAY
   const cleanedPhone = mobile.replace(/\D/g, "")
   const isMobileValid =
-    orderType === "DELIVERY"
+    verifiesGuest ||
+    (orderType === "DELIVERY"
       ? /^[6-9]\d{9}$/.test(cleanedPhone)
-      : cleanedPhone.length === 0 || /^[6-9]\d{9}$/.test(cleanedPhone)
+      : cleanedPhone.length === 0 || /^[6-9]\d{9}$/.test(cleanedPhone))
 
   const isTableValid = orderType !== "DINE_IN" || Boolean(tableId || tableNumber.trim())
   const isNameValid = orderType === "DINE_IN" || customerName.trim().length > 0
   const isAddressValid = orderType !== "DELIVERY" || deliveryAddress.trim().length > 0
 
   // A plain dine-in order by table collects nothing personal; as soon as a name, number or address is given, the guest must agree to the notice
-  const collectsPersonalData = customerName.trim().length > 0 || cleanedPhone.length > 0 || (orderType === "DELIVERY" && deliveryAddress.trim().length > 0)
+  const collectsPersonalData = customerName.trim().length > 0 || (!verifiesGuest && cleanedPhone.length > 0) || (orderType === "DELIVERY" && deliveryAddress.trim().length > 0)
   const isConsentValid = !collectsPersonalData || consent
 
-  const handleMobileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // A pasted "+91 98765 43210" or "098765 43210" keeps its 10-digit number instead of being cut short
-    let d = e.target.value.replace(/\D/g, "")
-    if (d.length > 10 && d.startsWith("91")) d = d.slice(2)
-    if (d.length > 10 && d.startsWith("0")) d = d.slice(1)
-    setMobile(d.slice(0, 10))
-  }
+  // This outlet only serves tables, and the guest did not come through a table's QR code: say what to do instead of a form that cannot work
+  const scanToOrder = !typeAllowed("DINE_IN") && !typeAllowed("TAKEAWAY") && !typeAllowed("DELIVERY") && ops.orderTypes.dineIn
 
   const bodyRef = useRef<HTMLDivElement>(null)
 
@@ -194,7 +207,7 @@ export function CheckoutDrawer({
     }
 
     onProceedToPay({
-      mobile: mobile.trim() || undefined,
+      mobile: verifiesGuest ? undefined : mobile.trim() || undefined,
       paymentMethod,
       orderType,
       tableNumber: orderType === "DINE_IN" ? (tableId || tableNumber.trim()) : undefined,
@@ -238,7 +251,7 @@ export function CheckoutDrawer({
             How would you like it?
           </span>
           <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(1, (["DINE_IN", "TAKEAWAY", "DELIVERY"] as OrderType[]).filter(typeAllowed).length)}, minmax(0, 1fr))` }}>
-            {ops.orderTypes.dineIn && <button
+            {typeAllowed("DINE_IN") && <button
               type="button"
               onClick={() => {
                 setOrderType("DINE_IN");
@@ -288,7 +301,13 @@ export function CheckoutDrawer({
             </button>}
           </div>
 
-          {orderType === "DINE_IN" && (
+          {ops.orderTypes.dineIn && !typeAllowed("DINE_IN") && (
+            <p className="flex items-start gap-2 rounded-xl border border-zinc-800 bg-zinc-900/60 p-3 text-xs leading-snug text-zinc-400">
+              <QrCode className="mt-px h-4 w-4 shrink-0 text-emerald-400" />
+              <span>Eating here? Scan the QR code on your table to order for it.</span>
+            </p>
+          )}
+          {orderType === "DINE_IN" && typeAllowed("DINE_IN") && (
             tableId ? (
               <p className="text-[11px] text-zinc-400 bg-zinc-900/60 p-2 rounded-lg border border-zinc-800">
                 Serving to Table: <span className="font-bold text-emerald-400">{tableId}</span>
@@ -696,8 +715,19 @@ export function CheckoutDrawer({
           </div>
         </div>
 
+        {/* Who is ordering: confirmed with a code after "Place order", so there is nothing to type here */}
+        {verifiesGuest && guest && (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-900/40 py-1.5 pl-3.5 pr-1.5">
+            <p className="flex min-w-0 items-center gap-2 text-[13px] text-zinc-300">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" />
+              <span>Ordering as <span className="font-semibold tabular-nums text-zinc-100">{maskMobile(guest.phone)}</span></span>
+            </p>
+            <button type="button" onClick={onForgetGuest} className="min-h-10 shrink-0 rounded-lg px-3 text-[13px] font-semibold text-emerald-400 hover:bg-zinc-800">Not you?</button>
+          </div>
+        )}
+
         {/* Mobile Number Input Section */}
-        <div className="space-y-2 pt-1">
+        {!verifiesGuest && <div className="space-y-2 pt-1">
           <label htmlFor="co-mobile" className="flex flex-col gap-0.5 text-xs font-semibold text-zinc-300">
             <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
               <Smartphone className="h-3.5 w-3.5 text-emerald-400" />
@@ -721,7 +751,7 @@ export function CheckoutDrawer({
               value={mobile}
               aria-invalid={hasAttemptedSubmit && !isMobileValid}
               autoComplete="tel-national"
-              onChange={handleMobileChange}
+              onChange={(e) => setMobile(mobileDigits(e.target.value))}
               className={cn(
                 "w-full h-12 pl-13 pr-4 rounded-xl bg-zinc-900 border text-sm text-zinc-100 placeholder:text-zinc-500 font-medium tracking-wide focus:outline-none transition-all",
                 hasAttemptedSubmit && !isMobileValid
@@ -739,7 +769,7 @@ export function CheckoutDrawer({
                 : "Please enter a valid 10-digit mobile number or leave blank."}
             </p>
           )}
-        </div>
+        </div>}
 
         {collectsPersonalData && (
           <div aria-invalid={hasAttemptedSubmit && !isConsentValid} tabIndex={-1} className={cn("rounded-xl border p-3", hasAttemptedSubmit && !isConsentValid ? "border-rose-500/50 bg-rose-950/30" : "border-zinc-800 bg-zinc-900/40")}>
@@ -779,10 +809,12 @@ export function CheckoutDrawer({
             "whitespace-normal leading-tight text-center transition-all duration-200 active:scale-[0.98]"
           )}
           onClick={handleSubmit}
-          disabled={entries.length === 0 || isSubmitting || orderingClosed}
+          disabled={entries.length === 0 || isSubmitting || orderingClosed || scanToOrder}
         >
           {orderingClosed ? (
             "Ordering is paused right now"
+          ) : scanToOrder ? (
+            "Scan your table’s QR code to order"
           ) : isSubmitting ? (
             <>
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />

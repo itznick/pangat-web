@@ -13,7 +13,7 @@ export interface ComplianceConfig {
 
 /** Shown when the API cannot be reached, so the legal pages never render empty. */
 export const FALLBACK_COMPLIANCE: ComplianceConfig = {
-  policyVersion: '2026-12-25',
+  policyVersion: '2026-12-26',
   legalName: 'Pangat Technologies',
   registeredAddress: null,
   grievanceOfficer: { name: 'Nikhil Bhamare', email: null, phone: null },

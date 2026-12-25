@@ -28,14 +28,14 @@ export function PrivacyPage() {
       <Section title="Who is responsible for your data">
         <p>Pangat is a software service run by <strong className="text-white">{c.legalName}</strong>{c.registeredAddress ? `, ${c.registeredAddress}` : ''}. There are two situations:</p>
         <ul className={ul}>
-          <li><strong className="text-white">You order food at a restaurant that uses Pangat.</strong> The restaurant decides why your name or phone number is collected (to prepare, serve and bill your order). Pangat stores and processes it for the restaurant, under the restaurant&rsquo;s instructions.</li>
+          <li><strong className="text-white">You order food at a restaurant that uses Pangat.</strong> The restaurant decides why your name, phone number or email is collected (to confirm, prepare, serve and bill your order). Pangat stores and processes it for the restaurant, under the restaurant&rsquo;s instructions.</li>
           <li><strong className="text-white">You are a restaurant owner or team member, or you ask us for a demo.</strong> Pangat decides how that information is used, and is responsible for it.</li>
         </ul>
       </Section>
 
       <Section title="What we collect and why">
         <ul className={ul}>
-          <li><strong className="text-white">Diners:</strong> name, phone number and delivery address, only for takeaway and delivery orders and only to make that order happen; what you ordered and its price; optional feedback you write. Dine-in orders by table need none of your personal details.</li>
+          <li><strong className="text-white">Diners:</strong> your mobile number and email when you order, so the restaurant knows the order is real and who placed it: we email you a code and your order is sent once you enter it. Also your name for takeaway and delivery, your address for delivery, what you ordered and its price, and any feedback you choose to write. If you prefer not to give these, a staff member can take your order.</li>
           <li><strong className="text-white">Your location, only at some restaurants and only when you order:</strong> a restaurant can choose to take orders only from guests who are there. Your browser then asks for your permission, and we compare your position with the restaurant&rsquo;s once, when you place the order. We do not store it, share it with the restaurant or track you. If you prefer not to share it, ask a staff member to take your order.</li>
           <li><strong className="text-white">Restaurant owners and team:</strong> name, email, phone number, role, sign-in history (time, device, network address) and the actions you take in the console, which we keep as a security record.</li>
           <li><strong className="text-white">People who ask for a demo:</strong> name, restaurant name, phone number and city, so we can contact you about Pangat.</li>
@@ -52,7 +52,7 @@ export function PrivacyPage() {
         <p>Only the companies that help us run Pangat, and only for that purpose:</p>
         <ul className={ul}>
           <li>Database and hosting providers (where the data is stored and the service runs)</li>
-          <li>An email provider (to send sign-in codes, password links and notices)</li>
+          <li>An email provider (to send sign-in and order codes, password links and notices)</li>
           <li>A payment provider (for restaurant subscriptions)</li>
         </ul>
         <p>The restaurant you ordered from sees your order and contact details. We may also disclose information when the law requires it. Some providers may store data outside India; we choose providers that protect it, and we do not send personal data to any country the Government of India restricts.</p>
@@ -61,6 +61,7 @@ export function PrivacyPage() {
       <Section title="How long we keep it">
         <ul className={ul}>
           <li>Diner contact details on finished orders: removed automatically after {c.dinerDataRetentionMonths > 0 ? `${c.dinerDataRetentionMonths} months` : 'the restaurant’s chosen period'}. The bill itself (items, amounts, tax) is kept because the restaurant must keep its tax records.</li>
+          <li>The code we email you: works once and for 10 minutes. The record of it is removed within two days.</li>
           <li>Demo requests: removed after 18 months.</li>
           <li>Sign-in history: kept for one year as a security record.</li>
           <li>Accounts and audit records of staff actions: kept for as long as the restaurant uses Pangat and as the law requires, so that mistakes and misuse can be investigated.</li>

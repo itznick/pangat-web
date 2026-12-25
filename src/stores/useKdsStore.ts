@@ -43,6 +43,8 @@ interface KdsStore {
   menuItems: MenuItem[]
   categoryNames: Record<string, string>
   isLoading: boolean
+  /** The order list of this kitchen has been read at least once: an empty board before that does not mean there is nothing to cook */
+  boardRead: boolean
   /** Outlet alert preferences (Settings > Kitchen & stock) */
   alertNewOrders: boolean
   alertReady: boolean
@@ -111,6 +113,7 @@ export const useKdsStore = create<KdsStore>((set, get) => ({
   menuItems: [],
   categoryNames: {},
   isLoading: false,
+  boardRead: false,
   alertNewOrders: true,
   alertReady: true,
   alertStockOut: true,
@@ -123,7 +126,7 @@ export const useKdsStore = create<KdsStore>((set, get) => ({
     }
     if (get().isLoading && shownSlug === slug) return
     if (shownSlug !== slug) {
-      if (shownSlug) set({ tickets: [], outOfStockIds: new Set<string>(), menuItems: [], categoryNames: {} }) // another kitchen's board
+      if (shownSlug) set({ tickets: [], boardRead: false, outOfStockIds: new Set<string>(), menuItems: [], categoryNames: {} }) // another kitchen's board
       shownOutletId = undefined
     }
     shownSlug = slug
@@ -154,10 +157,14 @@ export const useKdsStore = create<KdsStore>((set, get) => ({
         menuItems: Array.isArray(menuItems) ? menuItems : [],
         categoryNames: Object.fromEntries((menu?.categories ?? []).map((c) => [c.id, c.name])),
         isLoading: false,
-        alertNewOrders: outlet?.kdsNewOrderAlert ?? true,
-        alertReady: outlet?.orderReadyChime ?? true,
-        alertStockOut: outlet?.outOfStockNotification ?? true,
-        prepTargetMinutes: outlet?.operations?.avgPrepMinutes ?? 10,
+        boardRead: true,
+        // outlet details that could not be read leave the settings as they were
+        ...(outlet ? {
+          alertNewOrders: outlet.kdsNewOrderAlert ?? true,
+          alertReady: outlet.orderReadyChime ?? true,
+          alertStockOut: outlet.outOfStockNotification ?? true,
+          prepTargetMinutes: outlet.operations?.avgPrepMinutes ?? 10,
+        } : {}),
       })
 
       useConnectionStore.getState().syncFinished(true)
@@ -189,7 +196,7 @@ export const useKdsStore = create<KdsStore>((set, get) => ({
           const r = reconcileTickets(s.tickets, list, startedAt, arrivedAt)
           const ring = r.missedNew.length > 0 && s.soundEnabled && s.alertNewOrders
           const seen = r.missedNew.length > 0 && s.alertNewOrders
-          return { tickets: r.tickets, accessDenied: false, chimeCount: ring ? s.chimeCount + 1 : s.chimeCount, newOrderSeq: seen ? s.newOrderSeq + 1 : s.newOrderSeq }
+          return { tickets: r.tickets, boardRead: true, accessDenied: false, chimeCount: ring ? s.chimeCount + 1 : s.chimeCount, newOrderSeq: seen ? s.newOrderSeq + 1 : s.newOrderSeq }
         })
       } catch (err) {
         const status = (err as { status?: number })?.status

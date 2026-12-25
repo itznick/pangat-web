@@ -5,6 +5,7 @@
 import { describe, it, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
+import { tableLinks } from './support/table-links.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require(process.env.UAT_PLAYWRIGHT || 'playwright')
@@ -13,6 +14,7 @@ const API = process.env.UAT_API || 'http://localhost:4000/api/v1'
 const run = Math.random().toString(36).slice(2, 7)
 const SLUG = `kds-${run}`
 const OWNER = { email: `kds-${run}@example.com`, password: 'Str0ng-pass-1' }
+let qr
 let browser, ctx, page, seq = 0, liveId
 // Playwright's offline switch does not drop an open websocket, so the live socket is cut explicitly: while `gap` is true the socket is closed
 // and every reconnect attempt is refused; events produced during the gap are NOT replayed by the server.
@@ -27,7 +29,7 @@ const j = async (method, path, { token, body, headers } = {}) => {
 async function placeOrder(label) {
   const menu = (await j('GET', `/menu/public/${SLUG}`)).data
   const item = menu.items.find((i) => i.isAvailable !== false)
-  const r = await j('POST', '/orders', { headers: { 'x-idempotency-key': `k-${run}-${++seq}` }, body: { restaurantSlug: SLUG, orderType: 'DINE_IN', tableNumber: '01', customerName: label, consentAccepted: true, paymentMethod: 'PAY_AT_COUNTER', items: [{ menuItemId: item.id, name: item.name, price: Number(item.price), quantity: 1 }] } })
+  const r = await j('POST', '/orders', { headers: { 'x-idempotency-key': `k-${run}-${++seq}` }, body: { restaurantSlug: SLUG, orderType: 'DINE_IN', tableNumber: '01', tableKey: qr.key('01'), customerName: label, consentAccepted: true, paymentMethod: 'PAY_AT_COUNTER', items: [{ menuItemId: item.id, name: item.name, price: Number(item.price), quantity: 1 }] } })
   assert.equal(r.status, 201, JSON.stringify(r))
   return r.data
 }
@@ -40,6 +42,7 @@ before(async () => {
   const on = await j('POST', '/auth/onboard', { body: { brandName: 'KDS Cafe', ownerFullName: 'Kay Dee', mobileNumber: '9876500001', email: OWNER.email, password: OWNER.password, outletName: 'KDS Cafe', branchArea: 'Pune', slug: SLUG, upiVpa: 'kds@upi', gstPercentage: 5, indoorTableCount: 3, outdoorTableCount: 0, menuPreset: 'pune_cafe', teamMode: 'solo', kitchenPin: '4321' } })
   assert.equal(on.status, 201, JSON.stringify(on))
   const login = (await j('POST', '/auth/login', { body: OWNER })).data
+  qr = await tableLinks(API, SLUG, login.accessToken)
   browser = await chromium.launch()
   ctx = await browser.newContext({ viewport: { width: 1024, height: 768 } })
   page = await ctx.newPage()
@@ -73,10 +76,21 @@ describe('KDS reliability (real browser)', () => {
   it('sound is locked on a fresh load: the banner says so, and the explicit button unlocks it', async () => {
     const banner = page.getByTestId('enable-sound-banner')
     // a headless browser with no tap keeps audio suspended; if the browser allowed it, the banner is correctly absent
+    // the header must tell the same story as the banner, before and after (it used to say "Sound: ON" over a banner saying it is off)
+    const header = page.getByTestId('kitchen-sound')
+    const headerSays = async () => [await header.getAttribute('data-on'), await header.getByRole('switch').getAttribute('aria-checked'), /Sound: ON/.test(await header.textContent())]
     if (await banner.count()) {
+      assert.deepEqual(await headerSays(), ['false', 'false', false])
       await page.getByTestId('enable-sound').click()
       await banner.waitFor({ state: 'detached', timeout: 5000 })
     }
+    assert.deepEqual(await headerSays(), ['true', 'true', true])
+    // switched off by hand: both say off, and nothing nags; on again by the same switch
+    await header.getByRole('switch').click()
+    assert.deepEqual(await headerSays(), ['false', 'false', false])
+    assert.equal(await banner.count(), 0)
+    await header.getByRole('switch').click()
+    assert.deepEqual(await headerSays(), ['true', 'true', true])
     assert.equal(await page.getByTestId('enable-sound-banner').count(), 0)
   })
 
@@ -132,6 +146,7 @@ describe('KDS reliability (real browser)', () => {
     const c2 = await browser.newContext({ viewport: { width: 1024, height: 768 } })
     const p2 = await c2.newPage()
     const login = (await j('POST', '/auth/login', { body: OWNER })).data
+  qr = await tableLinks(API, SLUG, login.accessToken)
     await p2.addInitScript((d) => {
       localStorage.setItem('pangat_access_token', d.accessToken); localStorage.setItem('pangat_user', JSON.stringify(d.user))
       localStorage.setItem('pangat_org', JSON.stringify(d.organization)); localStorage.setItem('pangat_outlets', JSON.stringify(d.outlets)); localStorage.setItem('pangat_active_outlet_slug', d.outlets[0].slug)
@@ -147,6 +162,7 @@ describe('KDS reliability (real browser)', () => {
     const c3 = await browser.newContext({ viewport: { width: 1024, height: 768 } })
     const p3 = await c3.newPage()
     const login = (await j('POST', '/auth/login', { body: OWNER })).data
+  qr = await tableLinks(API, SLUG, login.accessToken)
     await p3.addInitScript((d) => {
       localStorage.setItem('pangat_access_token', d.accessToken); localStorage.setItem('pangat_user', JSON.stringify(d.user))
       localStorage.setItem('pangat_org', JSON.stringify(d.organization)); localStorage.setItem('pangat_outlets', JSON.stringify(d.outlets)); localStorage.setItem('pangat_active_outlet_slug', d.outlets[0].slug)
@@ -168,6 +184,7 @@ describe('KDS reliability (real browser)', () => {
     const c4 = await browser.newContext({ viewport: { width: 1024, height: 768 } })
     const p4 = await c4.newPage()
     const login = (await j('POST', '/auth/login', { body: OWNER })).data
+  qr = await tableLinks(API, SLUG, login.accessToken)
     await p4.addInitScript((d) => {
       if (sessionStorage.getItem('seeded')) return
       sessionStorage.setItem('seeded', '1')

@@ -1,6 +1,6 @@
-import { lazy, Suspense, useState } from "react"
+import { lazy, Suspense, useEffect, useState } from "react"
 import { toast } from "@/components/ui/toast"
-import { errMsg } from "@/lib/api"
+import { api, errMsg } from "@/lib/api"
 import { LimitOverrideDialog, isLimitRefusal, useCanOverrideLimits } from "@/components/console/LimitOverrideDialog"
 import {
   Breadcrumb,
@@ -21,7 +21,7 @@ import {
 import { useAdminStore } from "@/stores/useAdminStore"
 import { useAuthStore } from "@/stores/useAuthStore"
 import { useBilling } from "@/features/subscriptions/billing"
-import { QrCode, RefreshCw, LayoutGrid, CheckCircle2, Plus, Trash2, Loader2, AlertCircle, Printer } from "lucide-react"
+import { QrCode, RefreshCw, RotateCcwKey, LayoutGrid, CheckCircle2, Plus, Trash2, Loader2, AlertCircle, Printer } from "lucide-react"
 import { cn, isSameTableNumber } from "@/lib/utils"
 import type { TableStatus } from "@/types/domain"
 import { Button } from "@/components/ui/button"
@@ -37,7 +37,7 @@ const STATUS_CONFIG: Record<TableStatus, { label: string; bg: string; border: st
     badge: "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700",
   },
   OCCUPIED: {
-    label: "Occupied / Unpaid",
+    label: "Seated / to pay",
     bg: "bg-rose-50/50 dark:bg-rose-950/20 hover:bg-rose-50/80 dark:hover:bg-rose-950/30 shadow-xs",
     border: "border-rose-200 dark:border-rose-900/40",
     text: "text-rose-700 dark:text-rose-300 font-black",
@@ -80,6 +80,45 @@ export function AdminTablesPage() {
 
   // Single Table QR Modal state
   const [selectedQrTable, setSelectedQrTable] = useState<string | null>(null)
+
+  // Cards printed before each table had its own code no longer take orders: say so here until the owner confirms the new ones are out
+  const outletId = currentOutlet?.id
+  const [oldCards, setOldCards] = useState(false)
+  const tablesLoadFailed = useAdminStore((s) => s.tablesLoadFailed)
+  useEffect(() => {
+    if (!outletId || !canEditFloor) return
+    let alive = true
+    api.restaurants.readiness(outletId).then(
+      (d) => { if (alive) setOldCards(d.steps.some((s) => s.key === "qr" && s.status === "ATTENTION")) },
+      () => {}, // the go-live checklist on the dashboard shows the same step
+    )
+    return () => { alive = false }
+  }, [outletId, canEditFloor])
+  const confirmNewCards = async () => {
+    if (!outletId) return
+    try {
+      await api.restaurants.confirmStep(outletId, "qrPlaced", true)
+      setOldCards(false)
+      showNotification("Thanks! New QR cards are marked as placed")
+    } catch (err) {
+      toast.error(errMsg(err, "Could not save that. Please try again."))
+    }
+  }
+
+  const [renewingId, setRenewingId] = useState<string | null>(null)
+  const handleRenewQr = async (tableId: string, tableNumber: string) => {
+    if (!window.confirm(`Make a new QR code for Table ${tableNumber}?\n\nThe card on the table now stops taking orders at once. You will need to print and place the new one.`)) return
+    setRenewingId(tableId)
+    try {
+      const renewed = await api.tables.renewQr(tableId)
+      useAdminStore.setState((s) => ({ tables: s.tables.map((t) => (t.id === tableId ? { ...t, qrToken: renewed.qrToken, qrCodeUrl: renewed.qrCodeUrl } : t)) }))
+      setSelectedQrTable(tableNumber)
+    } catch (err) {
+      toast.error(errMsg(err, "Could not make a new code. Please try again."))
+    } finally {
+      setRenewingId(null)
+    }
+  }
 
   // Master Batch Print Table QRs state
   const [batchPrintOpen, setBatchPrintOpen] = useState(false)
@@ -134,7 +173,7 @@ export function AdminTablesPage() {
       return
     }
     if (status === "PREPPING" || status === "SERVED") {
-      toast.info(`Table ${tableNumber} has no open order. Choose Occupied to hold it for guests who are seated.`)
+      toast.info(`Table ${tableNumber} has no open order. Choose Seated to hold it for guests who are seated.`)
       return
     }
     await updateTableStatus(tableId, status)
@@ -241,7 +280,7 @@ export function AdminTablesPage() {
 
           {tableLimit > 0 && (
             <span className={cn("self-center text-xs font-medium tabular-nums", atTableLimit ? "text-amber-600 dark:text-amber-300" : "text-zinc-500")}>
-              {tables.length} of {tableLimit} tables
+              {tablesLoadFailed ? "–" : tables.length} of {tableLimit} tables
               {atTableLimit && !canOverride && (
                 <> · <a href="/admin/subscription" className="underline underline-offset-2">Upgrade</a></>
               )}
@@ -289,11 +328,25 @@ export function AdminTablesPage() {
             >
               {status === "all" ? "All Tables" : STATUS_CONFIG[status].label}
               <span className="ml-1.5 text-[10px] opacity-70">
-                ({counts[status]})
+                ({tablesLoadFailed ? "–" : counts[status]})
               </span>
             </button>
           ))}
         </div>
+
+        {oldCards && (
+          <div role="status" data-testid="old-cards" className="flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-500/30 dark:bg-amber-500/[0.07] sm:flex-row sm:items-center">
+            <QrCode className="hidden h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300 sm:block" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">Print new QR cards for your tables</p>
+              <p className="mt-0.5 text-[13px] leading-snug text-amber-900/80 dark:text-amber-100/80">Each table now has its own secure code, so nobody can order for another table by editing the link. Your old cards still open the menu but can’t take table orders.</p>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <Button size="sm" onClick={() => setBatchPrintOpen(true)} className="min-h-10 bg-emerald-600 text-xs font-semibold text-white hover:bg-emerald-500"><Printer className="mr-1.5 h-3.5 w-3.5" /> Print all cards</Button>
+              <Button size="sm" variant="outline" onClick={() => void confirmNewCards()} className="min-h-10 text-xs font-semibold">New cards are placed</Button>
+            </div>
+          </div>
+        )}
 
         {/* Table grid */}
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-3 sm:gap-4">
@@ -363,6 +416,19 @@ export function AdminTablesPage() {
                   <QrCode className="h-4 w-4 shrink-0 text-emerald-400 transition-transform group-hover/qr:scale-110" />
                   <span className="truncate">QR code &amp; tent</span>
                 </button>
+                {canEditFloor && table.qrToken && (
+                  <button
+                    type="button"
+                    onClick={() => void handleRenewQr(table.id, table.tableNumber)}
+                    disabled={renewingId === table.id}
+                    title="Use this if the card was lost, or someone is ordering with a photo of it"
+                    aria-label={`New QR code for table ${displayName}`}
+                    className="-my-1.5 inline-flex min-h-9 items-center gap-1.5 self-start text-[11px] font-semibold text-zinc-500 underline-offset-2 hover:text-zinc-900 hover:underline disabled:opacity-60 dark:text-zinc-400 dark:hover:text-zinc-100"
+                  >
+                    {renewingId === table.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <RotateCcwKey className="h-3 w-3" />}
+                    Card lost or copied? New code
+                  </button>
+                )}
 
                 {/* Bottom: Quick status change selector */}
                 <div className="space-y-1">
@@ -375,7 +441,7 @@ export function AdminTablesPage() {
                     onChange={(e) => handleStatusChange(table.id, displayName, e.target.value as TableStatus)}
                   >
                     <option value="VACANT">Vacant</option>
-                    <option value="OCCUPIED">Occupied · unpaid</option>
+                    <option value="OCCUPIED">Seated · to pay</option>
                     <option value="PREPPING">Prepping</option>
                     <option value="SERVED">Served · settled</option>
                   </select>
@@ -388,13 +454,15 @@ export function AdminTablesPage() {
         {filtered.length === 0 && (
           <div className="py-20 flex flex-col items-center justify-center text-center bg-white dark:bg-zinc-900/50 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-8 shadow-xs">
             <LayoutGrid className="h-10 w-10 text-zinc-500 mb-3" />
-            <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-300">No tables found</h3>
+            <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-300">{tablesLoadFailed ? "Your tables could not be loaded" : "No tables found"}</h3>
             <p className="text-xs text-zinc-500 mt-1 max-w-sm">
-              {tables.length === 0
+              {tablesLoadFailed
+                ? "Nothing has been deleted. Check your connection and press Refresh."
+                : tables.length === 0
                 ? "No tables configured for this outlet yet. Click 'Add Table' above to generate your first table."
                 : "No tables currently match this filter. Select 'All Tables' to view the complete floor plan."}
             </p>
-            {tables.length === 0 ? (
+            {tablesLoadFailed ? null : tables.length === 0 ? (
               canEditFloor && (
               <Button
                 size="sm"
@@ -517,7 +585,7 @@ export function AdminTablesPage() {
         outletName={outletName}
         outletSlug={outletSlug}
         upiVpa={currentOutlet?.upiVpa}
-        tables={tables.map((t) => ({ label: t.tableNumber }))}
+        tables={tables.map((t) => ({ label: t.tableNumber, token: t.qrToken }))}
         initial={Math.max(0, tables.findIndex((t) => t.tableNumber === selectedQrTable))}
       />
         </Suspense>

@@ -8,6 +8,7 @@ import { describe, it, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
+import { tableLinks } from './support/table-links.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require(process.env.UAT_PLAYWRIGHT || 'playwright')
@@ -19,6 +20,7 @@ const run = Math.random().toString(36).slice(2, 7)
 const SLUG = `rs-${run}`
 const PW = 'Str0ng-pass-1'
 const WIDTHS = [[360, 740], [390, 844], [768, 1024], [1024, 768], [1440, 900]]
+let qr
 let browser; let owner; let admin; let order
 
 const j = async (method, path, { token, body, headers } = {}) => {
@@ -36,7 +38,8 @@ before(async () => {
   if (r.status === 201) admin = (await j('POST', '/auth/login', { body: { email, password: PW } })).data
   const menu = (await j('GET', `/menu/public/${SLUG}`)).data
   const it0 = menu.items[0]
-  order = (await j('POST', '/orders', { headers: { 'x-idempotency-key': `rs-${run}` }, body: { restaurantSlug: SLUG, orderType: 'DINE_IN', tableNumber: 'T01', paymentMethod: 'PAY_AT_COUNTER', items: [{ menuItemId: it0.id, name: it0.name, price: Number(it0.price), quantity: 2 }] } })).data
+  qr = await tableLinks(API, SLUG, owner.accessToken)
+  order = (await j('POST', '/orders', { headers: { 'x-idempotency-key': `rs-${run}` }, body: { restaurantSlug: SLUG, orderType: 'DINE_IN', tableNumber: 'T01', tableKey: qr.key('T01'), paymentMethod: 'PAY_AT_COUNTER', items: [{ menuItemId: it0.id, name: it0.name, price: Number(it0.price), quantity: 2 }] } })).data
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true })
   browser = await chromium.launch()
 })
@@ -86,7 +89,7 @@ const lowContrast = (page) => page.evaluate(() => {
 
 const SCREENS = () => [
   ['landing', '/', null],
-  ['diner menu (table QR)', `/r/${SLUG}/t/T01`, null],
+  ['diner menu (table QR)', qr.path('T01'), null],
   ['order tracking', `/r/${SLUG}/order/${order.id}?token=${order.trackingToken}`, null],
   ['kitchen display', `/kds/${SLUG}`, owner],
   ['owner dashboard', '/admin/dashboard', owner],

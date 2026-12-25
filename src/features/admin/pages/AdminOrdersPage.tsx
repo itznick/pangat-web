@@ -1,3 +1,4 @@
+import { WhoOrdered } from "../components/WhoOrdered"
 import { canCloseAsServed } from "@/lib/orderStage"
 import { inr } from "@/lib/money"
 import { BillView } from "../components/BillView"
@@ -212,6 +213,8 @@ export function AdminOrdersPage() {
         order.id.toLowerCase().includes(search.toLowerCase()) ||
         (order.tableNumber ?? "").toLowerCase().includes(search.toLowerCase()) ||
         (order.customerName ?? "").toLowerCase().includes(search.toLowerCase()) ||
+        (order.customerPhone ?? "").includes(search.replace(/\D/g, "") || "–") ||
+        (order.customerEmail ?? "").toLowerCase().includes(search.toLowerCase()) ||
         order.items.some((i) => i.name.toLowerCase().includes(search.toLowerCase()))
       const matchStatus = statusFilter === "all" || order.paymentStatus === statusFilter
       const matchType = typeFilter === "all" || (order.orderType || "DINE_IN") === typeFilter
@@ -227,6 +230,8 @@ export function AdminOrdersPage() {
         order.id.toLowerCase().includes(search.toLowerCase()) ||
         (order.tableNumber ?? "").toLowerCase().includes(search.toLowerCase()) ||
         (order.customerName ?? "").toLowerCase().includes(search.toLowerCase()) ||
+        (order.customerPhone ?? "").includes(search.replace(/\D/g, "") || "–") ||
+        (order.customerEmail ?? "").toLowerCase().includes(search.toLowerCase()) ||
         order.items.some((i) => i.name.toLowerCase().includes(search.toLowerCase()))
       const matchStatus = statusFilter === "all" || order.paymentStatus === statusFilter
       const matchType = typeFilter === "all" || (order.orderType || "DINE_IN") === typeFilter
@@ -967,6 +972,7 @@ export function AdminOrdersPage() {
           {selectedReceiptOrder && (
             <div className="flex flex-col max-h-[85dvh]">
               <div className="flex-1 overflow-y-auto bg-zinc-50 dark:bg-zinc-900/60">
+                <WhoOrdered order={selectedReceiptOrder} />
                 <BillView orderId={selectedReceiptOrder.id} footer={resolveOps(currentOutlet?.operations).receiptFooter || undefined} showSetupHints />
               </div>
 

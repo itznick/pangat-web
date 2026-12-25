@@ -6,6 +6,7 @@ import { describe, it, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
+import { tableLinks } from './support/table-links.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require(process.env.UAT_PLAYWRIGHT || 'playwright')
@@ -19,6 +20,7 @@ const CAFE = { latitude: 18.536208, longitude: 73.893974 }
 const HOME = { latitude: 18.5679, longitude: 73.9143, accuracy: 15 }
 const PHONE = { width: 375, height: 740 }
 
+let qr
 let browser; let owner
 const j = async (method, path, { token, body, key } = {}) => {
   const r = await fetch(API + path, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}), ...(key ? { 'x-idempotency-key': key } : {}) }, body: body ? JSON.stringify(body) : undefined })
@@ -62,6 +64,7 @@ before(async () => {
   const on = await j('POST', '/auth/onboard', { body: { brandName: `Geo ${run}`, ownerFullName: 'Gita Owner', mobileNumber: '9876500002', ...OWNER, outletName: 'Geo Cafe', branchArea: 'Pune', slug: SLUG, upiVpa: `geo${run}@upi`, gstPercentage: 5, indoorTableCount: 4, outdoorTableCount: 0, menuPreset: 'pune_cafe', teamMode: 'solo', kitchenPin: '2468' } })
   assert.equal(on.status, 201, JSON.stringify(on))
   owner = (await j('POST', '/auth/login', { body: OWNER })).data
+  qr = await tableLinks(API, SLUG, owner.accessToken)
   browser = await chromium.launch()
 })
 after(async () => { await browser?.close() })
@@ -107,7 +110,7 @@ describe('Geofence: the owner sets it up', () => {
 
 describe('Geofence: the guest', () => {
   it('at the table: the order goes through', async () => {
-    const page = await open(`/r/${SLUG}/t/T01`, { at: { latitude: CAFE.latitude + 0.0003, longitude: CAFE.longitude, accuracy: 20 } })
+    const page = await open(qr.path('T01'), { at: { latitude: CAFE.latitude + 0.0003, longitude: CAFE.longitude, accuracy: 20 } })
     await toCheckout(page)
     await page.getByText(/takes orders from guests who are there/).waitFor(); await shot(page, 'guest-checkout')
     assert.ok(await overflow(page) <= 0)
@@ -117,7 +120,7 @@ describe('Geofence: the guest', () => {
     assert.deepEqual(page.problems, [])
   })
   it('at home with a photo of the QR code: refused, cart kept, nothing reaches the kitchen', async () => {
-    const page = await open(`/r/${SLUG}/t/T01`, { at: HOME })
+    const page = await open(qr.path('T01'), { at: HOME })
     await toCheckout(page); await place(page)
     await page.getByRole('alert').filter({ hasText: /about 4\.\d km away/ }).waitFor(); await shot(page, 'guest-refused')
     assert.equal(await ordersCount(), 1)
@@ -127,21 +130,21 @@ describe('Geofence: the guest', () => {
     assert.equal(await ordersCount(), 2)
   })
   it('location refused: says how to fix it, and the button works again', async () => {
-    const page = await open(`/r/${SLUG}/t/T01`, { at: { ...CAFE, accuracy: 10 }, allow: false })
+    const page = await open(qr.path('T01'), { at: { ...CAFE, accuracy: 10 }, allow: false })
     await toCheckout(page); await place(page)
     await page.getByRole('alert').filter({ hasText: /Location access is blocked/ }).waitFor(); await shot(page, 'guest-denied')
     assert.ok(await page.getByRole('button', { name: /Place order/ }).isEnabled())
     assert.equal(await ordersCount(), 2)
   })
   it('a very rough position asks for a better one', async () => {
-    const page = await open(`/r/${SLUG}/t/T01`, { at: { ...CAFE, accuracy: 3000 } })
+    const page = await open(qr.path('T01'), { at: { ...CAFE, accuracy: 3000 } })
     await toCheckout(page); await place(page)
     await page.getByRole('button', { name: /Checking you’re at the restaurant/ }).waitFor()
     await page.getByRole('alert').filter({ hasText: /precise location/i }).waitFor({ timeout: 15000 })
     assert.equal(await ordersCount(), 2)
   })
   it('an impatient double tap still makes one order', async () => {
-    const page = await open(`/r/${SLUG}/t/T02`, { at: { ...CAFE, accuracy: 10 } })
+    const page = await open(qr.path('T02'), { at: { ...CAFE, accuracy: 10 } })
     await toCheckout(page)
     await page.getByRole('button', { name: /Place order/ }).dblclick()
     await page.waitForURL(/\/order\//)
@@ -149,7 +152,7 @@ describe('Geofence: the guest', () => {
   })
   it('the check switched on while the menu was already open: the phone is asked, and the order goes through', async () => {
     assert.equal((await setFence({ enabled: false })).status, 200)
-    const page = await open(`/r/${SLUG}/t/T03`, { at: { ...CAFE, accuracy: 10 } })
+    const page = await open(qr.path('T03'), { at: { ...CAFE, accuracy: 10 } })
     await toCheckout(page)
     assert.equal(await page.getByText(/takes orders from guests who are there/).count(), 0)
     assert.equal((await setFence({ enabled: true })).status, 200)
@@ -158,7 +161,7 @@ describe('Geofence: the guest', () => {
   })
   it('with the check off nobody is asked for a location', async () => {
     assert.equal((await setFence({ enabled: false })).status, 200)
-    const page = await open(`/r/${SLUG}/t/T04`, {})
+    const page = await open(qr.path('T04'), {})
     await page.evaluate(() => { navigator.geolocation.watchPosition = () => { throw new Error('asked for a location') } })
     await toCheckout(page); await place(page); await page.waitForURL(/\/order\//)
     assert.equal(await ordersCount(), 5)
@@ -169,7 +172,7 @@ describe('Geofence: the guest', () => {
 describe('Geofence: around the app, straight to the API', () => {
   const body = async (over = {}) => {
     const item = (await j('GET', `/menu/public/${SLUG}`)).data.items.find((i) => i.isAvailable && !i.modifiers.some((m) => m.isRequired))
-    return { restaurantSlug: SLUG, orderType: 'DINE_IN', tableNumber: 'T01', paymentMethod: 'PAY_AT_COUNTER', items: [{ menuItemId: item.id, quantity: 1 }], ...over }
+    return { restaurantSlug: SLUG, orderType: 'DINE_IN', tableNumber: 'T01', tableKey: qr.key('T01'), paymentMethod: 'PAY_AT_COUNTER', items: [{ menuItemId: item.id, quantity: 1 }], ...over }
   }
   it('skipping the web page does not skip the check', async () => {
     assert.equal((await j('POST', '/orders', { key: `geofence-a-${run}`, body: await body() })).code, 'LOCATION_REQUIRED')

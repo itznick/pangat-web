@@ -24,6 +24,7 @@ import {
 import { cn } from "@/lib/utils"
 import { fromPaise, linePaise, rupees } from "@/lib/money"
 import { useOrderTrackingStore } from "@/stores/useCartStore"
+import { guestMenuPath } from "@/lib/tableLink"
 import { api, errMsg } from "@/lib/api"
 import { toast } from "@/components/ui/toast"
 import { getSocket, joinOrderRoom } from "@/lib/socket"
@@ -346,7 +347,7 @@ export function OrderTrackingView({
 
   const tokenId = order ? order.id.slice(-3).toUpperCase() : "…"
   const methodName = (m?: string) => (m === "PAY_AT_COUNTER" ? "Counter" : m === "COD" ? "Cash on Delivery" : m === "ONLINE" ? "Online" : "UPI")
-  const menuPath = tableId ? `/r/${restaurantSlug}/t/${encodeURIComponent(tableId)}` : `/r/${restaurantSlug}/t/takeaway`
+  const menuPath = guestMenuPath(restaurantSlug, tableId, order?.tableKey)
   // a cancelled order is never asked for money
   const isLive = currentStatus !== "CANCELLED"
   const isPayAtCounterPending =
@@ -395,7 +396,7 @@ export function OrderTrackingView({
         </button>
         <div className="min-w-0">
           <h1 className="text-base font-bold text-zinc-100 leading-tight">Live Order Tracker</h1>
-          <p className="text-xs text-zinc-400">{tableId ? `Table ${tableId}` : order?.orderType === "DELIVERY" ? "Delivery" : "Takeaway"}</p>
+          {(order || tableId) && <p className="text-xs text-zinc-400">{tableId ? `Table ${tableId}` : order?.orderType === "DELIVERY" ? "Delivery" : "Takeaway"}</p>}
         </div>
       </div>
 
@@ -465,7 +466,11 @@ export function OrderTrackingView({
           </div>
           <div className="text-5xl font-black text-zinc-100 tracking-tight">#{tokenId}</div>
           <p className="text-xs text-zinc-400 mt-1.5">
-            {order?.orderType === "TAKEAWAY"
+            {currentStatus === "CANCELLED"
+              ? "This order will not be prepared"
+              : currentStatus === "COMPLETED"
+              ? "This order is complete"
+              : order?.orderType === "TAKEAWAY"
               ? "Show this at counter for pickup"
               : order?.orderType === "DELIVERY"
               ? "Tracking reference for your delivery"
@@ -491,8 +496,8 @@ export function OrderTrackingView({
           </div>
         )}
 
-        {/* Step Progress Tracker */}
-        <div className="bg-zinc-900 rounded-2xl border border-zinc-800 p-5 shadow-lg">
+        {/* Step Progress Tracker (a cancelled order has no progress to show) */}
+        {isLive && <div className="bg-zinc-900 rounded-2xl border border-zinc-800 p-5 shadow-lg">
           <div className="mb-5">
             <h3 className="text-sm font-bold text-zinc-200">Live Order Progress</h3>
             <p className="text-xs text-zinc-500 mt-0.5">Real-time kitchen status</p>
@@ -591,7 +596,7 @@ export function OrderTrackingView({
               </div>
             </div>
           )}
-        </div>
+        </div>}
 
         {/* 1-Tap Experience Feedback Component (Triggered when order is Served / COMPLETED or Paid) */}
         {isLive && (currentStatus === "COMPLETED" || showFeedbackSheet || order?.paymentStatus === "PAID") && (

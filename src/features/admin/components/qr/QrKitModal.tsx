@@ -4,11 +4,14 @@ import { useModal } from "@/hooks/useModal"
 import { createPortal } from "react-dom"
 import { Check, ChevronLeft, ChevronRight, Copy, Download, Printer, QrCode, X } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { guestMenuPath } from "@/lib/tableLink"
 import { LAYOUTS, QrStandee, qrDataUrl, useQrDataUrl, type StandeeLayout, type StandeeTheme } from "./QrStandee"
 import "@/features/landing/landing.css"
 
 export interface KitTable {
   label: string
+  /** The secret part of the table's QR code: a card printed without it cannot take table orders */
+  token?: string | null
   /** e.g. "Indoor" / "Outdoor" */
   section?: string
 }
@@ -25,7 +28,7 @@ interface QrKitModalProps {
 }
 
 const PREFS_KEY = "pangat_qr_prefs"
-const tableUrl = (slug: string, label: string) => `${typeof window !== "undefined" ? window.location.origin : ""}/r/${slug}/t/${encodeURIComponent(label)}`
+const tableUrl = (slug: string, t: KitTable) => `${typeof window !== "undefined" ? window.location.origin : ""}${guestMenuPath(slug, t.label, t.token)}`
 const tableText = (label: string) => {
   const t = label.trim()
   if (/^table/i.test(t)) return t
@@ -69,7 +72,7 @@ export function QrKitModal({ open, onClose, outletName, outletSlug, upiVpa, tabl
     })
 
   const table = tables[idx]
-  const url = table ? tableUrl(outletSlug, table.label) : ""
+  const url = table ? tableUrl(outletSlug, table) : ""
   const qr = useQrDataUrl(url)
   const many = tables.length > 1
   const spec = LAYOUTS[prefs.layout]
@@ -90,7 +93,7 @@ export function QrKitModal({ open, onClose, outletName, outletSlug, upiVpa, tabl
     setBusy(true)
     try {
       const list = all ? tables : [table]
-      const items = await Promise.all(list.map(async (t) => ({ table: t, url: tableUrl(outletSlug, t.label), qr: await qrDataUrl(tableUrl(outletSlug, t.label), 800) })))
+      const items = await Promise.all(list.map(async (t) => ({ table: t, url: tableUrl(outletSlug, t), qr: await qrDataUrl(tableUrl(outletSlug, t), 800) })))
       setPrintJob({ items })
     } finally {
       setBusy(false)
