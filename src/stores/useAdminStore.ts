@@ -380,7 +380,7 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
     socket.on('order:paid', ({ orderId, order }: { orderId: string; order?: Order }) => {
       set((s) => {
         const nextOrders = s.activeOrders.map((o) =>
-          // the method can change with the payment: a guest who chose online may have handed cash to the cashier
+          // the method can change with the payment: a guest who chose the counter may have paid online
           o.id === orderId ? { ...o, paymentStatus: 'PAID' as PaymentStatus, paymentMethod: order?.paymentMethod ?? o.paymentMethod } : o
         )
         const targetOrder = nextOrders.find((o) => o.id === orderId)
