@@ -70,6 +70,8 @@ export const sa = {
   adminLogins: () => get<Row[]>('/admin/admin-logins'),
 
   settings: () => get<{ groups: Row[]; settings: Row[] }>('/admin/settings'),
+  /** Sends a test to the signed-in administrator and says what to fix when it cannot leave */
+  testEmail: () => post<{ ok: boolean; provider: string; from: string; to: string; problem: string | null; fix: string | null }>('/admin/settings/test-email'),
   saveSettings: (changes: Record<string, unknown>) => put<{ groups: Row[]; settings: Row[] }>('/admin/settings', { changes }),
   flags: () => get<Row[]>('/admin/feature-flags'),
   setFlag: (key: string, enabled: boolean, reason?: string) => patch<Row[]>(`/admin/feature-flags/${key}`, { enabled, reason }),
