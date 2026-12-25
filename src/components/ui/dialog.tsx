@@ -15,7 +15,6 @@ const Dialog = ({ open, onOpenChange, children }: DialogProps) => {
   useEscapeKey(open, () => onOpenChange(false))
   const ref = React.useRef<HTMLDivElement>(null)
   useScrollLock(open)
-  useFocusTrap(open, ref)
 
   // The dialog is drawn on <body>, above every console surface: inside the console's content area it was trapped under the side
   // rail on tablets and desktops. The page's light-mode palette (.df / .lp) is carried over so colours stay the same.
@@ -26,6 +25,8 @@ const Dialog = ({ open, onOpenChange, children }: DialogProps) => {
     const el = anchor.current
     setTheme(el?.closest(".df") ? "df" : el?.closest(".lp") ? "lp" : "")
   }, [open])
+  // only once the dialog is on the page: the first render has nothing to put the focus in yet
+  useFocusTrap(open && theme !== null, ref)
 
   if (!open) return null
 
