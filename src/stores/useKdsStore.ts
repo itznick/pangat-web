@@ -264,6 +264,7 @@ export const useKdsStore = create<KdsStore>((set, get) => ({
     })
 
     socket.on('order:updated', ({ order }: { orderId: string; order: Order }) => {
+      if (!order) return
       set((s) => {
         if (isStaleEvent(s.tickets.find((t) => t.id === order.id), order)) return {} // older than what we already show
         return { tickets: s.tickets.map((t) => (t.id === order.id ? { ...t, ...order } : t)) }

@@ -412,6 +412,7 @@ export const useAdminStore = create<AdminStore>((set, get) => ({
     })
 
     socket.on('order:updated', ({ order: updatedOrder }: { orderId: string; order: Order }) => {
+      if (!updatedOrder) return
       set((s) => {
         const nextOrders = s.activeOrders.map((o) =>
           o.id === updatedOrder.id && !isStaleEvent(o, updatedOrder) ? { ...o, ...updatedOrder } : o
