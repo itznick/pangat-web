@@ -68,6 +68,8 @@ interface CheckoutDrawerProps {
   orderingClosed?: boolean
   /** Table orders are accepted only from the QR code on the table: without one (`tableId`), dine-in is not offered */
   needsTableQr?: boolean
+  /** The guest's table link stopped working (edited, or the card was replaced): nothing can be ordered through it, takeaway included */
+  wrongTableLink?: boolean
   /** The server confirms the guest with a code after "Place order", and takes their mobile number there */
   verifiesGuest?: boolean
   /** The guest who already confirmed on this phone */
@@ -90,6 +92,7 @@ export function CheckoutDrawer({
   onAddServiceChargeChange,
   orderingClosed = false,
   needsTableQr = false,
+  wrongTableLink = false,
   verifiesGuest = false,
   guest = null,
   onForgetGuest,
@@ -121,7 +124,7 @@ export function CheckoutDrawer({
 
   // A guest who scanned a table QR is sitting in the restaurant: delivery is not offered there (T-049)
   const atTable = Boolean(tableId && !/^takeaway$/i.test(tableId))
-  const typeAllowed = (t: OrderType) => (t === "DINE_IN" ? ops.orderTypes.dineIn && !(needsTableQr && !tableId) : t === "TAKEAWAY" ? ops.orderTypes.takeaway : ops.orderTypes.delivery && !atTable)
+  const typeAllowed = (t: OrderType) => !wrongTableLink && (t === "DINE_IN" ? ops.orderTypes.dineIn && !(needsTableQr && !tableId) : t === "TAKEAWAY" ? ops.orderTypes.takeaway : ops.orderTypes.delivery && !atTable)
   const payAllowed = (m: PaymentMethod, t: OrderType) =>
     m === "UPI_INSTANT" ? ops.payments.upi : m === "ONLINE" ? ops.payments.online : m === "COD" ? ops.payments.cod && t === "DELIVERY" : ops.payments.payAtCounter && t !== "DELIVERY"
 
@@ -172,8 +175,9 @@ export function CheckoutDrawer({
   const collectsPersonalData = customerName.trim().length > 0 || (!verifiesGuest && cleanedPhone.length > 0) || (orderType === "DELIVERY" && deliveryAddress.trim().length > 0)
   const isConsentValid = !collectsPersonalData || consent
 
-  // This outlet only serves tables, and the guest did not come through a table's QR code: say what to do instead of a form that cannot work
-  const scanToOrder = !typeAllowed("DINE_IN") && !typeAllowed("TAKEAWAY") && !typeAllowed("DELIVERY") && ops.orderTypes.dineIn
+  // The table link stopped working, or this outlet only serves tables and the guest did not come through a table's QR code: say what to do
+  // instead of a form that cannot work
+  const scanToOrder = wrongTableLink || (!typeAllowed("DINE_IN") && !typeAllowed("TAKEAWAY") && !typeAllowed("DELIVERY") && ops.orderTypes.dineIn)
 
   const bodyRef = useRef<HTMLDivElement>(null)
 
@@ -247,9 +251,9 @@ export function CheckoutDrawer({
       <DrawerContent ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 sm:px-4 py-4 space-y-5 sm:space-y-6">
         {/* Order Type Selection */}
         <div className="space-y-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-zinc-300">
+          {!wrongTableLink && <span className="text-xs font-bold uppercase tracking-wider text-zinc-300">
             How would you like it?
-          </span>
+          </span>}
           <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(1, (["DINE_IN", "TAKEAWAY", "DELIVERY"] as OrderType[]).filter(typeAllowed).length)}, minmax(0, 1fr))` }}>
             {typeAllowed("DINE_IN") && <button
               type="button"
@@ -267,7 +271,7 @@ export function CheckoutDrawer({
               <Utensils className="h-4 w-4" />
               <span>Dine-In</span>
             </button>}
-            {ops.orderTypes.takeaway && <button
+            {typeAllowed("TAKEAWAY") && <button
               type="button"
               onClick={() => {
                 setOrderType("TAKEAWAY");
@@ -301,7 +305,7 @@ export function CheckoutDrawer({
             </button>}
           </div>
 
-          {ops.orderTypes.dineIn && !typeAllowed("DINE_IN") && (
+          {(ops.orderTypes.dineIn || wrongTableLink) && !typeAllowed("DINE_IN") && (
             <p className="flex items-start gap-2 rounded-xl border border-zinc-800 bg-zinc-900/60 p-3 text-xs leading-snug text-zinc-400">
               <QrCode className="mt-px h-4 w-4 shrink-0 text-emerald-400" />
               <span>Eating here? Scan the QR code on your table to order for it.</span>

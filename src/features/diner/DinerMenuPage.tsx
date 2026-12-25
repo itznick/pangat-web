@@ -195,13 +195,18 @@ export function DinerMenuPage() {
     return groups
   }, [filteredItems, activeCategoryId, searchQuery, categoryNameMap])
 
+  // A link meant for a table that does not open it (edited address, replaced card) shows the menu and nothing more. Letting it fall back
+  // to takeaway sent the kitchen takeaway orders from people sitting at a table.
+  const checks = restaurant.guestChecks
+  const wrongTableLink = unknownTable && Boolean(checks?.tableKey)
+
   // The outlet's live operating state: paused by the owner, or outside opening hours
   const ordering = restaurant.ordering
   const orderingClosed = ordering ? !ordering.accepting : false
   const prepMinutes = restaurant.operations?.avgPrepMinutes
 
   const handleAddItem = (item: MenuItem) => {
-    if (orderingClosed) return
+    if (orderingClosed || wrongTableLink) return
     if (item.modifiers.length === 0) {
       addItem({
         menuItemId: item.id,
@@ -236,8 +241,6 @@ export function DinerMenuPage() {
     setShowCustomization(false)
     setSelectedItem(null)
   }
-
-  const checks = restaurant.guestChecks
 
   const sendOrder = async (data: CheckoutRequest, guest: GuestPass | null, knownLocation?: GuestLocation) => {
     const orderItems = toOrderItems()
@@ -369,7 +372,7 @@ export function DinerMenuPage() {
               <p className="text-sm font-semibold text-amber-200">{wrongKey ? `This link can’t order for table ${scannedTable}` : `We don’t have a table “${scannedTable}”`}</p>
               <p className="mt-0.5 text-[13px] leading-snug text-zinc-400">
                 {checks?.tableKey
-                  ? "To order at your table, scan the QR code on it. If that doesn’t work, ask a staff member to take your order."
+                  ? "You can look through the menu. To order, scan the QR code on your table, or ask a staff member to take your order."
                   : "You can still order. Choose dine-in at checkout and enter the number shown on your table, or ask a staff member."}
               </p>
             </div>
@@ -495,6 +498,7 @@ export function DinerMenuPage() {
                       item={item}
                       isOutOfStock={outOfStockIds.has(item.id)}
                       orderingClosed={orderingClosed}
+                      browseOnly={wrongTableLink}
                       onAdd={handleAddItem}
                     />
                   ))}
@@ -509,6 +513,7 @@ export function DinerMenuPage() {
                   item={item}
                   isOutOfStock={outOfStockIds.has(item.id)}
                   orderingClosed={orderingClosed}
+                  browseOnly={wrongTableLink}
                   onAdd={handleAddItem}
                 />
               ))}
@@ -587,6 +592,7 @@ export function DinerMenuPage() {
           onAddServiceChargeChange={setAddServiceCharge}
           orderingClosed={orderingClosed}
           needsTableQr={Boolean(checks?.tableKey)}
+          wrongTableLink={wrongTableLink}
           verifiesGuest={Boolean(checks?.verify)}
           guest={checks?.verify ? pass : null}
           onForgetGuest={() => {
@@ -611,7 +617,7 @@ export function DinerMenuPage() {
         />
 
         {/* Floating Cart Pill */}
-        {!showCheckout && !showCustomization && !waiting && <FloatingCartPill gstPercentage={restaurant.gstPercentage} serviceChargePercentage={addServiceCharge ? restaurant.serviceChargePercentage : 0} onViewOrder={() => {
+        {!showCheckout && !showCustomization && !waiting && !wrongTableLink && <FloatingCartPill gstPercentage={restaurant.gstPercentage} serviceChargePercentage={addServiceCharge ? restaurant.serviceChargePercentage : 0} onViewOrder={() => {
           setOrderError(null)
           setShowCheckout(true)
         }} />}

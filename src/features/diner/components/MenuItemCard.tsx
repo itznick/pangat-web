@@ -8,15 +8,17 @@ interface MenuItemCardProps {
   isOutOfStock?: boolean
   /** The outlet is paused or closed: show the dish but do not allow adding it */
   orderingClosed?: boolean
+  /** This link can show the menu but not order from it: no button at all */
+  browseOnly?: boolean
   onAdd: (item: MenuItem) => void
 }
 
-function MenuItemCardBase({ item, isOutOfStock = false, orderingClosed = false, onAdd }: MenuItemCardProps) {
+function MenuItemCardBase({ item, isOutOfStock = false, orderingClosed = false, browseOnly = false, onAdd }: MenuItemCardProps) {
   const [pressed, setPressed] = useState(false)
   const available = item.isAvailable && !isOutOfStock
 
   const handleAdd = () => {
-    if (!available || orderingClosed) return
+    if (!available || orderingClosed || browseOnly) return
     setPressed(true)
     onAdd(item)
     setTimeout(() => setPressed(false), 300)
@@ -75,7 +77,7 @@ function MenuItemCardBase({ item, isOutOfStock = false, orderingClosed = false, 
 
           {available && orderingClosed ? (
             <span className="px-3 py-1.5 rounded-lg bg-zinc-800 border border-zinc-700 text-zinc-400 text-xs font-medium">Paused</span>
-          ) : available ? (
+          ) : available && browseOnly ? null : available ? (
             <button
               type="button"
               onClick={handleAdd}
@@ -104,5 +106,5 @@ function MenuItemCardBase({ item, isOutOfStock = false, orderingClosed = false, 
 // onAdd only closes over props already compared here, so a new function identity never needs a re-render
 export const MenuItemCard = memo(
   MenuItemCardBase,
-  (a, b) => a.item === b.item && a.isOutOfStock === b.isOutOfStock && a.orderingClosed === b.orderingClosed,
+  (a, b) => a.item === b.item && a.isOutOfStock === b.isOutOfStock && a.orderingClosed === b.orderingClosed && a.browseOnly === b.browseOnly,
 )

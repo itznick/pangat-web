@@ -141,17 +141,48 @@ describe('who is ordering', () => {
 })
 
 describe('editing the link', () => {
-  it('table 1 changed to table 2 cannot order for table 2: no dine-in, a clear message, takeaway still possible', async () => {
-    const key = qr.key('T01')
+  it('table 1 changed to table 2 cannot order at all: the menu can be read, nothing can be added, no silent switch to takeaway', async () => {
+    const key = qr.key('T01'), start = (await orders()).length
     for (const [name, path, says] of [['other-table', `/r/${A}/t/T02?k=${key}`, /can’t order for table T02/], ['no-key', `/r/${A}/t/T02`, /can’t order for table T02/], ['made-up', `/r/${A}/t/T02?k=xxxx`, /can’t order for table T02/], ['no-such', `/r/${A}/t/T77?k=${key}`, /don’t have a table “T77”/]]) {
       const ctx = await phone(), p = await open(ctx, path)
-      await p.getByText(says).waitFor(); await shot(p, `link-${name}`)
-      await toCheckout(p)
-      assert.equal(await sheet(p).getByRole('button', { name: 'Dine-In' }).count(), 0, name)
-      assert.equal(await sheet(p).getByLabel(/Table Number/).count(), 0, 'no table can be typed in')
-      await sheet(p).getByText(/Scan the QR code on your table/).waitFor(); await shot(p, `checkout-${name}`)
-      assert.ok(await sheet(p).getByRole('button', { name: 'Takeaway' }).isVisible()); await ctx.close()
+      await p.getByText(says).waitFor(); await p.getByText(first.name, { exact: true }).first().waitFor(); await shot(p, `link-${name}`)
+      assert.equal(await p.getByRole('button', { name: /^Add .* to order/ }).count(), 0, `${name}: nothing can be added`)
+      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name)
+      assert.deepEqual(p.problems, []); await ctx.close()
     }
+    assert.equal((await orders()).length, start)
+  })
+
+  it('a cart filled at table 1 cannot be sent after the link is changed, and works again on the right link', async () => {
+    const ctx = await phone(), p = await open(ctx, qr.path('T01'))
+    await p.getByRole('button', { name: `Add ${first.name} to order` }).click()
+    await p.getByRole('button', { name: /^Review order/ }).waitFor()
+    await p.goto(`${WEB}/r/${A}/t/T02?k=${qr.key('T01')}`, { waitUntil: 'networkidle' })
+    await p.getByText(/can’t order for table T02/).waitFor()
+    assert.equal(await p.getByRole('button', { name: /^Review order/ }).count(), 0, 'no way to the checkout'); await shot(p, 'link-with-cart')
+    await p.goto(WEB + qr.path('T01'), { waitUntil: 'networkidle' })
+    await p.getByRole('button', { name: /^Review order/ }).waitFor(); await ctx.close()
+  })
+
+  it('a card replaced while the guest is at the checkout: the order is refused and does not turn into a takeaway', async () => {
+    const ctx = await phone(), p = await open(ctx, qr.path('T03')), start = (await orders()).length
+    await toCheckout(p)
+    const t = must(await j('GET', `/tables?restaurantSlug=${A}`, { token: owner.accessToken }), 200).find((x) => x.tableNumber === 'T03')
+    must(await j('POST', `/tables/${t.id}/new-qr`, { token: owner.accessToken }), 201)
+    await place(p)
+    const send = sheet(p).getByRole('button', { name: /Scan your table’s QR code to order/ }); await send.waitFor(); assert.ok(await send.isDisabled())
+    await sheet(p).getByText(/scan the QR code on your table again/i).first().waitFor(); await shot(p, 'replaced-at-checkout')
+    assert.equal(await sheet(p).getByRole('button', { name: 'Takeaway' }).count(), 0)
+    assert.equal(await sheet(p).getByLabel(/Pickup Customer Name/).count(), 0)
+    assert.equal((await orders()).length, start); await ctx.close()
+  })
+
+  it('the restaurant’s own takeaway link still takes takeaway orders, and points table guests to their QR code', async () => {
+    const ctx = await phone(), p = await open(ctx, `/r/${A}`); await toCheckout(p)
+    assert.ok(await sheet(p).getByRole('button', { name: 'Takeaway' }).isVisible())
+    assert.equal(await sheet(p).getByRole('button', { name: 'Dine-In' }).count(), 0)
+    assert.equal(await sheet(p).getByLabel(/Table Number/).count(), 0, 'no table can be typed in')
+    await sheet(p).getByText(/Scan the QR code on your table/).waitFor(); await ctx.close()
   })
 
   it('an outlet that only serves tables says to scan instead of offering a form that cannot work', async () => {
@@ -159,7 +190,7 @@ describe('editing the link', () => {
     const save = (orderTypes) => j('PATCH', `/restaurants/${A}/settings`, { token: owner.accessToken, body: { operations: { ...ops, orderTypes } } })
     must(await save({ dineIn: true, takeaway: false, delivery: false }), 200)
     try {
-      const ctx = await phone(), p = await open(ctx, `/r/${A}/t/T02`); await toCheckout(p)
+      const ctx = await phone(), p = await open(ctx, `/r/${A}`); await toCheckout(p)
       assert.ok(await sheet(p).getByRole('button', { name: /Scan your table’s QR code to order/ }).isDisabled()); await shot(p, 'dine-in-only'); await ctx.close()
     } finally { must(await save({ dineIn: true, takeaway: true, delivery: false }), 200) }
   })
