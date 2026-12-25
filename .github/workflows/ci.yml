@@ -112,7 +112,7 @@ jobs:
           (cd api && nohup node test/support/order-codes.mjs 4188 > ../codes.log 2>&1 &)
           sleep 2
           cd web && UAT_WEB=http://127.0.0.1:5173 UAT_CODES=http://127.0.0.1:4188 node --test test/e2e/launch-guest-checks.e2e.test.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: browser-test-logs
