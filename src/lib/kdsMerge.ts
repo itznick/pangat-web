@@ -42,6 +42,17 @@ export function reconcileTickets(current: Order[], fetched: Order[], fetchStarte
   return { tickets, missedNew }
 }
 
+/**
+ * A freshly read order list, corrected for what the live feed said while it was being read: an order that arrived after the read began
+ * is kept, and an order we already hold in a newer version is not set back to the older one.
+ */
+export function mergeOrderList(fetched: Order[], current: Order[], fetchStartedAt: number, arrivedAt: Record<string, number>): Order[] {
+  const held = new Map(current.map((o) => [o.id, o]))
+  const read = new Set(fetched.map((o) => o.id))
+  const late = current.filter((o) => !read.has(o.id) && (arrivedAt[o.id] ?? 0) >= fetchStartedAt)
+  return [...late, ...fetched.map((f) => (isStaleEvent(held.get(f.id), f) ? { ...f, ...held.get(f.id) } : f))]
+}
+
 /** A socket event is stale when we already hold a strictly newer copy of that order. */
 export function isStaleEvent(held: Order | undefined, incoming: Pick<Order, 'updatedAt'>): boolean {
   if (!held) return false

@@ -79,7 +79,11 @@ const recentWindowStart = () => new Date(Date.now() - 3 * 86_400_000).toISOStrin
 let kdsSocketListening = false
 /** when each ticket last arrived over the socket: lets a refetch keep tickets newer than its snapshot */
 const arrivedAt: Record<string, number> = {}
-let resyncInFlight: Promise<void> | null = null
+let resyncInFlight: { slug: string; done: Promise<void> } | null = null
+/** The kitchen this screen is showing (from the page address), and its outlet id once known: other outlets' events and answers are dropped */
+let shownSlug: string | null = null
+let shownOutletId: string | undefined
+const isOtherOutlet = (restaurantId?: string) => Boolean(restaurantId && shownOutletId && restaurantId !== shownOutletId)
 let wakeLockCtl: ReturnType<typeof createWakeLock> | null = null
 
 /** Tickets whose status change is on its way to the server: a second tap on the same ticket must not skip a stage. */
@@ -117,11 +121,20 @@ export const useKdsStore = create<KdsStore>((set, get) => ({
       set({ tickets: [], isLoading: false })
       return
     }
-    if (get().isLoading) return
+    if (get().isLoading && shownSlug === slug) return
+    if (shownSlug !== slug) {
+      if (shownSlug) set({ tickets: [], outOfStockIds: new Set<string>(), menuItems: [], categoryNames: {} }) // another kitchen's board
+      shownOutletId = undefined
+    }
+    shownSlug = slug
     set({ isLoading: true })
     useConnectionStore.getState().syncStarted()
+    const startedAt = Date.now()
+    get().initSocketSync(slug) // listen before reading, so an order placed during the read is not missed
     try {
       const outlet = await api.restaurants.get(slug).catch(() => null)
+      if (shownSlug !== slug) return
+      if (outlet?.id) shownOutletId = outlet.id
       const [orders, menu] = await Promise.all([
         // not swallowed: if the order list cannot be read the board must say so, not show an empty kitchen
         api.orders.list(slug, { status: 'OPEN', startDate: recentWindowStart(), limit: 100 }),
@@ -129,7 +142,8 @@ export const useKdsStore = create<KdsStore>((set, get) => ({
       ])
       const menuItems: MenuItem[] = menu?.items ?? (outlet?.id ? await api.menu.getItems(outlet.id).catch(() => []) : [])
 
-      const kdsTickets = Array.isArray(orders) ? orders.filter((o) => o && o.orderStatus !== 'COMPLETED' && o.orderStatus !== 'CANCELLED') : []
+      if (shownSlug !== slug) return
+      const kdsTickets = reconcileTickets(get().tickets, Array.isArray(orders) ? orders : [], startedAt, arrivedAt).tickets
       const outOfStock = new Set(
         Array.isArray(menuItems) ? menuItems.filter((m) => m && !m.isAvailable).map((m) => m.id) : []
       )
@@ -147,46 +161,47 @@ export const useKdsStore = create<KdsStore>((set, get) => ({
       })
 
       useConnectionStore.getState().syncFinished(true)
-      get().initSocketSync(slug)
     } catch (err) {
+      if (shownSlug !== slug) return
       console.error('Failed to fetch KDS tickets:', err)
       if ((err as { status?: number })?.status === 403 || (err as { status?: number })?.status === 402) set({ accessDenied: true })
       useConnectionStore.getState().syncFinished(false)
       set({ isLoading: false })
-      get().initSocketSync(slug) // still join the live room: events that arrive are real
     }
   },
 
   resync: (slug?: string) => {
     const target = slug || useAuthStore.getState().currentOutlet?.slug || useAuthStore.getState().user?.restaurantSlug
     if (!target) return Promise.resolve()
-    if (resyncInFlight) return resyncInFlight // overlapping triggers (reconnect + online + visible) collapse into one read
+    if (resyncInFlight?.slug === target) return resyncInFlight.done // overlapping triggers (reconnect + online + visible) collapse into one read
     const conn = useConnectionStore.getState()
     conn.syncStarted()
     const startedAt = Date.now()
-    resyncInFlight = (async () => {
+    const done = (async () => {
       try {
         joinKdsRoom(target) // make sure the live room is joined again with the current token
         // NOT swallowed: a failed read must leave the board as it is and say so, never show an empty kitchen
         const orders = await api.orders.list(target, { status: 'OPEN', startDate: recentWindowStart(), limit: 100 })
         const list = Array.isArray(orders) ? orders : []
+        useConnectionStore.getState().syncFinished(true)
+        if (shownSlug && shownSlug !== target) return
         set((s) => {
           const r = reconcileTickets(s.tickets, list, startedAt, arrivedAt)
           const ring = r.missedNew.length > 0 && s.soundEnabled && s.alertNewOrders
           const seen = r.missedNew.length > 0 && s.alertNewOrders
           return { tickets: r.tickets, accessDenied: false, chimeCount: ring ? s.chimeCount + 1 : s.chimeCount, newOrderSeq: seen ? s.newOrderSeq + 1 : s.newOrderSeq }
         })
-        useConnectionStore.getState().syncFinished(true)
       } catch (err) {
         const status = (err as { status?: number })?.status
         // 401 is handled globally (sign-out); 403/402 means the kitchen feed was withdrawn: show the notice, keep the last known board
         if (status === 403 || status === 402) set({ accessDenied: true })
         useConnectionStore.getState().syncFinished(false)
       } finally {
-        resyncInFlight = null
+        if (resyncInFlight?.slug === target) resyncInFlight = null
       }
     })()
-    return resyncInFlight
+    resyncInFlight = { slug: target, done }
+    return done
   },
 
   enableAudio: async () => {
@@ -210,6 +225,7 @@ export const useKdsStore = create<KdsStore>((set, get) => ({
     const socket = getSocket()
 
     socket.on('order:new', (order: Order) => {
+      if (isOtherOutlet(order.restaurantId)) return
       arrivedAt[order.id] = Date.now()
       set((s) => {
         const already = s.tickets.some((t) => t.id === order.id) // a replayed event must not ring the kitchen twice
@@ -233,20 +249,21 @@ export const useKdsStore = create<KdsStore>((set, get) => ({
       }
     })
 
-    socket.on('order:status', ({ orderId, status }: { orderId: string; status: OrderStatus }) => {
+    socket.on('order:status', ({ orderId, status, order }: { orderId: string; status: OrderStatus; order?: Order }) => {
       set((s) => {
         if (status === 'COMPLETED' || status === 'CANCELLED') {
           return { tickets: s.tickets.filter((t) => t.id !== orderId) }
         }
         const updated = s.tickets.map((t) =>
-          t.id === orderId ? { ...t, orderStatus: status, ...(status === 'READY' && !t.readyAt ? { readyAt: new Date().toISOString() } : {}) } : t
+          // updatedAt too: a list read just before this change must not put the ticket back in the earlier column
+          t.id === orderId ? { ...t, orderStatus: status, updatedAt: order?.updatedAt ?? t.updatedAt, ...(status === 'READY' && !t.readyAt ? { readyAt: new Date().toISOString() } : {}) } : t
         )
         // The kitchen display never chimes for READY: the cook just tapped it. The ready chime is for front-of-house (admin board).
         return { tickets: updated }
       })
     })
 
-    socket.on('order:updated', (order: Order) => {
+    socket.on('order:updated', ({ order }: { orderId: string; order: Order }) => {
       set((s) => {
         if (isStaleEvent(s.tickets.find((t) => t.id === order.id), order)) return {} // older than what we already show
         return { tickets: s.tickets.map((t) => (t.id === order.id ? { ...t, ...order } : t)) }
