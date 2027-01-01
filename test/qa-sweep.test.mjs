@@ -72,6 +72,9 @@ describe('each page names its browser tab', () => {
   })
 })
 
-describe('two logos on one page do not share gradients', () => {
-  it('makes its gradient ids per copy (a hidden copy used to blank the visible one)', () => assert.match(src('components/ui/PangatLogo.tsx'), /useId\(\)/))
+describe('two logos on one page do not blank each other', () => {
+  it('uses flat colours, or ids of its own per copy (a hidden copy used to blank the visible one)', () => {
+    const logo = src('components/ui/PangatLogo.tsx')
+    assert.ok(!/\bid=|url\(#/.test(logo) || /useId\(\)/.test(logo))
+  })
 })

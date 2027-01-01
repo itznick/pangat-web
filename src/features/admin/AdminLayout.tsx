@@ -152,7 +152,7 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
       { label: "Settings", icon: Settings, shortcut: "G S", onSelect: () => navigate("/admin/settings") },
       { label: "Plan and billing", icon: CreditCard, shortcut: "G B", onSelect: () => navigate("/admin/subscription") },
     ] : []),
-    { label: "Two-factor sign-in", icon: ShieldCheck, onSelect: () => navigate("/account/security") },
+    { label: "Two-step sign-in", icon: ShieldCheck, onSelect: () => navigate("/account/security") },
     { label: "Keyboard shortcuts", icon: Keyboard, shortcut: "?", onSelect: () => setShortcuts(true), divider: true },
     { label: "What’s new", icon: Sparkles, onSelect: () => setChangelog(true) },
     // the support desk is for owners and managers; other staff get the WhatsApp help every console page links to
@@ -218,7 +218,7 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
       <SidebarContent>
         {/* Group 1: Operations */}
         <SidebarGroup>
-          <SidebarGroupLabel>Operations</SidebarGroupLabel>
+          <SidebarGroupLabel>Every day</SidebarGroupLabel>
           <SidebarMenu>
             {OPERATIONS_NAV.filter((item) => canSeeNav(item, user?.role)).map((item) => {
               const isActive = location.pathname === item.path
@@ -257,7 +257,7 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
 
         {/* Group 2: Management (nothing in it for floor staff) */}
         {managementNav.length > 0 && <SidebarGroup>
-          <SidebarGroupLabel>Management</SidebarGroupLabel>
+          <SidebarGroupLabel>Set up</SidebarGroupLabel>
           <SidebarMenu>
             {managementNav.map((item) => {
               const isActive = location.pathname === item.path
@@ -296,7 +296,7 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
 
         {/* Group 3: Live Stations */}
         <SidebarGroup>
-          <SidebarGroupLabel>Live Stations</SidebarGroupLabel>
+          <SidebarGroupLabel>Screens</SidebarGroupLabel>
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton
@@ -360,7 +360,7 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
         <UserMenu
           name={user?.name || "Team member"}
           email={user?.email}
-          roleLabel={(user?.role || "SUPER_OWNER").replace(/_/g, " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase())}
+          roleLabel={{ SUPER_OWNER: "Owner", STORE_MANAGER: "Manager", CASHIER: "Cashier", STEWARD: "Steward", CHEF: "Chef" }[user?.role as string] ?? "Pangat team"}
           entries={menuEntries}
           collapsed={collapsed}
         />
@@ -604,16 +604,16 @@ export function AdminLayout() {
     })),
     {
       id: "kds",
-      label: "Open kitchen display",
-      group: "Stations",
+      label: "Open the kitchen screen",
+      group: "Screens",
       icon: MonitorSpeaker,
       keywords: "kds kitchen tickets",
       run: () => window.open(`/kds/${currentOutlet?.slug || "main"}`, "_blank"),
     },
     {
       id: "diner",
-      label: "Preview guest menu",
-      group: "Stations",
+      label: "Open the guest menu",
+      group: "Screens",
       icon: Smartphone,
       keywords: "diner qr customer",
       run: () => {
@@ -644,11 +644,11 @@ export function AdminLayout() {
     { id: "support", label: "Help", group: "Help", icon: LifeBuoy, keywords: "ticket contact issue bug complaint", run: () => (canSeeNav(SUPPORT_NAV, user?.role) ? navigate("/admin/support") : void window.open(SUPPORT_WHATSAPP, "_blank", "noopener")) },
   ]
   const shortcutRows = [
-    { keys: "Ctrl K", label: "Open the command palette" },
-    { keys: "?", label: "Show keyboard shortcuts" },
+    { keys: "Ctrl K", label: "Search" },
+    { keys: "?", label: "These shortcuts" },
     ...visibleNav.filter((n) => GO_LABEL[n.path]).map((n) => ({ keys: GO_LABEL[n.path], label: `Go to ${n.label}` })),
     ...(canAdminOutlet ? [{ keys: "G S", label: "Open settings" }, { keys: "G B", label: "Open plan and billing" }] : []),
-    { keys: "Ctrl B", label: "Show or hide the sidebar" },
+    { keys: "Ctrl B", label: "Show or hide the menu" },
   ]
 
   const handleExitImpersonation = () => {

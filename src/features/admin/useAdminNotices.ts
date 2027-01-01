@@ -88,7 +88,7 @@ export function useAdminNotices(navigate: (to: string) => void) {
         icon: PackageX,
         title: `${empty.length} ingredient${empty.length > 1 ? "s" : ""} out of stock`,
         body: empty.slice(0, 3).map((i) => i.name).join(", "),
-        actionLabel: "Open inventory",
+        actionLabel: "Open stock",
         action: () => navigate("/admin/inventory"),
       })
     const low = alerts?.lowStock ?? []
@@ -99,7 +99,7 @@ export function useAdminNotices(navigate: (to: string) => void) {
         icon: AlertTriangle,
         title: `${low.length} ingredient${low.length > 1 ? "s" : ""} running low`,
         body: low.slice(0, 3).map((i) => i.name).join(", "),
-        actionLabel: "Open inventory",
+        actionLabel: "Open stock",
         action: () => navigate("/admin/inventory"),
       })
 

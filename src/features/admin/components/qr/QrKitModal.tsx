@@ -2,11 +2,16 @@ import * as React from "react"
 import { useOnChange } from "@/hooks/useOnChange"
 import { useModal } from "@/hooks/useModal"
 import { createPortal } from "react-dom"
-import { Check, ChevronLeft, ChevronRight, Copy, Download, Printer, QrCode, X } from "lucide-react"
+import { Check, ChevronLeft, ChevronRight, Copy, Download, Printer } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { ChoiceMark, choiceRow } from "@/components/ui/choice"
+import { FilterChips } from "@/components/ui/chips"
+import { CloseButton } from "@/components/ui/close-button"
+import { selectClass } from "@/components/ui/field"
+import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 import { guestMenuPath } from "@/lib/tableLink"
 import { LAYOUTS, QrStandee, qrDataUrl, useQrDataUrl, type StandeeLayout, type StandeeTheme } from "./QrStandee"
-import "@/features/landing/landing.css"
 
 export interface KitTable {
   label: string
@@ -120,88 +125,61 @@ export function QrKitModal({ open, onClose, outletName, outletSlug, upiVpa, tabl
 
   return createPortal(
     <>
-      <div ref={modalRef} role="dialog" aria-modal="true" aria-label="Table QR cards" className="lp fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto p-3 sm:items-center sm:p-6">
-        <div className="fixed inset-0 bg-black/70 animate-in fade-in duration-200" onClick={onClose} />
-        <div className="relative my-auto w-full max-w-[880px] overflow-hidden rounded-[1.6rem] border border-white/10 bg-surface-low shadow-[0_40px_120px_-20px_rgba(0,0,0,0.95)] animate-in fade-in zoom-in-95 slide-in-from-bottom-2 duration-200">
-          <div className="flex items-center justify-between gap-4 border-b border-white/[0.07] px-6 py-4 sm:px-8">
-            <div className="flex items-center gap-3.5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-zinc-200"><QrCode className="h-[18px] w-[18px]" /></span>
-              <div>
-                <h2 className="font-heading text-lg font-semibold text-white">{many ? "Table QR cards" : `${tableText(table.label)} QR card`}</h2>
-                <p className="text-sm text-zinc-500">{outletName}{many ? ` · ${tables.length} tables` : ""}</p>
-              </div>
+      <div ref={modalRef} role="dialog" aria-modal="true" aria-label="Table QR cards" className="fixed inset-0 z-[60] flex items-end justify-center p-2 text-ink sm:items-center sm:p-6">
+        <div className="fixed inset-0 bg-black/50 animate-in fade-in duration-200" onClick={onClose} />
+        <div className="relative grid max-h-[calc(100dvh-1rem)] w-full max-w-[880px] overflow-y-auto rounded-[28px] bg-surface-low shadow-[var(--float)] animate-in fade-in zoom-in-95 duration-200 md:grid-cols-2">
+          <div className="flex min-w-0 flex-col items-center justify-center gap-5 bg-surface-mid p-6">
+            <div className="w-full" style={{ maxWidth: prefs.layout === "tent" ? 250 : 220 }}>
+              <QrStandee layout={prefs.layout} theme={prefs.theme} outletName={outletName} tableLabel={tableText(table.label)} section={table.section} qr={qr} url={url} upiVpa={upiVpa} showUrl={prefs.showUrl} showUpi={prefs.showUpi} />
             </div>
-            <button onClick={onClose} type="button" className="flex h-11 w-11 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-white/10 hover:text-white" aria-label="Close"><X className="h-5 w-5" /></button>
+            {many && (
+              <div className="flex w-full max-w-[300px] items-center gap-2">
+                <Button type="button" variant="secondary" size="icon" onClick={() => setIdx((i) => (i - 1 + tables.length) % tables.length)} aria-label="Previous table"><ChevronLeft className="h-5 w-5" /></Button>
+                <select value={idx} onChange={(e) => setIdx(Number(e.target.value))} aria-label="Choose table" className={cn(selectClass, "min-w-0 flex-1")}>
+                  {tables.map((t, i) => <option key={t.label + i} value={i}>{tableText(t.label)}{t.section ? `, ${t.section}` : ""}</option>)}
+                </select>
+                <Button type="button" variant="secondary" size="icon" onClick={() => setIdx((i) => (i + 1) % tables.length)} aria-label="Next table"><ChevronRight className="h-5 w-5" /></Button>
+              </div>
+            )}
           </div>
 
-          <div className="grid max-h-[calc(100dvh-9rem)] gap-0 overflow-y-auto md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-            {/* Preview */}
-            <div className="relative flex min-w-0 flex-col items-center justify-center gap-5 border-b border-white/[0.07] bg-[radial-gradient(ellipse_70%_60%_at_50%_40%,rgba(16,185,129,0.10),transparent)] p-6 sm:p-8 md:border-b-0 md:border-r">
-              <div className="w-full drop-shadow-[0_30px_50px_rgba(0,0,0,0.6)]" style={{ maxWidth: prefs.layout === "tent" ? 270 : 230 }}>
-                <QrStandee layout={prefs.layout} theme={prefs.theme} outletName={outletName} tableLabel={tableText(table.label)} section={table.section} qr={qr} url={url} upiVpa={upiVpa} showUrl={prefs.showUrl} showUpi={prefs.showUpi} />
-              </div>
-              {many && (
-                <div className="flex w-full max-w-[300px] items-center justify-between gap-2">
-                  <button onClick={() => setIdx((i) => (i - 1 + tables.length) % tables.length)} className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 text-zinc-300 transition-colors hover:bg-white/10" aria-label="Previous table"><ChevronLeft className="h-4 w-4" /></button>
-                  <select value={idx} onChange={(e) => setIdx(Number(e.target.value))} aria-label="Choose table" className="h-9 min-w-0 flex-1 rounded-full border border-white/10 bg-surface-low px-3 text-center text-sm text-zinc-200 outline-none">
-                    {tables.map((t, i) => <option key={t.label + i} value={i}>{tableText(t.label)}{t.section ? ` · ${t.section}` : ""}</option>)}
-                  </select>
-                  <button onClick={() => setIdx((i) => (i + 1) % tables.length)} className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 text-zinc-300 transition-colors hover:bg-white/10" aria-label="Next table"><ChevronRight className="h-4 w-4" /></button>
-                </div>
+          <div className="min-w-0 space-y-5 p-6">
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="font-heading text-2xl font-semibold leading-[30px]">{many ? "QR cards for your tables" : `QR card for ${tableText(table.label)}`}</h2>
+              <CloseButton onClick={onClose} />
+            </div>
+
+            <fieldset className="space-y-2">
+              <legend className="mb-1.5 text-[15px] font-semibold">Size</legend>
+              {(Object.keys(LAYOUTS) as StandeeLayout[]).map((k) => (
+                <label key={k} className={choiceRow(prefs.layout === k)}>
+                  <input type="radio" name="qr-size" className="sr-only" checked={prefs.layout === k} onChange={() => update({ layout: k })} />
+                  <ChoiceMark on={prefs.layout === k} />
+                  <span className="min-w-0 flex-1"><span className="block font-semibold">{LAYOUTS[k].label}</span><span className="block text-sm">{LAYOUTS[k].hint}</span></span>
+                </label>
+              ))}
+            </fieldset>
+
+            <FilterChips label="Colour" value={prefs.theme} onChange={(theme) => update({ theme })} chips={[{ value: "light", label: "Light, uses less ink" }, { value: "dark", label: "Dark" }]} />
+
+            <div className="space-y-1">
+              <Row id="qr-url" label="Print the link under the code" checked={prefs.showUrl} onChange={(v) => update({ showUrl: v })} />
+              {upiVpa && <Row id="qr-upi" label="Print your UPI ID" checked={prefs.showUpi} onChange={(v) => update({ showUpi: v })} />}
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {many ? (
+                <>
+                  <Button type="button" onClick={() => void startPrint(true)} disabled={busy}><Printer className="h-5 w-5" /> Print all {tables.length}</Button>
+                  <Button type="button" variant="secondary" onClick={() => void startPrint(false)} disabled={busy || !qr}>Print this one</Button>
+                </>
+              ) : (
+                <Button type="button" onClick={() => void startPrint(false)} disabled={busy || !qr}><Printer className="h-5 w-5" /> Print</Button>
               )}
+              <Button type="button" variant="ghost" onClick={() => void downloadQr()} disabled={!qr}><Download className="h-5 w-5" /> Save picture</Button>
+              <Button type="button" variant="ghost" onClick={copy}>{copied ? <Check className="h-5 w-5" /> : <Copy className="h-5 w-5" />} {copied ? "Copied" : "Copy link"}</Button>
             </div>
-
-            {/* Controls */}
-            <div className="min-w-0 space-y-6 p-6 sm:p-8">
-              <Group label="Format">
-                <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
-                  {(Object.keys(LAYOUTS) as StandeeLayout[]).map((k) => (
-                    <button key={k} onClick={() => update({ layout: k })} aria-pressed={prefs.layout === k} className={cn("rounded-xl border p-3 text-left transition-colors", prefs.layout === k ? "border-emerald-400/50 bg-emerald-400/[0.07]" : "border-white/10 hover:border-white/20")}>
-                      <p className="text-sm font-medium text-white">{LAYOUTS[k].label}</p>
-                      <p className="mt-0.5 text-xs text-zinc-500">{LAYOUTS[k].hint}</p>
-                    </button>
-                  ))}
-                </div>
-              </Group>
-
-              <Group label="Style">
-                <div className="flex rounded-full border border-white/10 bg-white/[0.04] p-1 text-sm">
-                  {(["light", "dark"] as const).map((t) => (
-                    <button key={t} onClick={() => update({ theme: t })} aria-pressed={prefs.theme === t} className={cn("flex-1 rounded-full py-1.5 capitalize transition-colors", prefs.theme === t ? "bg-white text-zinc-950" : "text-zinc-400 hover:text-white")}>
-                      {t === "light" ? "Light (saves ink)" : "Dark"}
-                    </button>
-                  ))}
-                </div>
-                <div className="mt-3 space-y-2.5">
-                  <Toggle checked={prefs.showUrl} onChange={(v) => update({ showUrl: v })} label="Show link under the QR" />
-                  <Toggle checked={prefs.showUpi} onChange={(v) => update({ showUpi: v })} label="Show settlement UPI ID" disabled={!upiVpa} />
-                </div>
-              </Group>
-
-              <Group label="Link">
-                <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-1.5 pl-3.5">
-                  <span className="min-w-0 flex-1 truncate tabular-nums text-xs text-zinc-400">{url}</span>
-                  <button onClick={copy} className="flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs text-zinc-200 transition-colors hover:bg-white/10">
-                    {copied ? <><Check className="h-3.5 w-3.5 text-emerald-300" /> Copied</> : <><Copy className="h-3.5 w-3.5" /> Copy</>}
-                  </button>
-                </div>
-              </Group>
-
-              <div className="space-y-2.5 pt-1">
-                <button onClick={() => void startPrint(false)} disabled={busy || !qr} className="lp-btn lp-btn-primary w-full !h-11 !text-sm disabled:opacity-50">
-                  <Printer className="h-4 w-4" /> Print this card
-                </button>
-                {many && (
-                  <button onClick={() => void startPrint(true)} disabled={busy} className="lp-btn lp-btn-ghost w-full !h-11 !text-sm">
-                    <Printer className="h-4 w-4" /> Print all {tables.length} · {spec.perSheet}
-                  </button>
-                )}
-                <button onClick={() => void downloadQr()} disabled={!qr} className="flex h-10 w-full items-center justify-center gap-2 rounded-xl text-sm text-zinc-400 transition-colors hover:bg-white/[0.05] hover:text-white disabled:opacity-50">
-                  <Download className="h-4 w-4" /> Download QR only (PNG, 1024 px)
-                </button>
-              </div>
-              <p className="text-xs leading-relaxed text-zinc-500">Print at 100% scale on A4 and trim to size. Light cards use the least ink.</p>
-            </div>
+            <p className="text-sm leading-5 text-ink-2">{spec.perSheet}. Print at 100% size, then cut.</p>
           </div>
         </div>
       </div>
@@ -231,22 +209,11 @@ export function QrKitModal({ open, onClose, outletName, outletSlug, upiVpa, tabl
   )
 }
 
-function Group({ label, children }: { label: string; children: React.ReactNode }) {
+function Row({ id, label, checked, onChange }: { id: string; label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <div>
-      <p className="mb-2.5 text-sm text-zinc-500">{label}</p>
-      {children}
+    <div className="flex min-h-12 items-center justify-between gap-4">
+      <label htmlFor={id} className="text-base">{label}</label>
+      <Switch id={id} checked={checked} onCheckedChange={onChange} />
     </div>
-  )
-}
-
-function Toggle({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
-  return (
-    <button type="button" role="switch" aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)} className="flex w-full items-center justify-between gap-3 text-left text-sm text-zinc-300 disabled:opacity-40">
-      <span>{label}</span>
-      <span className={cn("relative h-5 w-9 shrink-0 rounded-full transition-colors", checked ? "bg-emerald-500" : "bg-white/15")}>
-        <span className={cn("absolute top-0.5 h-4 w-4 rounded-full bg-[#ffffff] shadow transition-all", checked ? "left-[18px]" : "left-0.5")} />
-      </span>
-    </button>
   )
 }

@@ -68,8 +68,8 @@ describe('a list that could not be loaded is never "you have none"', () => {
   })
   it('notifications: not "all caught up"', async () => {
     const p = await open('/admin/dashboard', { broken: ['inbox', 'feedback'] })
-    await p.getByRole('button', { name: /^Notifications/ }).click()
-    await seen(p, 'Notifications could not be loaded').waitFor(); await shot(p, 'notifications'); await gone(p, /all caught up/); await p.context().close()
+    await p.getByRole('button', { name: /^Notices/ }).click()
+    await seen(p, 'Notices could not be loaded').waitFor(); await shot(p, 'notifications'); await gone(p, /all caught up/); await p.context().close()
   })
 })
 

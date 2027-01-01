@@ -5,6 +5,9 @@ import { createPortal } from "react-dom"
 import { cn } from "@/lib/utils"
 
 // Simple Dialog implementation
+/** Links the title to its dialog, so a screen reader says the name when it opens */
+const TitleId = React.createContext<string | undefined>(undefined)
+
 interface DialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -20,6 +23,7 @@ const Dialog = ({ open, onOpenChange, children }: DialogProps) => {
   // rail on tablets and desktops. The page's light-mode palette (.df / .lp) is carried over so colours stay the same.
   const anchor = React.useRef<HTMLSpanElement>(null)
   const [theme, setTheme] = React.useState<string | null>(null)
+  const titleId = React.useId()
   React.useLayoutEffect(() => {
     if (!open) return
     const el = anchor.current
@@ -35,7 +39,7 @@ const Dialog = ({ open, onOpenChange, children }: DialogProps) => {
       <span ref={anchor} hidden />
       {theme !== null && createPortal(
         <div className={theme || "plain-dialog"}>
-          <div ref={ref} role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-end justify-center p-2 sm:items-center sm:p-4">
+          <TitleId.Provider value={titleId}><div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} className="fixed inset-0 z-50 flex items-end justify-center p-2 sm:items-center sm:p-4">
             <div
               className="fixed inset-0 bg-black/50"
               onClick={() => onOpenChange(false)}
@@ -43,7 +47,7 @@ const Dialog = ({ open, onOpenChange, children }: DialogProps) => {
             <div className="relative z-50 w-full max-w-[calc(100vw-1rem)] sm:max-w-lg">
               {children}
             </div>
-          </div>
+          </div></TitleId.Provider>
         </div>,
         document.body,
       )}
@@ -68,7 +72,7 @@ const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
 )
 
 const DialogTitle = ({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
-  <h2 className={cn("font-heading text-2xl font-semibold leading-[30px] text-ink", className)} {...props} />
+  <h2 id={React.useContext(TitleId)} className={cn("font-heading text-2xl font-semibold leading-[30px] text-ink", className)} {...props} />
 )
 
 const DialogDescription = ({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) => (

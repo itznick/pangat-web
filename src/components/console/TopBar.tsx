@@ -1,3 +1,4 @@
+import { Keys } from "@/components/ui/kbd"
 import * as React from "react"
 import { Tooltip } from "@/components/ui/tooltip"
 import { ChevronRight, LifeBuoy, MessageSquareText, Search } from "lucide-react"
@@ -49,8 +50,7 @@ export function TopBar({ trail, mobileTitle, notices, noticesLoading, noticesFai
         <Search className="h-4 w-4 shrink-0" />
         <span className="flex-1 truncate text-left">Search pages and actions</span>
         <span className="flex gap-1">
-          <kbd className="rounded-md bg-surface-low px-1.5 py-0.5 text-[13px] text-ink-2">{isMac ? "⌘" : "Ctrl"}</kbd>
-          <kbd className="rounded-md bg-surface-low px-1.5 py-0.5 text-[13px] text-ink-2">K</kbd>
+          <Keys keys={isMac ? "⌘ K" : "Ctrl K"} />
         </span>
       </button>
 

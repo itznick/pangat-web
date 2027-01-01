@@ -86,7 +86,7 @@ describe('What each role sees', () => {
       const forbidden = role === 'STEWARD' ? '/admin/orders' : role === 'CASHIER' ? '/admin/reports' : null
       if (forbidden) {
         await page.goto(WEB + forbidden, { waitUntil: 'networkidle' })
-        await page.getByText('Access Restricted').waitFor({ timeout: 10000 })
+        await page.getByText('You cannot open this page').waitFor({ timeout: 10000 })
       }
       assert.deepEqual(page.problems, [])
       await ctx.close()

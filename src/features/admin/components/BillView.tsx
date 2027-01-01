@@ -1,5 +1,6 @@
 import * as React from "react"
-import { Loader2, AlertTriangle } from "lucide-react"
+import { Loader2 } from "lucide-react"
+import { Banner } from "@/components/ui/status"
 import { api, errMsg, type BillDocument } from "@/lib/api"
 import { Link } from "react-router"
 
@@ -28,8 +29,8 @@ export function BillView({ orderId, token, footer, showSetupHints = false }: { o
     }
   }, [orderId, token])
 
-  if (error) return <p role="alert" className="flex items-center gap-2 p-6 text-sm text-rose-500"><AlertTriangle className="h-4 w-4" /> {error}</p>
-  if (!bill) return <p className="flex items-center gap-2 p-6 text-sm text-zinc-500"><Loader2 className="h-4 w-4 animate-spin" /> Loading bill…</p>
+  if (error) return <Banner tone="stop" title="The bill could not be loaded" className="m-5">{error}</Banner>
+  if (!bill) return <p className="flex items-center gap-2 p-6 text-base text-ink-2"><Loader2 className="h-5 w-5 animate-spin" /> Loading the bill…</p>
 
   const r = bill.restaurant
   const missing = [!r.gstin && "GSTIN", !r.fssaiLicense && "FSSAI licence number"].filter(Boolean) as string[]
@@ -37,22 +38,22 @@ export function BillView({ orderId, token, footer, showSetupHints = false }: { o
   return (
     <div className="space-y-3 p-5">
       {showSetupHints && missing.length > 0 && (
-        <div className="print:hidden rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-[12px] text-amber-700 dark:text-amber-300">
-          This bill has no {missing.join(" or ")}. The law requires them on bills. Add {missing.length > 1 ? "them" : "it"} in <Link to="/admin/settings" className="font-semibold underline">Settings → Tax</Link>.
-        </div>
+        <Banner tone="care" title={`This bill has no ${missing.join(" or ")}`} className="print:hidden">
+          The law asks for {missing.length > 1 ? "them" : "it"}. <Link to="/admin/settings?section=tax" className="font-semibold underline underline-offset-4">Add {missing.length > 1 ? "them" : "it"} in Settings</Link>
+        </Banner>
       )}
 
-      <div id="bill-print" className="mx-auto w-full max-w-[22rem] bg-white p-4 text-[12px] leading-snug text-zinc-900">
+      <div id="bill-print" className="mx-auto w-full max-w-[22rem] bg-white p-4 text-[13px] leading-snug text-black">
         <div className="text-center">
           <p className="text-[15px] font-bold">{r.name}</p>
           {r.branchArea && <p>{r.branchArea}</p>}
           {r.phone && <p>Ph: {r.phone}</p>}
           <p className="mt-1">{r.gstin ? `GSTIN: ${r.gstin}` : "GSTIN: not registered"}</p>
           {r.fssaiLicense && <p>FSSAI Lic. No.: {r.fssaiLicense}</p>}
-          <p className="mt-2 text-[13px] font-bold uppercase tracking-wide">{bill.status === "ISSUED" ? "Tax Invoice" : "Provisional bill (payment pending)"}</p>
+          <p className="mt-2 text-sm font-bold">{bill.status === "ISSUED" ? "Tax invoice" : "Not paid yet. This is not a tax invoice."}</p>
         </div>
 
-        <div className="mt-3 space-y-0.5 border-y border-dashed border-zinc-400 py-2">
+        <div className="mt-3 space-y-0.5 border-y border-dashed border-neutral-400 py-2">
           <div className={row}><span>Bill No.</span><span className="tabular-nums font-semibold">{bill.billNumber ?? "to be issued on payment"}</span></div>
           <div className={row}><span>Date</span><span>{when(bill.issuedAt ?? bill.order.createdAt)}</span></div>
           <div className={row}><span>{TYPE[bill.order.type] ?? bill.order.type}</span><span>{bill.order.type === "DINE_IN" ? `Table ${bill.order.table ?? "-"}` : bill.order.customerName ?? ""}</span></div>
@@ -60,11 +61,11 @@ export function BillView({ orderId, token, footer, showSetupHints = false }: { o
         </div>
 
         <table className="mt-2 w-full">
-          <thead><tr className="border-b border-zinc-300 text-left"><th className="py-1 font-semibold">Item</th><th className="py-1 text-right font-semibold">Qty</th><th className="py-1 text-right font-semibold">Rate</th><th className="py-1 text-right font-semibold">Amount</th></tr></thead>
+          <thead><tr className="border-b border-neutral-300 text-left"><th className="py-1 font-semibold">Item</th><th className="py-1 text-right font-semibold">Qty</th><th className="py-1 text-right font-semibold">Rate</th><th className="py-1 text-right font-semibold">Amount</th></tr></thead>
           <tbody>
             {bill.items.map((i, idx) => (
               <tr key={idx} className="align-top">
-                <td className="py-1 pr-2">{i.name}{i.modifiers.length > 0 && <span className="block text-[10.5px] text-zinc-500">+ {i.modifiers.join(", ")}</span>}</td>
+                <td className="py-1 pr-2">{i.name}{i.modifiers.length > 0 && <span className="block text-xs text-neutral-600">+ {i.modifiers.join(", ")}</span>}</td>
                 <td className="py-1 text-right tabular-nums">{i.quantity}</td>
                 <td className="py-1 text-right tabular-nums">{i.unitPrice.toFixed(2)}</td>
                 <td className="py-1 text-right tabular-nums">{i.amount.toFixed(2)}</td>
@@ -73,7 +74,7 @@ export function BillView({ orderId, token, footer, showSetupHints = false }: { o
           </tbody>
         </table>
 
-        <div className="mt-2 space-y-0.5 border-t border-dashed border-zinc-400 pt-2 tabular-nums">
+        <div className="mt-2 space-y-0.5 border-t border-dashed border-neutral-400 pt-2 tabular-nums">
           {bill.gstOnCharges ? (
             <>
               {/* Service charge and delivery fee are part of the taxable value, so they come before GST (T-097) */}
@@ -93,18 +94,18 @@ export function BillView({ orderId, token, footer, showSetupHints = false }: { o
               {bill.deliveryFee > 0 && <div className={row}><span>Delivery fee</span><span>{bill.deliveryFee.toFixed(2)}</span></div>}
             </>
           )}
-          <div className={`${row} border-t border-zinc-400 pt-1.5 text-[14px] font-bold`}><span>Total</span><span>{inr(bill.total)}</span></div>
+          <div className={`${row} border-t border-neutral-400 pt-1.5 text-[14px] font-bold`}><span>Total</span><span>{inr(bill.total)}</span></div>
         </div>
 
         {bill.creditNotes.length > 0 && (
-          <div className="mt-3 border-t border-dashed border-zinc-400 pt-2">
-            <p className="font-semibold uppercase tracking-wide">Credit notes</p>
+          <div className="mt-3 border-t border-dashed border-neutral-400 pt-2">
+            <p className="font-semibold">Credit notes</p>
             {bill.creditNotes.map((c) => (
               <div key={c.number} className="mt-0.5">
-                <div className={row}><span><span className="tabular-nums">{c.number}</span>{c.reason ? ` · ${c.reason}` : ""}</span><span className="tabular-nums">-{c.amount.toFixed(2)}</span></div>
+                <div className={row}><span><span className="tabular-nums">{c.number}</span>{c.reason ? `, ${c.reason}` : ""}</span><span className="tabular-nums">-{c.amount.toFixed(2)}</span></div>
                 {/* the tax this credit note reverses (T-116); older credit notes carry no split */}
                 {c.gst && c.taxableValue != null && (
-                  <div className="pl-3 text-[11px] text-zinc-500 tabular-nums">Taxable {c.taxableValue.toFixed(2)} · CGST {c.gst.cgst.toFixed(2)} · SGST {c.gst.sgst.toFixed(2)}</div>
+                  <div className="pl-3 text-xs text-neutral-600 tabular-nums">Taxable {c.taxableValue.toFixed(2)}, CGST {c.gst.cgst.toFixed(2)}, SGST {c.gst.sgst.toFixed(2)}</div>
                 )}
               </div>
             ))}
@@ -112,8 +113,8 @@ export function BillView({ orderId, token, footer, showSetupHints = false }: { o
           </div>
         )}
 
-        {footer && <p className="mt-3 border-t border-dashed border-zinc-400 pt-2 text-center">{footer}</p>}
-        <p className="mt-2 text-center text-[10px] text-zinc-500">This is a computer-generated invoice.</p>
+        {footer && <p className="mt-3 border-t border-dashed border-neutral-400 pt-2 text-center">{footer}</p>}
+        <p className="mt-2 text-center text-xs text-neutral-600">This is a computer-generated invoice.</p>
       </div>
     </div>
   )

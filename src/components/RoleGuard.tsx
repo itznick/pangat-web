@@ -7,8 +7,12 @@ import * as React from 'react'
 import { Navigate } from 'react-router'
 import { useAuthStore } from '@/stores/useAuthStore'
 import type { UserRole } from '@/types/domain'
-import { ShieldAlert, Lock, UtensilsCrossed } from 'lucide-react'
+import { Lock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty'
+import { Banner } from '@/components/ui/status'
+
+const ROLE_WORD: Record<string, string> = { SUPER_OWNER: 'owner', STORE_MANAGER: 'manager', CASHIER: 'cashier', STEWARD: 'steward', CHEF: 'chef', PLATFORM_SUPER_ADMIN: 'Pangat team' }
 
 interface RoleGuardProps {
   allowedRoles?: UserRole[]
@@ -50,50 +54,19 @@ export function RoleGuard({
     return <>{fallback}</>
   }
 
-  // Inline permission warning banner
-  if (inline) {
-    return (
-      <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-amber-200">
-        <div className="flex items-center gap-2">
-          <Lock className="h-4 w-4 text-amber-400 shrink-0" />
-          <p className="text-xs font-semibold">Permission Restricted</p>
-        </div>
-        <p className="mt-1 text-xs text-amber-300/80">
-          This section requires <span className="font-bold underline">{allowedRoles.join(' or ')}</span> privilege.
-          You are currently logged in as <span className="font-bold">{currentRole}</span>.
-        </p>
-      </div>
-    )
-  }
+  const needed = allowedRoles.map((r) => ROLE_WORD[r] ?? r.toLowerCase()).join(' or ')
+  if (inline) return <Banner tone="quiet" icon={Lock} title={`Only the ${needed} can use this`}>Ask them if you need it.</Banner>
 
-  // Full page access restriction
   return (
-    <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center">
-      <div className="w-14 h-14 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 mb-4  ">
-        <ShieldAlert className="w-7 h-7" />
-      </div>
-      <h2 className="text-xl font-bold text-zinc-900 dark:text-white mb-2">Access Restricted</h2>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400 max-w-md mb-6">
-        Your current role (<span className="text-rose-600 dark:text-rose-400 font-semibold">{currentRole}</span>) does not have
-        permission to view this screen. Required roles:{' '}
-        <span className="text-zinc-800 dark:text-zinc-200 font-medium">{allowedRoles.join(', ')}</span>.
-      </p>
-      <div className="flex items-center gap-3">
-        <Button
-          variant="outline"
-          onClick={() => window.history.back()}
-          className="border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white"
-        >
-          Go Back
-        </Button>
-        <a
-          href={`/kds/${outletSlug}`}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition-colors"
-        >
-          <UtensilsCrossed className="w-4 h-4" />
-          Switch to KDS
-        </a>
-      </div>
-    </div>
+    <section className="grid min-h-[60vh] place-items-center p-4">
+      <EmptyState
+        tone="stop"
+        icon={Lock}
+        title="You cannot open this page"
+        action={<Button onClick={() => window.history.back()}>Go back</Button>}
+      >
+        It is for the {needed}. You are signed in as {ROLE_WORD[currentRole] ?? currentRole.toLowerCase()}.
+      </EmptyState>
+    </section>
   )
 }

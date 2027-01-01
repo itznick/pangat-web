@@ -99,7 +99,7 @@ export function AdminSubscriptionPage() {
                     <h2 className="font-heading text-xl font-semibold leading-[26px]">{plan.name}</h2>
                     <StatusPill status={b.status} />
                   </div>
-                  <p className="mt-3 font-heading text-[2rem] font-semibold leading-10">{inr(plan.pricing?.basePrice ?? plan.basePrice)}<span className="text-base font-normal text-ink-2"> a {plan.billingInterval === "YEARLY" ? "year" : "month"} + {plan.taxPercentage}% GST</span></p>
+                  <p className="mt-3 font-heading text-[2rem] font-semibold leading-10">{plan.basePrice > 0 ? <>{inr(plan.pricing?.basePrice ?? plan.basePrice)}<span className="text-base font-normal text-ink-2"> a {plan.billingInterval === "YEARLY" ? "year" : "month"} + {plan.taxPercentage}% GST</span></> : "Free"}</p>
                   <dl className="mt-4 divide-y divide-line">
                     {ended ? (
                       <Fact name="Ended on">{fmtDate(b.periodEnd, { day: "numeric", month: "long", year: "numeric" })}</Fact>

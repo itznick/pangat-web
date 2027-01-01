@@ -1,1198 +1,315 @@
-// ─────────────────────────────────────────────────────────────────────────────
-import { PasswordInput } from "@/components/ui/password-input"
-// Public Onboarding Flow – Multi-Tenant Brand & Outlet Provisioning Wizard
-// 6-step interactive workflow with live table generator & menu presets.
-// ─────────────────────────────────────────────────────────────────────────────
-
 import * as React from 'react'
-import { useNavigate } from 'react-router'
-import {
-  Building2,
-  Store,
-  User,
-  Mail,
-  Lock,
-  Phone,
-  QrCode,
-  Sparkles,
-  ArrowRight,
-  ArrowLeft,
-  CheckCircle2,
-  Layers,
-  UtensilsCrossed,
-  ShieldCheck,
-  Check,
-  Users,
-  KeyRound,
-  ExternalLink,
-  Printer,
-  MapPin,
-  Minus,
-  Plus,
-} from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Link, useNavigate } from 'react-router'
+import { ArrowRight, Check, Loader2, Printer } from 'lucide-react'
+import { AuthLayout } from '@/features/auth/AuthLayout'
+import { BookDemoModal } from '@/features/landing'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { ChoiceMark, choiceRow } from '@/components/ui/choice'
+import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
-import { PangatLogo } from '@/components/ui/PangatLogo'
-import { TraditionalBackdrop } from '@/components/traditional/TraditionalBackdrop'
+import { PasswordInput } from '@/components/ui/password-input'
+import { Banner } from '@/components/ui/status'
+import { Stepper } from '@/components/ui/stepper'
 import { PrintableQrKitModal } from './components/PrintableQrKitModal'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useAdminStore } from '@/stores/useAdminStore'
-import { api } from '@/lib/api'
+import { api, ApiError, errMsg } from '@/lib/api'
+import { cn } from '@/lib/utils'
 import type { OnboardPayload } from '@/types/domain'
 
-const TOTAL_STEPS = 6
+const slugify = (t: string) => t.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60)
+const EMAIL = /^\S+@\S+\.\S+$/
+const UPI = /^[a-zA-Z0-9._-]{2,64}@[a-zA-Z0-9]{2,32}$/
+const GSTIN = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/
 
-const STEP_TITLES = [
-  'Brand & Super Owner',
-  'First Outlet Details',
-  'Floor & Table Batch',
-  'Starter Menu Preset',
-  'Team & Access Roles',
-  'Launch Kit & QR Cards',
-]
+const HEAD = [
+  ['Let’s set up your restaurant', 'About ten minutes. Every step can be changed later.'],
+  ['Where do you serve?', 'You can add more outlets later.'],
+  ['How many tables?', 'Each one gets its own QR code.'],
+  ['Start with a menu', 'Change any dish or price later.'],
+  ['Who works with you?', 'Each person sees only their own work.'],
+] as const
 
+const MENUS = [
+  ['pune_cafe', 'Pune café', 'Misal, poha, bun maska, chai'],
+  ['south_indian', 'South Indian', 'Dosa, idli, uttapam, filter coffee'],
+  ['empty', 'Empty', 'Add dishes yourself, or bring a spreadsheet'],
+] as const
+
+type Errors = Partial<Record<'brandName' | 'ownerFullName' | 'mobileNumber' | 'email' | 'password' | 'outletName' | 'slug' | 'upiVpa' | 'gstin' | 'gst' | 'managerEmail' | 'managerPassword' | 'kitchenPin' | 'code', string>>
+
+/** Sign-up: five short steps, then the restaurant is ready. Nothing is created until the last step. */
 export function OnboardingPage() {
   const navigate = useNavigate()
   const setSession = useAuthStore((s) => s.setSession)
-
-  const [currentStep, setCurrentStep] = React.useState(1)
-  const [isSubmitting, setIsSubmitting] = React.useState(false)
-  const [qrKitOpen, setQrKitOpen] = React.useState(false)
-  const [errorMsg, setErrorMsg] = React.useState<string | null>(null)
-
-  // Form State
-  const [formData, setFormData] = React.useState<OnboardPayload>({
-    // Step 1
-    brandName: '',
-    ownerFullName: '',
-    mobileNumber: '',
-    email: '',
-    password: '',
-
-    // Step 2
-    outletName: '',
-    branchArea: '',
-    slug: '',
-    upiVpa: '',
-    gstin: '',
-    gstPercentage: 5,
-
-    // Step 3
-    indoorTableCount: 12,
-    outdoorTableCount: 4,
-
-    // Step 4
-    menuPreset: 'pune_cafe',
-
-    // Step 5
-    teamMode: 'solo',
-    storeManager: {
-      name: '',
-      email: '',
-      password: '',
-    },
-    kitchenPin: '',
+  const [step, setStep] = React.useState(1)
+  const [view, setView] = React.useState<'steps' | 'code' | 'ready' | 'closed'>('steps')
+  const [busy, setBusy] = React.useState(false)
+  const [errors, setErrors] = React.useState<Errors>({})
+  const [problem, setProblem] = React.useState<{ title: string; text?: string; signIn?: boolean } | null>(null)
+  const [code, setCode] = React.useState('')
+  const [qrOpen, setQrOpen] = React.useState(false)
+  const [demoOpen, setDemoOpen] = React.useState(false)
+  const [ownSlug, setOwnSlug] = React.useState(false)
+  const [gst, setGst] = React.useState('5')
+  const [f, setF] = React.useState<OnboardPayload>({
+    brandName: '', ownerFullName: '', mobileNumber: '', email: '', password: '',
+    outletName: '', branchArea: '', slug: '', upiVpa: '', gstin: '',
+    indoorTableCount: 6, outdoorTableCount: 2, menuPreset: 'pune_cafe', teamMode: 'solo',
+    storeManager: { name: '', email: '', password: '' }, kitchenPin: '',
   })
+  const set = (patch: Partial<OnboardPayload>) => setF((p) => {
+    const next = { ...p, ...patch }
+    // the web address follows the name until the owner writes their own
+    if (!ownSlug && !('slug' in patch)) next.slug = slugify(`${next.outletName} ${next.branchArea ?? ''}`)
+    return next
+  })
+  const manager = f.storeManager!
 
-  const [isSlugManual, setIsSlugManual] = React.useState(false)
-
-  const generateSlugFromText = (text: string) => {
-    return text
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-  }
-
-  const handleOutletNameChange = (val: string) => {
-    setFormData((prev) => {
-      const base = generateSlugFromText(`${val} ${prev.branchArea || ''}`)
-      const nextSlug = isSlugManual && prev.slug ? prev.slug : (base || 'my-outlet')
-      return {
-        ...prev,
-        outletName: val,
-        slug: nextSlug,
-      }
-    })
-  }
-
-  const handleBranchAreaChange = (val: string) => {
-    setFormData((prev) => {
-      const base = generateSlugFromText(`${prev.outletName} ${val}`)
-      const nextSlug = isSlugManual && prev.slug ? prev.slug : (base || 'my-outlet')
-      return {
-        ...prev,
-        branchArea: val,
-        slug: nextSlug,
-      }
-    })
-  }
-
-  const handleSlugChange = (val: string) => {
-    setIsSlugManual(true)
-    const cleanSlug = val
-      .toLowerCase()
-      .replace(/[^a-z0-9-]/g, '-')
-      .replace(/-+/g, '-')
-    setFormData((prev) => ({
-      ...prev,
-      slug: cleanSlug,
-    }))
-  }
-
-  // Generate table preview badges
-  const indoorTables = React.useMemo(() => {
-    const count = Math.max(0, Math.min(60, Number(formData.indoorTableCount) || 0))
-    return Array.from({ length: count }, (_, i) => `T${String(i + 1).padStart(2, '0')}`)
-  }, [formData.indoorTableCount])
-
-  const outdoorTables = React.useMemo(() => {
-    const count = Math.max(0, Math.min(30, Number(formData.outdoorTableCount) || 0))
-    return Array.from({ length: count }, (_, i) => `OD${String(i + 1).padStart(2, '0')}`)
-  }, [formData.outdoorTableCount])
-
-  // Navigation handlers
-  const handleNext = () => {
-    setErrorMsg(null)
-
-    // Validation per step
-    if (currentStep === 1) {
-      if (!formData.brandName.trim() || !formData.ownerFullName.trim() || !formData.email.trim() || !formData.password.trim()) {
-        setErrorMsg('Please fill in all required fields to continue.')
-        return
-      }
-      if (formData.password.length < 10) {
-        setErrorMsg('Choose a password of at least 10 characters.')
-        return
-      }
-
-      const defaultOutletName = formData.outletName.trim() || `${formData.brandName.trim()} – Main Branch`
-      const defaultBranchArea = formData.branchArea?.trim() || 'Hinjawadi Phase 1'
-      const baseSlug = generateSlugFromText(`${defaultOutletName} ${defaultBranchArea}`) || 'my-outlet'
-      const finalSlug = formData.slug.trim() || baseSlug
-      const finalUpi = formData.upiVpa.trim()
-
-      setFormData((prev) => ({
-        ...prev,
-        outletName: defaultOutletName,
-        branchArea: defaultBranchArea,
-        slug: finalSlug,
-        upiVpa: finalUpi,
-      }))
-    } else if (currentStep === 2) {
-      const effectiveSlug =
-        formData.slug.trim() ||
-        generateSlugFromText(`${formData.outletName} ${formData.branchArea || ''}`) ||
-        'my-outlet'
-      const effectiveUpi = formData.upiVpa.trim()
-
-      if (!formData.outletName.trim()) {
-        setErrorMsg('Outlet branch name is required.')
-        return
-      }
-
-      if (effectiveUpi && !/^[a-zA-Z0-9._-]{2,64}@[a-zA-Z0-9]{2,32}$/.test(effectiveUpi)) {
-        setErrorMsg('Enter a valid UPI ID like name@bank, or leave it blank and add it later in Settings.')
-        return
-      }
-
-      // Ensure state is synchronized with effective non-empty values
-      setFormData((prev) => ({
-        ...prev,
-        slug: effectiveSlug,
-        upiVpa: effectiveUpi,
-      }))
-    } else if (currentStep === 5) {
-      handleSubmitOnboarding()
-      return
+  const check = (n: number): Errors => {
+    const e: Errors = {}
+    if (n === 1) {
+      if (!f.brandName.trim()) e.brandName = 'Write the name of your restaurant'
+      if (!f.ownerFullName.trim()) e.ownerFullName = 'Write your name'
+      if (f.mobileNumber.replace(/\D/g, '').length < 10) e.mobileNumber = 'Write a 10-digit phone number'
+      if (!EMAIL.test(f.email.trim())) e.email = 'Write an email like asha@example.com'
+      if (f.password.length < 10) e.password = `Use at least 10 characters. ${10 - f.password.length} more.`
     }
-
-    setCurrentStep((prev) => Math.min(TOTAL_STEPS, prev + 1))
+    if (n === 2) {
+      if (!f.outletName.trim()) e.outletName = 'Write the outlet name'
+      if (!f.slug.replace(/-+$/, '')) e.slug = 'Write a web address'
+      if (f.upiVpa.trim() && !UPI.test(f.upiVpa.trim())) e.upiVpa = 'Write it like name@bank, or leave it empty'
+      if (f.gstin?.trim() && !GSTIN.test(f.gstin.trim())) e.gstin = 'A GSTIN has 15 letters and numbers'
+      if (gst === '' || Number(gst) > 28) e.gst = 'Between 0 and 28'
+    }
+    if (n === 5) {
+      if (f.teamMode === 'with_team') {
+        if (!EMAIL.test(manager.email.trim())) e.managerEmail = 'Write your manager’s email'
+        if (manager.password.length < 10) e.managerPassword = 'Use at least 10 characters'
+      }
+      if (f.kitchenPin && !/^\d{4,6}$/.test(f.kitchenPin)) e.kitchenPin = 'Use 4 to 6 numbers'
+    }
+    return e
   }
 
-  const handlePrev = () => {
-    setErrorMsg(null)
-    setCurrentStep((prev) => Math.max(1, prev - 1))
+  const next = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const found = check(step)
+    setErrors(found)
+    setProblem(null)
+    if (Object.keys(found).length) return
+    if (step === 1 && !f.outletName) set({ outletName: f.brandName.trim() })
+    if (step === 2) {
+      setBusy(true)
+      const taken = await api.restaurants.get(slugify(f.slug)).then(() => true, () => false)
+      setBusy(false)
+      if (taken) return setErrors({ slug: 'Already used. Try another.' })
+      setOwnSlug(true)
+      set({ slug: slugify(f.slug) })
+    }
+    if (step < 5) setStep(step + 1)
+    else await create()
   }
 
-  // Final submission action
-  const handleSubmitOnboarding = async () => {
-    setIsSubmitting(true)
-    setErrorMsg(null)
+  const sendCode = async () => {
+    setCode('')
+    await api.auth.requestSignupOtp(f.email.trim())
+    setView('code')
+  }
 
+  const create = async (emailOtp?: string) => {
+    setBusy(true)
+    setProblem(null)
     try {
-      const cleanManagerEmail = formData.storeManager?.email?.trim()
-      const hasManager = formData.teamMode === 'with_team' && !!cleanManagerEmail
-      const pin = formData.kitchenPin?.trim() || ''
-      if (hasManager && (formData.storeManager?.password || '').length < 8) {
-        setErrorMsg('Give the store manager a password of at least 8 characters.')
-        setIsSubmitting(false)
-        return
+      const r = await api.auth.onboard({
+        ...f,
+        emailOtp,
+        brandName: f.brandName.trim(),
+        ownerFullName: f.ownerFullName.trim(),
+        mobileNumber: f.mobileNumber.trim(),
+        email: f.email.trim(),
+        outletName: f.outletName.trim(),
+        branchArea: f.branchArea?.trim() || undefined,
+        upiVpa: f.upiVpa.trim(),
+        gstin: f.gstin?.trim() || undefined,
+        gstPercentage: Number(gst),
+        storeManager: f.teamMode === 'with_team' ? { name: manager.name.trim() || 'Manager', email: manager.email.trim(), password: manager.password } : undefined,
+        kitchenPin: f.kitchenPin || undefined,
+      })
+      const user = {
+        id: r.superOwner.id, name: r.superOwner.name, email: r.superOwner.email, role: r.superOwner.role,
+        organizationId: r.organization.id, organizationName: r.organization.name || f.brandName, restaurantId: r.outlet.id, restaurantSlug: r.outlet.slug,
       }
-      if (pin && !/^\d{4,6}$/.test(pin)) {
-        setErrorMsg('The kitchen PIN must be 4 to 6 digits.')
-        setIsSubmitting(false)
-        return
-      }
-
-      const payload: OnboardPayload = {
-        brandName: formData.brandName.trim(),
-        ownerFullName: formData.ownerFullName.trim(),
-        mobileNumber: formData.mobileNumber.trim(),
-        email: formData.email.trim(),
-        password: formData.password,
-        outletName: formData.outletName.trim(),
-        branchArea: formData.branchArea?.trim() || undefined,
-        slug: formData.slug.trim(),
-        upiVpa: formData.upiVpa.trim(),
-        gstin: formData.gstin?.trim() || undefined,
-        gstPercentage: Number(formData.gstPercentage) || 0,
-        indoorTableCount: Number(formData.indoorTableCount) || 12,
-        outdoorTableCount: Number(formData.outdoorTableCount) || 4,
-        menuPreset: formData.menuPreset || 'pune_cafe',
-        teamMode: formData.teamMode || 'solo',
-        storeManager: hasManager
-          ? {
-              name: formData.storeManager?.name?.trim() || 'Store Manager',
-              email: cleanManagerEmail,
-              password: formData.storeManager?.password || '',
-            }
-          : undefined,
-        kitchenPin: pin || undefined,
-      }
-
-      const onboardResult = await api.auth.onboard(payload)
-
-      // Provision state store with server response
-      const superOwner = {
-        id: onboardResult.superOwner.id,
-        name: onboardResult.superOwner.name,
-        email: onboardResult.superOwner.email,
-        role: onboardResult.superOwner.role,
-        organizationId: onboardResult.organization.id,
-        organizationName: onboardResult.organization.name || formData.brandName,
-        restaurantId: onboardResult.outlet.id,
-        restaurantSlug: onboardResult.outlet.slug,
-      }
-
-      const organization = {
-        id: onboardResult.organization.id,
-        name: onboardResult.organization.name,
-        ownerId: onboardResult.superOwner.id,
-      }
-
-      const newOutlet = onboardResult.outlet
-
-      setSession(onboardResult.accessToken, superOwner, organization, [newOutlet], newOutlet)
-      await useAdminStore.getState().fetchDashboardData(newOutlet.slug)
-
-      // Move to Step 6 (Launch Kit)
-      setCurrentStep(6)
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to complete onboarding. Please check your details.'
-      setErrorMsg(msg)
+      setSession(r.accessToken, user, { id: r.organization.id, name: r.organization.name, ownerId: r.superOwner.id }, [r.outlet], r.outlet)
+      await useAdminStore.getState().fetchDashboardData(r.outlet.slug).catch(() => {})
+      setView('ready')
+    } catch (err) {
+      const why = err instanceof ApiError ? err.code : undefined
+      const text = errMsg(err)
+      if (why === 'SIGNUP_CLOSED') setView('closed')
+      else if (why === 'EMAIL_OTP_REQUIRED') await sendCode().catch((e) => setProblem({ title: 'The code could not be sent', text: errMsg(e) }))
+      else if (why === 'EMAIL_OTP_INVALID') setErrors({ code: 'That code is not right, or it is too old. Ask for a new one.' })
+      else if (/email address already exists/i.test(text)) { setView('steps'); setStep(1); setProblem({ title: 'You already have an account', text: 'Sign in with this email instead.', signIn: true }) }
+      else if (/slug .*already exists/i.test(text)) { setView('steps'); setStep(2); setErrors({ slug: 'Already used. Try another.' }) }
+      else { setView('steps'); setProblem({ title: 'We could not finish the set-up', text: `${text} Nothing you typed is lost.` }) }
     } finally {
-      setIsSubmitting(false)
+      setBusy(false)
     }
+  }
+
+  if (view === 'ready')
+    return (
+      <AuthLayout title={`${f.outletName} is ready`} sub="Print your QR cards, then place a test order from your own phone.">
+        <Banner tone="good">
+          {f.indoorTableCount + f.outdoorTableCount} tables{f.menuPreset === 'empty' ? '' : ', a starter menu'} and your kitchen screen are set up.
+        </Banner>
+        {!f.upiVpa && <Banner tone="care">Add your UPI ID in Settings so that guests can pay you.</Banner>}
+        <Button size="lg" className="w-full" onClick={() => navigate('/admin/dashboard')}>Open my restaurant</Button>
+        <Button variant="secondary" className="w-full" onClick={() => setQrOpen(true)}><Printer className="h-5 w-5" /> Print QR cards</Button>
+        <PrintableQrKitModal open={qrOpen} onClose={() => setQrOpen(false)} brandName={f.brandName} outletName={f.outletName} slug={f.slug} upiVpa={f.upiVpa} />
+      </AuthLayout>
+    )
+
+  if (view === 'closed')
+    return (
+      <AuthLayout title="We add restaurants by hand for now" sub="Leave your number and we will set you up ourselves." back={{ to: '/', label: 'Home' }}>
+        <Button size="lg" className="w-full" onClick={() => setDemoOpen(true)}>Book a free demo</Button>
+        <BookDemoModal isOpen={demoOpen} onClose={() => setDemoOpen(false)} />
+      </AuthLayout>
+    )
+
+  if (view === 'code')
+    return (
+      <AuthLayout title="Enter the code" sub={`We emailed 6 numbers to ${f.email.trim()}.`}>
+        {problem && <Banner tone="stop" title={problem.title}>{problem.text}</Banner>}
+        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); setErrors({}); void create(code) }}>
+          <Field label="Code from your email" htmlFor="signup-code" error={errors.code}>
+            <Input id="signup-code" autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} aria-invalid={!!errors.code} className="text-center text-2xl font-semibold tabular-nums tracking-[0.3em]" />
+          </Field>
+          <Button type="submit" size="lg" className="w-full" disabled={busy || code.length !== 6}>{busy && <Loader2 className="h-5 w-5 animate-spin" />} {busy ? 'Setting up…' : 'Finish'}</Button>
+        </form>
+        <div className="flex flex-wrap justify-between gap-2">
+          <Button variant="ghost" className="-ml-3 px-3" disabled={busy} onClick={() => { setErrors({}); void sendCode().catch((e) => setProblem({ title: 'The code could not be sent', text: errMsg(e) })) }}>Send a new code</Button>
+          <Button variant="ghost" className="-mr-3 px-3" disabled={busy} onClick={() => { setView('steps'); setStep(1) }}>Change email</Button>
+        </div>
+      </AuthLayout>
+    )
+
+  const [title, sub] = HEAD[step - 1]
+  const text = (id: keyof Errors & keyof OnboardPayload, label: string, props: React.ComponentProps<typeof Input> & { hint?: React.ReactNode; optional?: boolean } = {}) => {
+    const { hint, optional, ...rest } = props
+    return (
+      <Field label={label} htmlFor={id} error={errors[id]} hint={hint} optional={optional}>
+        <Input id={id} value={f[id] as string} onChange={(e) => set({ [id]: e.target.value })} aria-invalid={!!errors[id]} {...rest} />
+      </Field>
+    )
   }
 
   return (
-    <div className="df relative min-h-dvh bg-[#0c0b0a] text-zinc-100 antialiased selection:bg-emerald-500 selection:text-white flex flex-col justify-between">
-      {/* Authentic Maharashtrian Backdrop */}
-      <TraditionalBackdrop patternOpacity={0.07} />
+    <AuthLayout
+      title={title}
+      sub={sub}
+      back={{ to: '/', label: 'Home' }}
+      footer={<p className="text-[15px] text-ink-2">Already with Pangat? <Link to="/login" className="inline-block py-2 font-semibold text-leaf underline-offset-4 hover:underline">Sign in</Link></p>}
+    >
+      <div role="img" aria-label={`Step ${step} of 5`} className="grid grid-cols-5 gap-1.5">
+        {HEAD.map((h, i) => <span key={h[0]} className={cn('h-2 rounded-full', i < step ? 'bg-leaf' : 'bg-surface-high')} />)}
+      </div>
+      {problem && (
+        <Banner tone={problem.signIn ? 'care' : 'stop'} title={problem.title} actions={problem.signIn && <Link to="/login" className={buttonVariants({ variant: 'secondary' })}>Sign in</Link>}>
+          {problem.text}
+        </Banner>
+      )}
 
-      {/* Header */}
-      <header className="relative z-20 border-b border-white/10 bg-zinc-950/80 px-6 py-4 flex items-center justify-between">
-        <a href="/" className="flex items-center gap-2.5">
-          <PangatLogo size="sm" />
-          <div className="flex items-center gap-2">
-            <span className="text-lg font-bold text-white font-heading">
-              Pangat
-            </span>
-            <span className="text-[13px] font-serif font-bold text-amber-300 bg-amber-950/60 px-2 py-0.5 rounded-full border border-amber-500/30">
-              पंगत
-            </span>
-          </div>
-        </a>
+      <form key={step} noValidate onSubmit={next} className="space-y-4">
+        {step === 1 && (
+          <>
+            {text('brandName', 'Restaurant name', { autoFocus: true, placeholder: 'Tulsi Cafe', maxLength: 120 })}
+            {text('ownerFullName', 'Your name', { autoComplete: 'name', maxLength: 120 })}
+            {text('mobileNumber', 'Phone', { type: 'tel', autoComplete: 'tel', maxLength: 30 })}
+            {text('email', 'Email', { type: 'email', autoComplete: 'email', hint: 'You sign in with this.' })}
+            <Field label="Password" htmlFor="password" error={errors.password} hint="At least 10 characters. Three random words work well.">
+              <PasswordInput id="password" autoComplete="new-password" value={f.password} onChange={(e) => set({ password: e.target.value })} aria-invalid={!!errors.password} />
+            </Field>
+          </>
+        )}
 
-        {/* Step Indicator Header */}
-        <div className="hidden md:flex items-center gap-2">
-          <span className="text-xs text-zinc-400">Step {currentStep} of {TOTAL_STEPS}:</span>
-          <span className="text-xs font-semibold text-emerald-400">
-            {STEP_TITLES[currentStep - 1]}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <a
-            href="/admin/dashboard"
-            className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors"
-          >
-            Skip to Admin
-          </a>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="relative z-10 flex-1 max-w-4xl w-full mx-auto px-4 py-8 sm:py-12 flex flex-col justify-center">
-        {/* Progress Bar */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-zinc-400">
-              Outlet Setup Wizard
-            </span>
-            <span className="text-xs tabular-nums text-emerald-400 font-bold">
-              {Math.round((currentStep / TOTAL_STEPS) * 100)}% Completed
-            </span>
-          </div>
-          <div className="h-1.5 w-full bg-zinc-800 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-leaf text-on-leaf transition-all duration-300 rounded-full"
-              style={{ width: `${(currentStep / TOTAL_STEPS) * 100}%` }}
-            />
-          </div>
-
-          {/* Stepper Pills */}
-          <div className="hidden sm:grid grid-cols-6 gap-2 mt-3">
-            {STEP_TITLES.map((title, idx) => {
-              const stepNum = idx + 1
-              const isPast = stepNum < currentStep
-              const isCurrent = stepNum === currentStep
-              return (
-                <div
-                  key={title}
-                  className={`text-center py-1.5 px-1 rounded-lg border text-[13px] font-medium transition-all ${
-                    isCurrent
-                      ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300 font-bold'
-                      : isPast
-                      ? 'border-zinc-800 bg-zinc-900/60 text-zinc-400'
-                      : 'border-transparent text-zinc-500'
-                  }`}
-                >
-                  {stepNum}. {title.split(' ')[0]}
-                </div>
-              )
+        {step === 2 && (
+          <>
+            {text('outletName', 'Outlet name', { autoFocus: true, maxLength: 120 })}
+            <Field label="Area" optional htmlFor="area"><Input id="area" value={f.branchArea} onChange={(e) => set({ branchArea: e.target.value })} placeholder="Kothrud, Pune" maxLength={140} /></Field>
+            {text('slug', 'Web address', {
+              autoCapitalize: 'none', spellCheck: false, hint: `Guests see /r/${f.slug || 'tulsi-cafe'}. It cannot be changed later.`,
+              onChange: (e) => { setOwnSlug(true); set({ slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-') }) },
             })}
-          </div>
+            {text('upiVpa', 'UPI ID', { optional: true, autoCapitalize: 'none', spellCheck: false, placeholder: 'name@bank', hint: 'Guests pay this directly.' })}
+            <div className="grid gap-4 min-[420px]:grid-cols-[1fr_7.5rem]">
+              {text('gstin', 'GSTIN', { optional: true, maxLength: 15, onChange: (e) => set({ gstin: e.target.value.toUpperCase() }) })}
+              <Field label="GST rate (%)" htmlFor="gst" error={errors.gst}><Input id="gst" inputMode="decimal" value={gst} onChange={(e) => setGst(e.target.value.replace(/[^\d.]/g, ''))} aria-invalid={!!errors.gst} /></Field>
+            </div>
+          </>
+        )}
+
+        {step === 3 && ([['indoorTableCount', 'Indoor', 'T', 1, 60], ['outdoorTableCount', 'Outdoor', 'OD', 0, 30]] as const).map(([key, label, letter, min, max]) => {
+          const n = f[key]
+          const last = `${letter}${String(n).padStart(2, '0')}`
+          return (
+            <div key={key} className="flex min-h-16 items-center justify-between gap-4 rounded-2xl bg-surface-high px-4 py-2">
+              <div>
+                <p className="text-base font-semibold">{label}</p>
+                <p className="text-sm text-ink-2">{n === 0 ? 'None' : n === 1 ? `${letter}01` : `${letter}01 to ${last}`}</p>
+              </div>
+              <Stepper value={n} onLess={() => set({ [key]: n - 1 })} onMore={() => set({ [key]: n + 1 })} lessDisabled={n <= min} moreDisabled={n >= max} lessLabel={`Fewer ${label.toLowerCase()} tables`} moreLabel={`More ${label.toLowerCase()} tables`} />
+            </div>
+          )
+        })}
+
+        {step === 4 && (
+          <fieldset className="space-y-2">
+            <legend className="sr-only">Starter menu</legend>
+            {MENUS.map(([id, label, what]) => (
+              <Choice key={id} name="menu" on={f.menuPreset === id} onPick={() => set({ menuPreset: id })} label={label} what={what} />
+            ))}
+          </fieldset>
+        )}
+
+        {step === 5 && (
+          <>
+            <fieldset className="space-y-2">
+              <legend className="sr-only">Team</legend>
+              <Choice name="team" on={f.teamMode === 'solo'} onPick={() => set({ teamMode: 'solo' })} label="Just me for now" what="Add people any time in Settings" />
+              <Choice name="team" on={f.teamMode === 'with_team'} onPick={() => set({ teamMode: 'with_team' })} label="Add a manager now" what="They cannot change your UPI ID, tax or plan" />
+            </fieldset>
+            {f.teamMode === 'with_team' && (
+              <>
+                <Field label="Manager’s name" htmlFor="m-name"><Input id="m-name" value={manager.name} onChange={(e) => set({ storeManager: { ...manager, name: e.target.value } })} /></Field>
+                <Field label="Manager’s email" htmlFor="m-email" error={errors.managerEmail}><Input id="m-email" type="email" value={manager.email} onChange={(e) => set({ storeManager: { ...manager, email: e.target.value } })} aria-invalid={!!errors.managerEmail} /></Field>
+                <Field label="Starting password" htmlFor="m-password" error={errors.managerPassword} hint="They choose their own when they first sign in."><PasswordInput id="m-password" autoComplete="new-password" value={manager.password} onChange={(e) => set({ storeManager: { ...manager, password: e.target.value } })} aria-invalid={!!errors.managerPassword} /></Field>
+              </>
+            )}
+            {text('kitchenPin', 'Kitchen PIN', { optional: true, inputMode: 'numeric', maxLength: 6, hint: '4 to 6 numbers. Opens the kitchen screen.', onChange: (e) => set({ kitchenPin: e.target.value.replace(/\D/g, '') }) })}
+          </>
+        )}
+
+        <div className="flex items-center justify-between gap-2 pt-2">
+          {step > 1 ? <Button type="button" variant="ghost" className="-ml-3" disabled={busy} onClick={() => { setErrors({}); setProblem(null); setStep(step - 1) }}>Back</Button> : <span />}
+          <Button type="submit" size="lg" disabled={busy}>
+            {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : step === 5 && <Check className="h-5 w-5" />}
+            {step === 5 ? (busy ? 'Setting up…' : 'Finish') : 'Next'}
+            {step < 5 && !busy && <ArrowRight className="h-5 w-5" />}
+          </Button>
         </div>
+      </form>
+    </AuthLayout>
+  )
+}
 
-        {/* Step Card Content */}
-        <div className="relative rounded-3xl border border-white/10 bg-zinc-950/90 p-6 sm:p-10 ">
-          {errorMsg && (
-            <div className="mb-6 p-3.5 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-300 text-xs flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-rose-400 animate-ping" />
-              <span>{errorMsg}</span>
-            </div>
-          )}
-
-          {/* ─── STEP 1: Brand & Super Owner ──────────────────────────────── */}
-          {currentStep === 1 && (
-            <div className="space-y-6 animate-in fade-in duration-200">
-              <div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-semibold mb-2">
-                  <Building2 className="w-3.5 h-3.5" />
-                  <span>Step 1: Hospitality Brand & Super Owner</span>
-                </div>
-                <h2 className="text-2xl sm:text-3xl font-bold text-white font-heading">
-                  Create your Brand & Super Owner account
-                </h2>
-                <p className="text-xs sm:text-sm text-zinc-400 mt-1">
-                  You are setting up the master root credentials for your entire restaurant group or chain.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-                    Brand / Group Name <span className="text-emerald-400">*</span>
-                  </label>
-                  <div className="relative">
-                    <Building2 className="absolute left-3.5 top-3 w-4 h-4 text-zinc-500" />
-                    <Input
-                      placeholder="e.g. The Pangat Hospitality / Cafe Irani Chaska"
-                      value={formData.brandName}
-                      onChange={(e) => setFormData({ ...formData, brandName: e.target.value })}
-                      className="pl-10 bg-zinc-900 border-zinc-800 text-white placeholder:text-zinc-500"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-                    Owner Full Name <span className="text-emerald-400">*</span>
-                  </label>
-                  <div className="relative">
-                    <User className="absolute left-3.5 top-3 w-4 h-4 text-zinc-500" />
-                    <Input
-                      placeholder="e.g. Vikram Patil"
-                      value={formData.ownerFullName}
-                      onChange={(e) => setFormData({ ...formData, ownerFullName: e.target.value })}
-                      className="pl-10 bg-zinc-900 border-zinc-800 text-white"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-                    Mobile Number <span className="text-emerald-400">*</span>
-                  </label>
-                  <div className="relative">
-                    <Phone className="absolute left-3.5 top-3 w-4 h-4 text-zinc-500" />
-                    <Input
-                      placeholder="+91 98200 12345"
-                      value={formData.mobileNumber}
-                      onChange={(e) => setFormData({ ...formData, mobileNumber: e.target.value })}
-                      className="pl-10 bg-zinc-900 border-zinc-800 text-white tabular-nums"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-                    Work Email Address <span className="text-emerald-400">*</span>
-                  </label>
-                  <div className="relative">
-                    <Mail className="absolute left-3.5 top-3 w-4 h-4 text-zinc-500" />
-                    <Input
-                      type="email"
-                      placeholder="owner@pangat.com"
-                      value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      className="pl-10 bg-zinc-900 border-zinc-800 text-white"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-                    Secure Master Password <span className="text-emerald-400">*</span>
-                  </label>
-                  <div className="relative">
-                    <Lock className="absolute left-3.5 top-3 w-4 h-4 text-zinc-500" />
-                    <PasswordInput
-                      placeholder="••••••••••••"
-                      value={formData.password}
-                      onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                      className="pl-10 bg-zinc-900 border-zinc-800 text-white"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-zinc-900/60 border border-zinc-800 text-xs text-zinc-400 flex items-center gap-3">
-                <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0" />
-                <span>
-                  Super Owner accounts hold organization-level rights to create branches, configure settlement VPAs, and manage branch managers.
-                </span>
-              </div>
-            </div>
-          )}
-
-          {/* ─── STEP 2: First Outlet Details ─────────────────────────────── */}
-          {currentStep === 2 && (
-            <div className="space-y-6 animate-in fade-in duration-200">
-              <div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-semibold mb-2">
-                  <Store className="w-3.5 h-3.5" />
-                  <span>Step 2: Primary Outlet Branch</span>
-                </div>
-                <h2 className="text-2xl sm:text-3xl font-bold text-white font-heading">
-                  Setup your first branch location
-                </h2>
-                <p className="text-xs sm:text-sm text-zinc-400 mt-1">
-                  Configure the primary physical outlet and its direct bank UPI payment credentials.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-                    Outlet Name <span className="text-emerald-400">*</span>
-                  </label>
-                  <div className="relative">
-                    <Store className="absolute left-3.5 top-3 w-4 h-4 text-zinc-500" />
-                    <Input
-                      placeholder="e.g. The Pangat – Hinjawadi"
-                      value={formData.outletName}
-                      onChange={(e) => handleOutletNameChange(e.target.value)}
-                      className="pl-10 bg-zinc-900 border-zinc-800 text-white"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-                    Branch Locality / Area <span className="text-emerald-400">*</span>
-                  </label>
-                  <div className="relative">
-                    <MapPin className="absolute left-3.5 top-3 w-4 h-4 text-zinc-500" />
-                    <Input
-                      placeholder="e.g. Hinjawadi Phase 1, Pune"
-                      value={formData.branchArea}
-                      onChange={(e) => handleBranchAreaChange(e.target.value)}
-                      className="pl-10 bg-zinc-900 border-zinc-800 text-white"
-                    />
-                  </div>
-                </div>
-
-                {/* Editable QR Ordering Slug */}
-                <div className="sm:col-span-2">
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-xs font-semibold text-zinc-300">
-                      QR Ordering Slug (Editable) <span className="text-emerald-400">*</span>
-                    </label>
-                    <span className="text-[13px] text-zinc-400">
-                      Diner URL preview: <span className="text-emerald-400 tabular-nums">pangat.in/r/{formData.slug || 'my-outlet'}/t/01</span>
-                    </span>
-                  </div>
-                  <div className="flex items-center rounded-xl bg-zinc-900 border border-zinc-800 focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500/50 transition-all px-3 py-1">
-                    <span className="text-xs text-zinc-500 select-none tabular-nums shrink-0 mr-1">
-                      pangat.in/r/
-                    </span>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. vaishalis-kitchen"
-                      value={formData.slug}
-                      onChange={(e) => handleSlugChange(e.target.value)}
-                      className="flex-1 min-w-0 bg-transparent py-1.5 text-xs tabular-nums font-bold text-emerald-400 placeholder:text-zinc-500 focus:outline-none"
-                    />
-                    <span className="text-xs text-zinc-500 select-none tabular-nums shrink-0 mx-1.5">
-                      /t/01
-                    </span>
-                    <Badge variant="outline" className="text-[13px] text-emerald-400 border-emerald-500/30 shrink-0">
-                      Customizable
-                    </Badge>
-                  </div>
-                  <p className="text-[13px] text-zinc-500 mt-1">
-                    Unique identifier for your outlet in diner links. Letters, numbers, and hyphens only.
-                  </p>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-                    Settlement UPI VPA <span className="text-emerald-400">*</span>
-                  </label>
-                  <div className="relative">
-                    <QrCode className="absolute left-3.5 top-3 w-4 h-4 text-zinc-500" />
-                    <Input
-                      placeholder="e.g. pangat.hinjawadi@icici"
-                      value={formData.upiVpa}
-                      onChange={(e) => setFormData({ ...formData, upiVpa: e.target.value })}
-                      className="pl-10 bg-zinc-900 border-zinc-800 text-white tabular-nums"
-                    />
-                  </div>
-                  <p className="text-[13px] text-zinc-500 mt-1">
-                    Diners transfer 100% directly to this bank VPA. Zero fee intermediary.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-                      GSTIN (Optional)
-                    </label>
-                    <Input
-                      placeholder="27AADCB2230M1ZT"
-                      value={formData.gstin}
-                      onChange={(e) => setFormData({ ...formData, gstin: e.target.value })}
-                      className="bg-zinc-900 border-zinc-800 text-white tabular-nums text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-                      GST Rate (%)
-                    </label>
-                    <Input
-                      type="number"
-                      value={formData.gstPercentage}
-                      onChange={(e) => setFormData({ ...formData, gstPercentage: Number(e.target.value) || 0 })}
-                      className="bg-zinc-900 border-zinc-800 text-white text-xs"
-                      min={0}
-                      max={28}
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ─── STEP 3: Fast Floor Batch Generator ───────────────────────── */}
-          {currentStep === 3 && (
-            <div className="space-y-6 animate-in fade-in duration-200">
-              <div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-semibold mb-2">
-                  <Layers className="w-3.5 h-3.5" />
-                  <span>Step 3: Fast Floor Batch Generator</span>
-                </div>
-                <h2 className="text-2xl sm:text-3xl font-bold text-white font-heading">
-                  Batch generate your tables & QR codes
-                </h2>
-                <p className="text-xs sm:text-sm text-zinc-400 mt-1">
-                  Specify your indoor hall and outdoor veranda capacities to instantly generate QR codes.
-                </p>
-              </div>
-
-              {/* Table Count Inputs */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <div className="p-5 rounded-2xl bg-zinc-900/70 border border-zinc-800">
-                  <div className="flex items-center justify-between mb-3">
-                    <div>
-                      <h4 className="text-sm font-bold text-white">Indoor Main Hall</h4>
-                      <p className="text-[13px] text-zinc-400">Prefixed with 'T' (e.g. T01)</p>
-                    </div>
-                    <span className="text-xl tabular-nums font-bold text-emerald-400">
-                      {indoorTables.length} tables
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Input
-                      type="number"
-                      min={1}
-                      max={60}
-                      value={formData.indoorTableCount}
-                      onChange={(e) =>
-                        setFormData({ ...formData, indoorTableCount: parseInt(e.target.value) || 0 })
-                      }
-                      className="bg-zinc-950 border-zinc-700 text-white tabular-nums text-base font-bold"
-                    />
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setFormData((p) => ({ ...p, indoorTableCount: Math.max(1, p.indoorTableCount - 1) }))
-                        }
-                        className="w-10 h-10 rounded-xl bg-zinc-800 hover:bg-rose-500/20 hover:border-rose-500/50 hover:text-rose-300 text-zinc-100 border border-zinc-700 font-bold flex items-center justify-center transition-all cursor-pointer  "
-                        title="Decrease by 1"
-                      >
-                        <Minus className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setFormData((p) => ({ ...p, indoorTableCount: Math.min(60, p.indoorTableCount + 1) }))
-                        }
-                        className="w-10 h-10 rounded-xl bg-zinc-800 hover:bg-emerald-500/20 hover:border-emerald-500/50 hover:text-emerald-300 text-zinc-100 border border-zinc-700 font-bold flex items-center justify-center transition-all cursor-pointer  "
-                        title="Increase by 1"
-                      >
-                        <Plus className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-5 rounded-2xl bg-zinc-900/70 border border-zinc-800">
-                  <div className="flex items-center justify-between mb-3">
-                    <div>
-                      <h4 className="text-sm font-bold text-white">Outdoor Veranda / Garden</h4>
-                      <p className="text-[13px] text-zinc-400">Prefixed with 'OD' (e.g. OD01)</p>
-                    </div>
-                    <span className="text-xl tabular-nums font-bold text-amber-400">
-                      {outdoorTables.length} tables
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Input
-                      type="number"
-                      min={0}
-                      max={30}
-                      value={formData.outdoorTableCount}
-                      onChange={(e) =>
-                        setFormData({ ...formData, outdoorTableCount: parseInt(e.target.value) || 0 })
-                      }
-                      className="bg-zinc-950 border-zinc-700 text-white tabular-nums text-base font-bold"
-                    />
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setFormData((p) => ({ ...p, outdoorTableCount: Math.max(0, p.outdoorTableCount - 1) }))
-                        }
-                        className="w-10 h-10 rounded-xl bg-zinc-800 hover:bg-rose-500/20 hover:border-rose-500/50 hover:text-rose-300 text-zinc-100 border border-zinc-700 font-bold flex items-center justify-center transition-all cursor-pointer  "
-                        title="Decrease by 1"
-                      >
-                        <Minus className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setFormData((p) => ({ ...p, outdoorTableCount: Math.min(30, p.outdoorTableCount + 1) }))
-                        }
-                        className="w-10 h-10 rounded-xl bg-zinc-800 hover:bg-amber-500/20 hover:border-amber-500/50 hover:text-amber-300 text-zinc-100 border border-zinc-700 font-bold flex items-center justify-center transition-all cursor-pointer  "
-                        title="Increase by 1"
-                      >
-                        <Plus className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Live Badge Preview Area */}
-              <div className="p-5 rounded-2xl bg-zinc-900/40 border border-zinc-800">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-zinc-300">Live Floor Layout Preview</span>
-                    <Badge variant="outline" className="text-[13px] text-zinc-400 border-zinc-700">
-                      Total: {indoorTables.length + outdoorTables.length} Tables · ~
-                      {(indoorTables.length + outdoorTables.length) * 4} Covers
-                    </Badge>
-                  </div>
-                  <span className="text-[13px] text-emerald-400 font-medium">Ready to mint</span>
-                </div>
-
-                {/* Indoor Pills */}
-                {indoorTables.length > 0 && (
-                  <div className="mb-4">
-                    <span className="text-[13px] text-zinc-400 font-semibold block mb-2">
-                      Indoor Hall Badges ({indoorTables.length})
-                    </span>
-                    <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto pr-1">
-                      {indoorTables.map((t) => (
-                        <span
-                          key={t}
-                          className="px-2.5 py-1 rounded-lg text-xs tabular-nums font-bold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 "
-                        >
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Outdoor Pills */}
-                {outdoorTables.length > 0 && (
-                  <div>
-                    <span className="text-[13px] text-zinc-400 font-semibold block mb-2">
-                      Outdoor Veranda Badges ({outdoorTables.length})
-                    </span>
-                    <div className="flex flex-wrap gap-2 max-h-24 overflow-y-auto pr-1">
-                      {outdoorTables.map((t) => (
-                        <span
-                          key={t}
-                          className="px-2.5 py-1 rounded-lg text-xs tabular-nums font-bold bg-amber-500/15 border border-amber-500/30 text-amber-300 "
-                        >
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* ─── STEP 4: Starter Menu Choice ──────────────────────────────── */}
-          {currentStep === 4 && (
-            <div className="space-y-6 animate-in fade-in duration-200">
-              <div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-semibold mb-2">
-                  <UtensilsCrossed className="w-3.5 h-3.5" />
-                  <span>Step 4: Starter Digital Menu Choice</span>
-                </div>
-                <h2 className="text-2xl sm:text-3xl font-bold text-white font-heading">
-                  Pick a starter menu template
-                </h2>
-                <p className="text-xs sm:text-sm text-zinc-400 mt-1">
-                  Choose a high-turnover culinary preset or start with a blank canvas to upload custom dishes later.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {/* Preset 1 */}
-                <div
-                  onClick={() => setFormData({ ...formData, menuPreset: 'pune_cafe' })}
-                  className={`cursor-pointer rounded-2xl p-5 border-2 transition-all flex flex-col justify-between ${
-                    formData.menuPreset === 'pune_cafe'
-                      ? 'border-emerald-500 bg-emerald-950/20  '
-                      : 'border-zinc-800 bg-zinc-900/60 hover:border-zinc-700'
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="text-2xl">🌶️</span>
-                      {formData.menuPreset === 'pune_cafe' && (
-                        <div className="w-5 h-5 rounded-full bg-emerald-500 text-zinc-950 flex items-center justify-center">
-                          <Check className="w-3.5 h-3.5 stroke-[3]" />
-                        </div>
-                      )}
-                    </div>
-                    <h3 className="text-base font-bold text-white mb-1">Pune Cafe & Nashta</h3>
-                    <p className="text-xs text-zinc-400 mb-4">
-                      Authentic high-turnover Maharashtrian breakfast & tea lounge staples.
-                    </p>
-                    <div className="space-y-1.5 text-xs text-zinc-300">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-emerald-400">✓</span> Puneri Misal Pav (₹110)
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-emerald-400">✓</span> Kanda Batata Poha (₹50)
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-emerald-400">✓</span> Special Masala Chai (₹30)
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-emerald-400">✓</span> Bun Maska & Brun (₹45)
-                      </div>
-                    </div>
-                  </div>
-                  <div className="mt-4 pt-3 border-t border-zinc-800/80">
-                    <span className="text-[13px] text-emerald-400 font-semibold ">
-                      Recommended for Pune / Mumbai
-                    </span>
-                  </div>
-                </div>
-
-                {/* Preset 2 */}
-                <div
-                  onClick={() => setFormData({ ...formData, menuPreset: 'south_indian' })}
-                  className={`cursor-pointer rounded-2xl p-5 border-2 transition-all flex flex-col justify-between ${
-                    formData.menuPreset === 'south_indian'
-                      ? 'border-emerald-500 bg-emerald-950/20  '
-                      : 'border-zinc-800 bg-zinc-900/60 hover:border-zinc-700'
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="text-2xl">☕</span>
-                      {formData.menuPreset === 'south_indian' && (
-                        <div className="w-5 h-5 rounded-full bg-emerald-500 text-zinc-950 flex items-center justify-center">
-                          <Check className="w-3.5 h-3.5 stroke-[3]" />
-                        </div>
-                      )}
-                    </div>
-                    <h3 className="text-base font-bold text-white mb-1">South Indian Tiffin</h3>
-                    <p className="text-xs text-zinc-400 mb-4">
-                      Fast-service tiffin items with degree filter coffee and chutneys.
-                    </p>
-                    <div className="space-y-1.5 text-xs text-zinc-300">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-emerald-400">✓</span> Crispy Masala Dosa (₹120)
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-emerald-400">✓</span> Steamed Ghee Idli-Vada (₹80)
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-emerald-400">✓</span> Kumbakonam Filter Coffee (₹40)
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-emerald-400">✓</span> Onion Uttapam (₹100)
-                      </div>
-                    </div>
-                  </div>
-                  <div className="mt-4 pt-3 border-t border-zinc-800/80">
-                    <span className="text-[13px] text-amber-400 font-semibold ">
-                      High Table Turnover
-                    </span>
-                  </div>
-                </div>
-
-                {/* Option 3: Empty */}
-                <div
-                  onClick={() => setFormData({ ...formData, menuPreset: 'empty' })}
-                  className={`cursor-pointer rounded-2xl p-5 border-2 transition-all flex flex-col justify-between ${
-                    formData.menuPreset === 'empty'
-                      ? 'border-emerald-500 bg-emerald-950/20  '
-                      : 'border-zinc-800 bg-zinc-900/60 hover:border-zinc-700'
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="text-2xl">📝</span>
-                      {formData.menuPreset === 'empty' && (
-                        <div className="w-5 h-5 rounded-full bg-emerald-500 text-zinc-950 flex items-center justify-center">
-                          <Check className="w-3.5 h-3.5 stroke-[3]" />
-                        </div>
-                      )}
-                    </div>
-                    <h3 className="text-base font-bold text-white mb-1">Empty / Add Manually</h3>
-                    <p className="text-xs text-zinc-400 mb-4">
-                      Start clean without starter dishes. Build your catalog in the Admin portal.
-                    </p>
-                    <div className="p-3 rounded-xl bg-zinc-950/80 border border-zinc-800/80 text-[13px] text-zinc-400">
-                      You can add dishes, categories, and modifier add-ons anytime from the Menu page.
-                    </div>
-                  </div>
-                  <div className="mt-4 pt-3 border-t border-zinc-800/80">
-                    <span className="text-[13px] text-zinc-500 font-semibold ">
-                      Custom Catalog
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ─── STEP 5: Team & Roles ─────────────────────────────────────── */}
-          {currentStep === 5 && (
-            <div className="space-y-6 animate-in fade-in duration-200">
-              <div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-semibold mb-2">
-                  <Users className="w-3.5 h-3.5" />
-                  <span>Step 5: Team Management & Role Access</span>
-                </div>
-                <h2 className="text-2xl sm:text-3xl font-bold text-white font-heading">
-                  How will you manage this outlet?
-                </h2>
-                <p className="text-xs sm:text-sm text-zinc-400 mt-1">
-                  Configure staffing permissions and quick kitchen PIN codes for tablet display logins.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Solo Owner */}
-                <div
-                  onClick={() => setFormData({ ...formData, teamMode: 'solo' })}
-                  className={`cursor-pointer rounded-2xl p-5 border-2 transition-all ${
-                    formData.teamMode === 'solo'
-                      ? 'border-emerald-500 bg-emerald-950/20'
-                      : 'border-zinc-800 bg-zinc-900/60 hover:border-zinc-700'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <User className="w-5 h-5 text-emerald-400" />
-                    {formData.teamMode === 'solo' && (
-                      <div className="w-5 h-5 rounded-full bg-emerald-500 text-zinc-950 flex items-center justify-center">
-                        <Check className="w-3.5 h-3.5 stroke-[3]" />
-                      </div>
-                    )}
-                  </div>
-                  <h4 className="text-base font-bold text-white">Solo Owner (I manage myself)</h4>
-                  <p className="text-xs text-zinc-400 mt-1">
-                    No extra logins right now. You hold full access to KDS, floor heatmap, and billing.
-                  </p>
-                </div>
-
-                {/* Add Store Manager / Kitchen PIN */}
-                <div
-                  onClick={() => setFormData({ ...formData, teamMode: 'with_team' })}
-                  className={`cursor-pointer rounded-2xl p-5 border-2 transition-all ${
-                    formData.teamMode === 'with_team'
-                      ? 'border-emerald-500 bg-emerald-950/20'
-                      : 'border-zinc-800 bg-zinc-900/60 hover:border-zinc-700'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <Users className="w-5 h-5 text-amber-400" />
-                    {formData.teamMode === 'with_team' && (
-                      <div className="w-5 h-5 rounded-full bg-emerald-500 text-zinc-950 flex items-center justify-center">
-                        <Check className="w-3.5 h-3.5 stroke-[3]" />
-                      </div>
-                    )}
-                  </div>
-                  <h4 className="text-base font-bold text-white">Add Store Manager & Kitchen PIN</h4>
-                  <p className="text-xs text-zinc-400 mt-1">
-                    Delegate floor operations while protecting your organization bank settings.
-                  </p>
-                </div>
-              </div>
-
-              {/* Kitchen PIN works for solo owners too */}
-              <div className="p-5 rounded-2xl bg-zinc-900/80 border border-zinc-800 space-y-2">
-                <label className="block text-xs font-bold text-emerald-400">Kitchen display PIN (optional)</label>
-                <div className="relative max-w-[220px]">
-                  <KeyRound className="absolute left-3 top-2.5 w-3.5 h-3.5 text-zinc-500" />
-                  <Input
-                    placeholder="4 to 6 digits"
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={formData.kitchenPin}
-                    onChange={(e) => setFormData({ ...formData, kitchenPin: e.target.value.replace(/\D/g, '') })}
-                    className="pl-8 bg-zinc-950 border-zinc-800 text-white tabular-nums text-xs font-bold"
-                  />
-                </div>
-                <span className="block text-[13px] text-zinc-500">Your kitchen opens its screen with this PIN and your outlet link. You can set or change it later in Settings.</span>
-              </div>
-
-              {/* Sub-inputs if with_team is selected */}
-              {formData.teamMode === 'with_team' && (
-                <div className="p-5 rounded-2xl bg-zinc-900/80 border border-zinc-800 space-y-4 animate-in fade-in duration-200">
-                  <h4 className="text-xs font-bold text-emerald-400">
-                    Store manager login
-                  </h4>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs text-zinc-400 mb-1">Manager Full Name</label>
-                      <Input
-                        placeholder="e.g. Anand Shinde"
-                        value={formData.storeManager?.name}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            storeManager: { ...formData.storeManager!, name: e.target.value },
-                          })
-                        }
-                        className="bg-zinc-950 border-zinc-800 text-white text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs text-zinc-400 mb-1">Manager Login Email</label>
-                      <Input
-                        type="email"
-                        placeholder="manager@pangat.in"
-                        value={formData.storeManager?.email}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            storeManager: { ...formData.storeManager!, email: e.target.value },
-                          })
-                        }
-                        className="bg-zinc-950 border-zinc-800 text-white text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs text-zinc-400 mb-1">Manager Password</label>
-                      <PasswordInput
-                        placeholder="••••••••"
-                        value={formData.storeManager?.password}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            storeManager: { ...formData.storeManager!, password: e.target.value },
-                          })
-                        }
-                        className="bg-zinc-950 border-zinc-800 text-white text-xs"
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ─── STEP 6: Ready to Serve / Launch Kit ───────────────────────── */}
-          {currentStep === 6 && (
-            <div className="space-y-6 text-center animate-in zoom-in-95 duration-300 py-4">
-              <div className="w-16 h-16 rounded-3xl bg-emerald-500/20 border-2 border-emerald-500 flex items-center justify-center text-emerald-400 mx-auto  ">
-                <CheckCircle2 className="w-9 h-9" />
-              </div>
-
-              <div>
-                <Badge variant="emerald" className="mb-2">
-                  Outlet Provisioned Successfully
-                </Badge>
-                <h2 className="text-3xl sm:text-4xl font-bold text-white font-heading">
-                  {formData.outletName || 'Your Outlet'} is Ready to Serve!
-                </h2>
-                <p className="text-sm text-zinc-400 max-w-lg mx-auto mt-2">
-                  Your tables have been provisioned, starter dishes loaded, and live QR payment routes activated.
-                </p>
-              </div>
-
-              {/* Summary Stats Card */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl mx-auto p-4 rounded-2xl bg-zinc-900/70 border border-zinc-800 text-left">
-                <div>
-                  <span className="text-[13px] text-zinc-500 font-semibold">Brand Group</span>
-                  <p className="text-xs font-bold text-white truncate">{formData.brandName || 'Pangat'}</p>
-                </div>
-                <div>
-                  <span className="text-[13px] text-zinc-500 font-semibold">Total Tables</span>
-                  <p className="text-xs font-bold text-emerald-400">
-                    {indoorTables.length + outdoorTables.length} Generated
-                  </p>
-                </div>
-                <div>
-                  <span className="text-[13px] text-zinc-500 font-semibold">Settlement VPA</span>
-                  <p className="text-xs tabular-nums font-bold text-zinc-300 truncate">{formData.upiVpa || "Not set yet"}</p>
-                </div>
-                <div>
-                  <span className="text-[13px] text-zinc-500 font-semibold">Starter Preset</span>
-                  <p className="text-xs font-bold text-amber-400">
-                    {formData.menuPreset === 'pune_cafe'
-                      ? 'Pune Cafe'
-                      : formData.menuPreset === 'south_indian'
-                      ? 'South Indian'
-                      : 'Custom Menu'}
-                  </p>
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4 max-w-lg mx-auto">
-                <Button
-                  onClick={() => setQrKitOpen(true)}
-                  className="w-full sm:w-auto bg-haldi text-on-haldi font-bold gap-2  "
-                >
-                  <Printer className="w-4 h-4" />
-                  <span>Download Printable QR Kit</span>
-                </Button>
-
-                <a
-                  href={`/kds/${formData.slug}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-sm transition-colors border border-zinc-700"
-                >
-                  <ExternalLink className="w-4 h-4" />
-                  <span>Open Kitchen Display</span>
-                </a>
-
-                <Button
-                  onClick={() => navigate('/admin/dashboard')}
-                  className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-white font-bold gap-2  "
-                >
-                  <span>Enter Admin Dashboard</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {/* Stepper Footer Controls */}
-          {currentStep < 6 && (
-            <div className="flex items-center justify-between pt-8 mt-8 border-t border-zinc-800/80">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={handlePrev}
-                disabled={currentStep === 1 || isSubmitting}
-                className="text-zinc-400 hover:text-white gap-2"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                <span>Back</span>
-              </Button>
-
-              <Button
-                type="button"
-                onClick={handleNext}
-                disabled={isSubmitting}
-                className="bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold px-6 gap-2"
-              >
-                {isSubmitting ? (
-                  <span>Provisioning Outlet...</span>
-                ) : currentStep === 5 ? (
-                  <>
-                    <span>Complete & Provision Outlet</span>
-                    <Sparkles className="w-4 h-4" />
-                  </>
-                ) : (
-                  <>
-                    <span>Continue</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </>
-                )}
-              </Button>
-            </div>
-          )}
-        </div>
-      </main>
-
-      {/* Footer */}
-      <footer className="relative z-10 py-4 text-center text-xs text-zinc-500 border-t border-white/5">
-        Pangat Multi-Tenant Platform · Zero-fee direct UPI billing · Pune, Maharashtra
-      </footer>
-
-      {/* Printable QR Kit Modal */}
-      <PrintableQrKitModal
-        open={qrKitOpen}
-        onClose={() => setQrKitOpen(false)}
-        brandName={formData.brandName}
-        outletName={formData.outletName}
-        slug={formData.slug}
-        upiVpa={formData.upiVpa}
-      />
-    </div>
+function Choice({ name, on, onPick, label, what }: { name: string; on: boolean; onPick: () => void; label: string; what: string }) {
+  return (
+    <label className={choiceRow(on)}>
+      <input type="radio" name={name} className="sr-only" checked={on} onChange={onPick} />
+      <ChoiceMark on={on} />
+      <span className="min-w-0 flex-1"><span className="block font-semibold">{label}</span><span className="block text-sm">{what}</span></span>
+    </label>
   )
 }

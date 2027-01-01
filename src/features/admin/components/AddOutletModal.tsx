@@ -5,13 +5,16 @@
 
 import { useOnChange } from '@/hooks/useOnChange'
 import * as React from 'react'
-import { Check, Loader2, MapPin, Minus, Plus, QrCode, Store, X, AlertCircle } from 'lucide-react'
-import { Dialog, DialogContent } from '@/components/ui/dialog'
+import { Check, Loader2, Minus, Plus } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Field } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { Banner } from '@/components/ui/status'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useAdminStore } from '@/stores/useAdminStore'
 import { api, errMsg } from '@/lib/api'
 import { toast } from '@/components/ui/toast'
-import { cn } from '@/lib/utils'
 import { useBilling } from '@/features/subscriptions/billing'
 
 interface AddOutletModalProps {
@@ -53,9 +56,9 @@ export function AddOutletModal({ open, onClose }: AddOutletModalProps) {
   const outletLimit = billing.entitlements?.limits.maxOutlets ?? -1
   const outletsFull = outletLimit !== -1 && billing.usage.outlets >= outletLimit
   const blockedReason = multiLocked
-    ? 'Your plan does not include multiple outlets. Upgrade to add another branch.'
+    ? 'Your plan has one outlet. Choose a bigger plan to add another.'
     : outletsFull
-      ? `Your plan allows ${outletLimit} outlet${outletLimit === 1 ? '' : 's'} and you already have ${billing.usage.outlets}. Upgrade to add more.`
+      ? `Your plan has ${outletLimit} outlet${outletLimit === 1 ? '' : 's'}, and you use ${billing.usage.outlets}. Choose a bigger plan to add another.`
       : null
   const [tables, setTables] = React.useState(12)
   const [slugState, setSlugState] = React.useState<SlugState>('idle')
@@ -95,9 +98,9 @@ export function AddOutletModal({ open, onClose }: AddOutletModalProps) {
 
   const errors = {
     name: name.trim().length < 2 ? 'Give the outlet a name' : '',
-    slug: !slug ? 'A link is needed' : !SLUG_RE.test(slug) ? 'Use lowercase letters, numbers and hyphens only' : slugState === 'taken' ? 'This link is already used. Try another.' : '',
-    upi: !upi.trim() ? 'Enter the UPI ID that receives payments' : !UPI_RE.test(upi.trim()) ? 'Enter a valid UPI ID, like name@bank' : '',
-    gst: Number(gst) < 0 || Number(gst) > 28 || gst === '' ? 'GST must be between 0 and 28' : '',
+    slug: !slug ? 'Write a web address' : !SLUG_RE.test(slug) ? 'Use small letters, numbers and hyphens only' : slugState === 'taken' ? 'Already used. Try another.' : '',
+    upi: !upi.trim() ? 'Write the UPI ID for payments' : !UPI_RE.test(upi.trim()) ? 'Write it like name@bank' : '',
+    gst: Number(gst) < 0 || Number(gst) > 28 || gst === '' ? 'Between 0 and 28' : '',
   }
   const valid = !errors.name && !errors.slug && !errors.upi && !errors.gst && slugState !== 'checking'
   const show = (k: keyof typeof errors) => (tried ? errors[k] : '')
@@ -129,133 +132,72 @@ export function AddOutletModal({ open, onClose }: AddOutletModalProps) {
     }
   }
 
-  const input = (bad: boolean) =>
-    cn(
-      'h-11 w-full rounded-xl border bg-white/[0.04] px-3.5 text-base text-white outline-none transition-colors placeholder:text-zinc-500 focus:bg-white/[0.06] focus:ring-2',
-      bad ? 'border-rose-400/60 focus:ring-rose-400/15' : 'border-white/10 focus:border-emerald-400/60 focus:ring-emerald-400/15'
-    )
-
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="df max-w-[calc(100vw-1.5rem)] overflow-hidden border-white/10 bg-surface-low p-0 text-white sm:max-w-[34rem]">
-        <form onSubmit={submit} noValidate className="flex max-h-[min(88dvh,46rem)] flex-col">
-          {/* Header */}
-          <div className="flex items-start gap-4 border-b border-white/[0.07] px-5 pb-4 pt-5 sm:px-7 sm:pt-6">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-emerald-400/25 bg-emerald-400/10 text-emerald-300">
-              <Store className="h-5 w-5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-emerald-300/80">{organization?.name || 'Your brand'}</p>
-              <h2 className="font-heading text-[1.3rem] font-semibold leading-tight ">Add an outlet</h2>
-              <p className="mt-1 text-sm leading-relaxed text-zinc-500">A new branch gets its own tables, QR codes, menu and kitchen screen.</p>
-            </div>
-            <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-white/10 hover:text-white">
-              <X className="h-5 w-5" />
-            </button>
-          </div>
+      <DialogContent>
+        <form onSubmit={submit} noValidate>
+          <DialogHeader>
+            <DialogTitle>Add an outlet</DialogTitle>
+            <DialogDescription>It gets its own tables, QR codes, menu and kitchen screen.</DialogDescription>
+          </DialogHeader>
 
-          {/* Body */}
-          <div className="space-y-5 overflow-y-auto px-5 py-5 sm:px-7">
-            {blockedReason && (
-              <div role="alert" className="flex items-start gap-2 rounded-xl border border-amber-300/25 bg-amber-300/[0.06] p-3 text-sm text-amber-200">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{blockedReason}</span>
-              </div>
-            )}
-            {serverError && (
-              <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-sm text-rose-200">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{serverError}</span>
-              </div>
-            )}
+          <div className="space-y-4">
+            {blockedReason && <Banner tone="care" title="Not in your plan">{blockedReason}</Banner>}
+            {serverError && <Banner tone="stop" title="The outlet was not added">{serverError}</Banner>}
 
-            <Field label="Outlet name" error={show('name')}>
-              <div className="relative">
-                <Store className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-                <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. The Pangat, Baner" className={cn(input(!!show('name')), 'pl-10')} aria-invalid={!!show('name')} />
-              </div>
-            </Field>
-
-            <Field label="Area" optional>
-              <div className="relative">
-                <MapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-                <input value={area} onChange={(e) => setArea(e.target.value)} placeholder="e.g. High Street, Baner, Pune" className={cn(input(false), 'pl-10')} />
-              </div>
-            </Field>
-
-            <Field label="Guest link" error={show('slug')} hint={slug && !errors.slug ? undefined : 'Guests open this link from the table QR.'}>
-              <div className={cn('flex h-11 items-center overflow-hidden rounded-xl border bg-white/[0.04] transition-colors focus-within:ring-2', show('slug') ? 'border-rose-400/60 focus-within:ring-rose-400/15' : 'border-white/10 focus-within:border-emerald-400/60 focus-within:ring-emerald-400/15')}>
-                <span className="hidden shrink-0 pl-3.5 pr-1 text-sm text-zinc-500 sm:inline">/r/</span>
-                <input
-                  value={slug}
-                  onChange={(e) => { setSlugTouched(true); setSlug(slugify(e.target.value)) }}
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  placeholder="the-pangat-baner"
-                  className="h-full min-w-0 flex-1 bg-transparent px-3.5 tabular-nums text-[15px] text-white outline-none placeholder:text-zinc-500 sm:pl-0"
-                  aria-invalid={!!show('slug')}
-                />
-                <span className="flex shrink-0 items-center gap-1.5 pr-3.5 text-xs">
-                  {slugState === 'checking' && <Loader2 className="h-3.5 w-3.5 animate-spin text-zinc-500" />}
-                  {slugState === 'free' && <span className="flex items-center gap-1 text-emerald-300"><Check className="h-3.5 w-3.5" /> Available</span>}
-                  {slugState === 'taken' && <span className="text-rose-300">Taken</span>}
-                </span>
-              </div>
-            </Field>
-
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-              <Field label="UPI ID for payments" error={show('upi')}>
-                <div className="relative">
-                  <QrCode className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-                  <input value={upi} onChange={(e) => setUpi(e.target.value.trim())} placeholder="outlet@bank" autoCapitalize="none" spellCheck={false} className={cn(input(!!show('upi')), 'pl-10 tabular-nums text-[15px]')} aria-invalid={!!show('upi')} />
-                </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Name" htmlFor="outlet-name" error={show('name')}>
+                <Input id="outlet-name" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Tulsi Cafe" aria-invalid={!!show('name')} />
               </Field>
-              <Field label="GST rate (%)" error={show('gst')}>
-                <input value={gst} onChange={(e) => setGst(e.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal" className={input(!!show('gst'))} aria-invalid={!!show('gst')} />
+              <Field label="Area" optional htmlFor="outlet-area">
+                <Input id="outlet-area" value={area} onChange={(e) => setArea(e.target.value)} placeholder="Baner, Pune" />
               </Field>
             </div>
 
-            <Field label="Tables to create" hint={`${tableLimit === -1 ? '' : `Your plan allows up to ${tableLimit} tables per outlet. `}Creates ${tables === 1 ? 'T01' : `T01 to T${String(tables).padStart(2, '0')}`}, each with its own QR code. You can add more later.`}>
+            <Field
+              label="Web address"
+              htmlFor="outlet-slug"
+              error={show('slug')}
+              hint={<span className="flex items-center gap-1.5">
+                {slugState === 'checking' ? <><Loader2 className="h-4 w-4 animate-spin" /> Checking if it is free…</>
+                  : slugState === 'free' ? <><Check className="h-4 w-4 text-leaf" /> Free to use. Guests see /r/{slug}</>
+                  : slugState === 'taken' ? 'Already used. Try another.'
+                  : 'The end of the link behind your table QR codes.'}
+              </span>}
+            >
+              <Input id="outlet-slug" value={slug} onChange={(e) => { setSlugTouched(true); setSlug(slugify(e.target.value)) }} autoCapitalize="none" spellCheck={false} placeholder="tulsi-baner" aria-invalid={!!show('slug') || slugState === 'taken'} />
+            </Field>
+
+            <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
+              <Field label="UPI ID" htmlFor="outlet-upi" error={show('upi')} hint="Guests’ payments go here.">
+                <Input id="outlet-upi" value={upi} onChange={(e) => setUpi(e.target.value.trim())} placeholder="outlet@bank" autoCapitalize="none" spellCheck={false} aria-invalid={!!show('upi')} />
+              </Field>
+              <Field label="GST rate (%)" htmlFor="outlet-gst" error={show('gst')}>
+                <Input id="outlet-gst" value={gst} onChange={(e) => setGst(e.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal" aria-invalid={!!show('gst')} />
+              </Field>
+            </div>
+
+            <Field label="Tables" htmlFor="outlet-tables" hint={`${tables === 1 ? 'T01' : `T01 to T${String(tables).padStart(2, '0')}`}, each with its own QR code.${tableLimit === -1 ? '' : ` Your plan has up to ${tableLimit} in each outlet.`}`}>
               <div className="flex items-center gap-2">
-                <button type="button" aria-label="Fewer tables" onClick={() => setTables((t) => Math.max(1, t - 1))} className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 text-zinc-300 transition-colors hover:bg-white/[0.06] ">
-                  <Minus className="h-4 w-4" />
-                </button>
-                <input
+                <Button type="button" variant="secondary" size="icon" aria-label="Fewer tables" onClick={() => setTables((t) => Math.max(1, t - 1))}><Minus className="h-5 w-5" /></Button>
+                <Input
+                  id="outlet-tables"
                   value={tables}
                   onChange={(e) => setTables(Math.max(1, Math.min(maxTables, parseInt(e.target.value.replace(/\D/g, ''), 10) || 1)))}
                   inputMode="numeric"
-                  aria-label="Number of tables"
-                  className="h-11 w-20 rounded-xl border border-white/10 bg-white/[0.04] text-center tabular-nums text-base text-white outline-none focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/15"
+                  className="w-20 text-center tabular-nums"
                 />
-                <button type="button" aria-label="More tables" onClick={() => setTables((t) => Math.min(maxTables, t + 1))} className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 text-zinc-300 transition-colors hover:bg-white/[0.06] ">
-                  <Plus className="h-4 w-4" />
-                </button>
+                <Button type="button" variant="secondary" size="icon" aria-label="More tables" onClick={() => setTables((t) => Math.min(maxTables, t + 1))}><Plus className="h-5 w-5" /></Button>
               </div>
             </Field>
           </div>
 
-          {/* Footer */}
-          <div className="flex flex-col-reverse gap-2.5 border-t border-white/[0.07] bg-white/[0.015] px-5 py-4 sm:flex-row sm:justify-end sm:px-7">
-            <button type="button" onClick={onClose} className="h-11 rounded-full px-5 text-sm text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white">Cancel</button>
-            <button type="submit" disabled={submitting || Boolean(blockedReason)} className="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-emerald-500 px-6 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-400 disabled:opacity-60">
-              {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating…</> : <><Plus className="h-4 w-4" /> Create outlet</>}
-            </button>
-          </div>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={onClose}>Not now</Button>
+            <Button type="submit" disabled={submitting || Boolean(blockedReason)}>{submitting && <Loader2 className="h-5 w-5 animate-spin" />} {submitting ? 'Adding…' : 'Add outlet'}</Button>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
-  )
-}
-
-function Field({ label, optional, error, hint, children }: { label: string; optional?: boolean; error?: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <div className="mb-1.5 flex items-baseline justify-between text-sm">
-        <span className="font-medium text-zinc-300">{label}</span>
-        {optional && <span className="text-xs text-zinc-500">Optional</span>}
-      </div>
-      {children}
-      {error ? <p className="mt-1.5 text-xs text-rose-300">{error}</p> : hint ? <p className="mt-1.5 text-xs text-zinc-500">{hint}</p> : null}
-    </div>
   )
 }

@@ -106,9 +106,9 @@ export function AdminReportsPage() {
               <Stat title="Still to collect" value={inr(t.outstanding)} sub={`${t.pendingOrders} unpaid order${t.pendingOrders === 1 ? "" : "s"}`} tone={t.outstanding > 0 ? "turn" : undefined} />
             </div>
 
-            <Card title={best ? (daily.length === 1 ? "Sales that day" : `${daily.length <= 14 ? weekday(best.day) : dayLabel(best.day)} was your best day`) : "No paid sales in these days"} sub={best ? `${inr(best.sales)} from ${best.orders} order${best.orders === 1 ? "" : "s"}${daily.length === 1 ? "" : `. Sales by day, ${range}.`}` : undefined}>
+            <Card title={best ? (daily.length === 1 ? "Sales that day" : `${daily.length <= 14 ? weekday(best.day) : dayLabel(best.day)} was your best day`) : "No paid sales in these days"} sub={best ? `${inr(best.sales)}${daily.length === 1 ? "" : `. Sales by day, ${range}.`}` : undefined}>
               {best && daily.length > 1 && (
-                <ColumnChart label="Sales by day" every={daily.length <= 8 ? 1 : Math.ceil(daily.length / 7)} columns={daily.map((d) => ({ label: dayLabel(d.day), value: d.sales, text: inr(d.sales) }))} />
+                <ColumnChart label="Sales by day" every={daily.length <= 8 ? 1 : Math.ceil(daily.length / 7)} columns={daily.map((d) => ({ label: daily.length <= 8 ? `${weekday(d.day).slice(0, 3)} ${Number(d.day.slice(8))}` : dayLabel(d.day), value: d.sales, text: inr(d.sales) }))} />
               )}
             </Card>
 

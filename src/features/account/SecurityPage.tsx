@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
 import { PasswordInput } from "@/components/ui/password-input"
-import { Link, Navigate, useNavigate } from 'react-router'
-import { ArrowLeft, Check, Copy, Loader2, ShieldAlert, ShieldCheck } from 'lucide-react'
-import { PangatLogo } from '@/components/ui/PangatLogo'
+import { Navigate, useNavigate } from 'react-router'
+import { Copy, Loader2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Field } from '@/components/ui/field'
+import { Banner } from '@/components/ui/status'
 import { QrCodeImage } from '@/components/ui/QrCodeImage'
 import { Input } from '@/components/ui/input'
 import { toast } from '@/components/ui/toast'
 import { api, errMsg } from '@/lib/api'
 import { useAuthStore } from '@/stores/useAuthStore'
-import '@/features/landing/landing.css'
+import { AuthLayout } from '@/features/auth/AuthLayout'
 
 type Phase = 'loading' | 'off' | 'scan' | 'codes' | 'on'
 
@@ -48,72 +50,58 @@ export function SecurityPage() {
 
   const refreshFlags = (totpEnabled: boolean) => setSession(token, { ...user, totpEnabled, mustEnrollTotp: false })
 
-  const field = 'h-12 rounded-xl border-white/10 bg-white/[0.04] text-center tabular-nums text-xl text-white placeholder:text-zinc-500 focus-visible:border-emerald-400/60'
+  const spin = busy && <Loader2 className="h-5 w-5 animate-spin" />
+  const TITLE: Record<Phase, string> = { loading: 'Two-step sign-in', off: 'Two-step sign-in', scan: 'Scan this with your phone', codes: 'Save these codes', on: 'Two-step sign-in is on' }
+  const SUB: Record<Phase, string> = {
+    loading: '',
+    off: 'A code from your phone, as well as your password. Even a stolen password is not enough.',
+    scan: 'Use any authenticator app, such as Google Authenticator or Microsoft Authenticator.',
+    codes: 'If you lose your phone, each one lets you in once. This is the only time we show them.',
+    on: 'We ask for a code from your phone each time you sign in.',
+  }
   return (
-    <div className="lp min-h-screen px-5 py-8">
-      <div className="mx-auto w-full max-w-[28rem]">
-        <header className="mb-8 flex items-center justify-between">
-          <div className="flex items-center gap-2.5"><PangatLogo size="sm" /><span className="font-heading text-xl font-semibold text-white">Pangat</span></div>
-          {!required && <Link to={home} className="inline-flex items-center gap-1.5 text-sm text-zinc-400 hover:text-white"><ArrowLeft className="h-3.5 w-3.5" /> Back</Link>}
-        </header>
+    <AuthLayout title={TITLE[phase]} sub={SUB[phase]} back={required ? undefined : { to: home, label: 'Back' }}>
+      {required && <Banner tone="care" title="Your role needs this">Turn it on to continue.</Banner>}
+      {error && <Banner tone="stop">{error}</Banner>}
+      {phase === 'loading' && <p className="flex items-center gap-2 text-base text-ink-2"><Loader2 className="h-5 w-5 animate-spin" /> Loading…</p>}
 
-        <h1 className="lp-display text-[2rem] text-white">Two-factor sign-in</h1>
-        <p className="mt-2 text-[0.95rem] text-zinc-400">After your password you also enter a 6-digit code from an app on your phone. Even if someone learns your password, they cannot sign in without your phone.</p>
-        {required && <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-200"><ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" /> Your role requires two-factor sign-in. Turn it on to continue.</p>}
+      {phase === 'off' && (
+        <Button size="lg" className="w-full" disabled={busy} onClick={() => void run(async () => { setSetup(await api.auth.twoFactorSetup()); setPhase('scan') })}>{spin} Turn it on</Button>
+      )}
 
-        <div className="mt-6 space-y-5">
-          {phase === 'loading' && <p className="flex items-center gap-2 text-sm text-zinc-500"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</p>}
+      {phase === 'scan' && setup && (
+        <>
+          <div className="mx-auto w-fit rounded-3xl bg-white p-4"><QrCodeImage value={setup.otpauthUrl} size={200} /></div>
+          <details className="text-base">
+            <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-leaf">Cannot scan? Type this key</summary>
+            <p className="break-all rounded-2xl bg-surface-high p-4 text-center font-semibold tabular-nums">{setup.secret.match(/.{1,4}/g)?.join(' ')}</p>
+          </details>
+          <Field label="Then type the 6 numbers it shows" htmlFor="app-code">
+            <Input id="app-code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={code} onChange={(e) => setCode(e.target.value.replace(/[^\d ]/g, ''))} className="text-center text-2xl font-semibold tabular-nums tracking-[0.3em]" />
+          </Field>
+          <Button size="lg" className="w-full" disabled={busy || code.replace(/\s/g, '').length !== 6} onClick={() => void run(async () => { const r = await api.auth.twoFactorEnable(code.replace(/\s/g, '')); setRecovery(r.recoveryCodes); refreshFlags(true); setCode(''); setPhase('codes') })}>{spin} Turn on</Button>
+        </>
+      )}
 
-          {phase === 'off' && (
-            <button type="button" disabled={busy} onClick={() => void run(async () => { setSetup(await api.auth.twoFactorSetup()); setPhase('scan') })} className="lp-btn lp-btn-primary w-full !h-12">
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Turn on two-factor'}
-            </button>
-          )}
+      {phase === 'codes' && (
+        <>
+          <ul className="grid grid-cols-1 gap-x-4 gap-y-1.5 rounded-2xl bg-surface-high p-4 text-base font-semibold tabular-nums min-[380px]:grid-cols-2">{recovery.map((c) => <li key={c}>{c}</li>)}</ul>
+          <Button variant="secondary" className="w-full" onClick={() => { void navigator.clipboard?.writeText(recovery.join('\n')).then(() => toast.success('Copied')) }}><Copy className="h-5 w-5" /> Copy</Button>
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-base"><input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} className="h-5 w-5 accent-[var(--leaf)]" /> I have saved them</label>
+          <Button size="lg" className="w-full" disabled={!saved} onClick={() => { setRecovery([]); navigate(home, { replace: true }) }}>Done</Button>
+        </>
+      )}
 
-          {phase === 'scan' && setup && (
-            <div className="space-y-4">
-              <ol className="list-decimal space-y-1.5 pl-5 text-[15px] text-zinc-300">
-                <li>Install an authenticator app (Google Authenticator, Microsoft Authenticator, Authy or 1Password).</li>
-                <li>Scan this code with it, or type the key in by hand.</li>
-                <li>Enter the 6-digit code the app shows.</li>
-              </ol>
-              <div className="flex justify-center rounded-2xl bg-white p-3"><QrCodeImage value={setup.otpauthUrl} size={200} /></div>
-              <p className="break-all rounded-xl border border-white/10 bg-white/[0.03] p-3 text-center tabular-nums text-sm text-zinc-300">{setup.secret.match(/.{1,4}/g)?.join(' ')}</p>
-              <Input inputMode="numeric" autoComplete="one-time-code" aria-label="6-digit code from the app" maxLength={7} value={code} onChange={(e) => setCode(e.target.value.replace(/[^\d ]/g, ''))} placeholder="123456" className={field} />
-              <button type="button" disabled={busy || code.replace(/\s/g, '').length !== 6} onClick={() => void run(async () => { const r = await api.auth.twoFactorEnable(code.replace(/\s/g, '')); setRecovery(r.recoveryCodes); refreshFlags(true); setCode(''); setPhase('codes') })} className="lp-btn lp-btn-primary w-full !h-12 disabled:opacity-40">
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Verify and turn on'}
-              </button>
-            </div>
-          )}
-
-          {phase === 'codes' && (
-            <div className="space-y-4">
-              <p className="flex items-start gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-3 text-sm text-emerald-100"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" /> Two-factor is on. Save these recovery codes now: they are shown only once.</p>
-              <ul className="grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-4 tabular-nums text-base text-white">{recovery.map((c) => <li key={c}>{c}</li>)}</ul>
-              <p className="text-sm text-zinc-400">If you lose your phone, each code lets you sign in once. Keep them somewhere safe, apart from your password.</p>
-              <button type="button" onClick={() => { void navigator.clipboard?.writeText(recovery.join('\n')).then(() => toast.success('Recovery codes copied')) }} className="lp-btn lp-btn-ghost w-full !h-11"><Copy className="h-4 w-4" /> Copy codes</button>
-              <label className="flex items-start gap-2.5 text-sm text-zinc-300"><input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} className="mt-1 h-4 w-4 accent-emerald-500" /> I have saved my recovery codes.</label>
-              <button type="button" disabled={!saved} onClick={() => { setRecovery([]); navigate(home, { replace: true }) }} className="lp-btn lp-btn-primary w-full !h-12 disabled:opacity-40">Done</button>
-            </div>
-          )}
-
-          {phase === 'on' && (
-            <div className="space-y-4">
-              <p className="flex items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-3 text-[15px] text-emerald-100"><Check className="h-4 w-4" /> Two-factor sign-in is on for your account.</p>
-              <details className="rounded-xl border border-white/10 p-4">
-                <summary className="cursor-pointer text-[15px] text-zinc-300">Turn it off</summary>
-                <div className="mt-4 space-y-3">
-                  <PasswordInput autoComplete="current-password" aria-label="Your password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Your password" className="h-12 rounded-xl border-white/10 bg-white/[0.04] text-white" />
-                  <Input inputMode="text" autoCapitalize="characters" aria-label="Code from your app, or a recovery code" autoCorrect="off" spellCheck={false} value={code} onChange={(e) => setCode(e.target.value)} placeholder="Code from your app (or a recovery code)" className="h-12 rounded-xl border-white/10 bg-white/[0.04] text-white" />
-                  <button type="button" disabled={busy || !password || !code} onClick={() => void run(async () => { await api.auth.twoFactorDisable(password, code); refreshFlags(false); setPassword(''); setCode(''); setPhase('off'); toast.success('Two-factor sign-in is off') })} className="lp-btn lp-btn-ghost w-full !h-11 disabled:opacity-40">Turn off two-factor</button>
-                </div>
-              </details>
-            </div>
-          )}
-
-          {error && <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">{error}</p>}
-        </div>
-      </div>
-    </div>
+      {phase === 'on' && (
+        <details className="text-base">
+          <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-kokum">Turn it off</summary>
+          <div className="mt-3 space-y-4">
+            <Field label="Your password" htmlFor="off-password"><PasswordInput id="off-password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+            <Field label="Code from your app" htmlFor="off-code" hint="A recovery code works too."><Input id="off-code" inputMode="text" autoCapitalize="characters" autoCorrect="off" spellCheck={false} value={code} onChange={(e) => setCode(e.target.value)} /></Field>
+            <Button variant="destructive" className="w-full" disabled={busy || !password || !code} onClick={() => void run(async () => { await api.auth.twoFactorDisable(password, code); refreshFlags(false); setPassword(''); setCode(''); setPhase('off'); toast.success('Two-step sign-in is off') })}>{spin} Turn it off</Button>
+          </div>
+        </details>
+      )}
+    </AuthLayout>
   )
 }

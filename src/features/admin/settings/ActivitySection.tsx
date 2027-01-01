@@ -82,7 +82,7 @@ function Entry({ tone = "quiet", icon, title, sub, at }: { tone?: StatusTone; ic
 const Loading = () => <p role="status" className="text-[15px] text-ink-2">Loading…</p>
 const Nothing = ({ children }: { children: React.ReactNode }) => <p className="text-[15px] text-ink-2">{children}</p>
 const LIST = "-my-3.5 divide-y divide-line"
-const roleWord = (r: string) => r.replace(/_/g, " ").toLowerCase()
+const roleWord = (r: string) => r === "SUPER_OWNER" ? "owner" : r === "STORE_MANAGER" ? "manager" : r.replace(/_/g, " ").toLowerCase()
 
 /** Who did what at this outlet: payments, price edits, settings, staff changes, refunds. */
 export function ActivitySection() {

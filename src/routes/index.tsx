@@ -2,15 +2,13 @@ import { lazy, Suspense } from "react"
 import { createBrowserRouter, Navigate, useLocation, useParams } from "react-router"
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary"
 import { RoleGuard } from "@/components/RoleGuard"
+import { Loader2 } from "lucide-react"
 import { useAuthStore } from "@/stores/useAuthStore"
 import type { UserRole } from "@/types/domain"
 
 const PageLoadingFallback = () => (
-  <div role="status" className="min-h-dvh bg-[#f8fafc] dark:bg-zinc-950 flex items-center justify-center">
-    <div className="flex flex-col items-center gap-3">
-      <div className="w-8 h-8 rounded-full border-2 border-emerald-500 border-t-transparent animate-spin" />
-      <span className="text-xs text-zinc-500">Loading…</span>
-    </div>
+  <div role="status" className="grid min-h-dvh place-items-center bg-surface text-ink-2">
+    <p className="flex items-center gap-3 text-base"><Loader2 className="h-6 w-6 animate-spin text-leaf" /> Loading…</p>
   </div>
 )
 

@@ -130,8 +130,8 @@ describe('UAT · owner signs in', () => {
 
   it('kitchen PIN field only accepts digits', async () => {
     const page = await openPage(PHONE, '/login?tab=pin')
-    await page.getByLabel('Station PIN').fill('12ab34')
-    assert.equal(await page.getByLabel('Station PIN').inputValue(), '1234')
+    await page.getByLabel('Kitchen PIN').fill('12ab34')
+    assert.equal(await page.getByLabel('Kitchen PIN').inputValue(), '1234')
   })
 
   it('signs in to the dashboard, and /login then sends an already-signed-in owner straight back to work', async () => {
@@ -172,14 +172,14 @@ describe('UAT · owner on a phone: navigation', () => {
 
   it('notifications popover closes on outside tap and on Escape', async () => {
     const page = await openPage(PHONE, '/admin/dashboard', { signedIn: true })
-    const bell = page.getByRole('button', { name: /^Notifications/ })
+    const bell = page.getByRole('button', { name: /^Notices/ })
     await bell.click()
-    await page.getByRole('dialog', { name: 'Notifications' }).waitFor()
+    await page.getByRole('dialog', { name: 'Notices' }).waitFor()
     await page.touchscreen.tap(60, 500)
-    await page.getByRole('dialog', { name: 'Notifications' }).waitFor({ state: 'detached' })
+    await page.getByRole('dialog', { name: 'Notices' }).waitFor({ state: 'detached' })
     await bell.click()
     await page.keyboard.press('Escape')
-    await page.getByRole('dialog', { name: 'Notifications' }).waitFor({ state: 'detached' })
+    await page.getByRole('dialog', { name: 'Notices' }).waitFor({ state: 'detached' })
   })
 
   for (const path of ['dashboard', 'tables', 'menu', 'orders', 'inventory', 'feedback', 'settings', 'subscription']) {
@@ -196,7 +196,7 @@ describe('UAT · owner on a laptop: keyboard-driven console', () => {
   it('Ctrl+K palette finds "orders" and Enter opens it; Escape closes the palette', async () => {
     const page = await openPage(DESKTOP, '/admin/dashboard', { signedIn: true })
     await page.keyboard.press('Control+k')
-    const palette = page.getByRole('dialog', { name: 'Command palette' })
+    const palette = page.getByRole('dialog', { name: 'Search', exact: true })
     await palette.waitFor()
     await page.keyboard.type('orders')
     await page.keyboard.press('Enter')
@@ -207,36 +207,34 @@ describe('UAT · owner on a laptop: keyboard-driven console', () => {
     await palette.waitFor({ state: 'detached' })
   })
 
-  it('Escape only closes the top-most layer (palette over settings), and scroll lock survives until the last one closes', async () => {
-    const page = await openPage(DESKTOP, '/admin/dashboard', { signedIn: true })
-    await page.keyboard.press('g')
-    await page.keyboard.press('s')
-    const settings = page.getByRole('dialog', { name: 'Settings' })
-    await settings.waitFor()
+  it('Escape only closes the top-most layer (search over a dialog), and scroll lock survives until the last one closes', async () => {
+    const page = await openPage(DESKTOP, '/admin/settings?section=team', { signedIn: true })
+    await page.getByRole('button', { name: 'Add team member' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Add a person' })
+    await dialog.waitFor()
     await page.keyboard.press('Control+k')
-    const palette = page.getByRole('dialog', { name: 'Command palette' })
+    const palette = page.getByRole('dialog', { name: 'Search', exact: true })
     await palette.waitFor()
     await page.keyboard.press('Escape')
     await palette.waitFor({ state: 'detached' })
-    assert.equal(await settings.isVisible(), true, 'settings must stay open')
-    assert.equal(await bodyLocked(page), true, 'scroll must stay locked while settings is open')
+    assert.equal(await dialog.isVisible(), true, 'the dialog below must stay open')
+    assert.equal(await bodyLocked(page), true, 'scroll must stay locked while a dialog is open')
     await page.keyboard.press('Escape')
-    await settings.waitFor({ state: 'detached' })
+    await dialog.waitFor({ state: 'detached' })
     assert.equal(await bodyLocked(page), false)
   })
 
   it('keeps keyboard focus inside an open dialog (Tab wraps) and hands focus back on close', async () => {
-    const page = await openPage(DESKTOP, '/admin/dashboard', { signedIn: true })
-    await page.keyboard.press('g')
-    await page.keyboard.press('s')
-    const settings = page.getByRole('dialog', { name: 'Settings' })
-    await settings.waitFor()
+    const page = await openPage(DESKTOP, '/admin/settings?section=team', { signedIn: true })
+    await page.getByRole('button', { name: 'Add team member' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Add a person' })
+    await dialog.waitFor()
     for (let i = 0; i < 40; i++) {
       await page.keyboard.press('Tab')
-      assert.equal(await page.evaluate(() => !!document.activeElement?.closest('[role=dialog][aria-label=Settings]')), true, `focus escaped the dialog on Tab #${i + 1}`)
+      assert.equal(await page.evaluate(() => !!document.activeElement?.closest('[role=dialog]')), true, `focus escaped the dialog on Tab #${i + 1}`)
     }
     await page.keyboard.press('Escape')
-    await settings.waitFor({ state: 'detached' })
+    await dialog.waitFor({ state: 'detached' })
   })
 
   it('outlet switcher closes on Escape and outside click', async () => {
@@ -398,7 +396,7 @@ describe('UAT · owner runs the team (settings → team)', () => {
     assert.equal(await cp.getByRole('link', { name: 'Reports' }).count(), 0, 'cashier must not see Reports')
     assert.match(cp.url(), /\/admin\/orders/, 'a cashier lands on the orders screen, not an owner dashboard')
     await cp.goto(WEB + '/admin/reports')
-    await cp.getByText('Access Restricted').waitFor()
+    await cp.getByText('You cannot open this page').waitFor()
     assert.equal(await cp.getByRole('link', { name: 'Menu' }).count(), 0, 'cashier must not see Menu')
 
     // owner deactivates; the cashier's open session ends on the next request
@@ -447,7 +445,7 @@ describe('UAT · account, passwords & the kitchen', () => {
     const page = await openPage(PHONE, '/login')
     await page.getByRole('button', { name: 'Forgot your password?' }).click()
     await page.getByLabel('Email', { exact: true }).fill(`nobody-${uniq}@example.com`)
-    await page.getByRole('button', { name: 'Send reset link' }).click()
+    await page.getByRole('button', { name: 'Email me a link' }).click()
     await page.getByRole('status').filter({ hasText: /reset link/i }).waitFor()
   })
 
@@ -460,17 +458,17 @@ describe('UAT · account, passwords & the kitchen', () => {
 
     const k = await openPage(PHONE, '/login?tab=pin')
     await k.getByLabel('Outlet ID').fill(SLUG)
-    await k.getByLabel('Station PIN').fill('5821')
-    await k.getByRole('button', { name: 'Open kitchen display' }).click()
+    await k.getByLabel('Kitchen PIN').fill('5821')
+    await k.getByRole('button', { name: 'Open kitchen screen' }).click()
     await k.waitForURL(`**/kds/${SLUG}`)
   })
 
   it('PIN sign-in refuses a missing slug and a wrong PIN with a readable message', async () => {
     const k = await openPage(PHONE, '/login?tab=pin')
-    await k.getByLabel('Station PIN').fill('0000')
-    assert.equal(await k.getByRole('button', { name: 'Open kitchen display' }).isDisabled(), true, 'needs the slug first')
+    await k.getByLabel('Kitchen PIN').fill('0000')
+    assert.equal(await k.getByRole('button', { name: 'Open kitchen screen' }).isDisabled(), true, 'needs the slug first')
     await k.getByLabel('Outlet ID').fill(SLUG)
-    await k.getByRole('button', { name: 'Open kitchen display' }).click()
+    await k.getByRole('button', { name: 'Open kitchen screen' }).click()
     await k.getByRole('alert').waitFor()
   })
 
@@ -545,8 +543,8 @@ describe('UAT · one order, three screens, in real time', () => {
     // Kitchen tablet, signed in the real way (slug + PIN), watching its board
     const kitchen = await openPage(DESKTOP, '/login?tab=pin')
     await kitchen.getByLabel('Outlet ID').fill(SLUG)
-    await kitchen.getByLabel('Station PIN').fill('5821')
-    await kitchen.getByRole('button', { name: 'Open kitchen display' }).click()
+    await kitchen.getByLabel('Kitchen PIN').fill('5821')
+    await kitchen.getByRole('button', { name: 'Open kitchen screen' }).click()
     await kitchen.waitForURL(`**/kds/${SLUG}`)
     await kitchen.waitForTimeout(1200) // socket joined
 

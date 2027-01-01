@@ -22,8 +22,6 @@ export function PangatLogo({
   className,
   ...props
 }: PangatLogoProps) {
-  // Gradient ids are per copy: with shared ids every logo used the first copy's gradients, and vanished when that copy was hidden
-  const id = React.useId()
   const { icon: iconSize, text: textSize, devanagari: devanagariSize } = sizeMap[size]
 
   return (
@@ -37,26 +35,8 @@ export function PangatLogo({
         aria-label="Pangat logo"
         {...props}
       >
-        <defs>
-          <linearGradient id={`${id}pgBg`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#1c1c21" />
-            <stop offset="100%" stopColor="#09090b" />
-          </linearGradient>
-          <linearGradient id={`${id}pgAccent`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#6ee7b7" />
-            <stop offset="100%" stopColor="#10b981" />
-          </linearGradient>
-          <linearGradient id={`${id}pgLine`} x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#6ee7b7" />
-            <stop offset="100%" stopColor="#fcd34d" />
-          </linearGradient>
-        </defs>
-
         {variant === "solid" && (
-          <>
-            <rect x="2" y="2" width="52" height="52" rx="15" fill={`url(#${id}pgBg)`} />
-            <rect x="2.5" y="2.5" width="51" height="51" rx="14.5" stroke="#ffffff" strokeOpacity="0.14" />
-          </>
+          <rect x="2" y="2" width="52" height="52" rx="15" fill="#10201a" />
         )}
 
         {/* Three guests seated in a row: heads over rounded shoulders, centre guest in brand green */}
@@ -66,13 +46,13 @@ export function PangatLogo({
           <circle cx="40.5" cy="22" r="3.6" fillOpacity="0.78" />
           <path d="M 33.5 38 a 7 7.2 0 0 1 14 0 Z" fillOpacity="0.78" />
         </g>
-        <circle cx="28" cy="17.5" r="4.6" fill={variant === "solid" ? `url(#${id}pgAccent)` : "currentColor"} />
-        <path d="M 19.5 38 a 8.5 9 0 0 1 17 0 Z" fill={variant === "solid" ? `url(#${id}pgAccent)` : "currentColor"} />
+        <circle cx="28" cy="17.5" r="4.6" fill={variant === "solid" ? "#4fd1a0" : "currentColor"} />
+        <path d="M 19.5 38 a 8.5 9 0 0 1 17 0 Z" fill={variant === "solid" ? "#4fd1a0" : "currentColor"} />
 
         {/* The shared pangat line they sit along */}
         <path
           d="M 8 44 H 48"
-          stroke={variant === "solid" ? `url(#${id}pgLine)` : "currentColor"}
+          stroke={variant === "solid" ? "#ffd166" : "currentColor"}
           strokeWidth="2.4"
           strokeLinecap="round"
         />
@@ -81,10 +61,10 @@ export function PangatLogo({
       {/* Optional Wordmark */}
       {showText && (
         <div className="flex items-baseline gap-1.5">
-          <span className={cn("font-bold text-zinc-900 dark:text-white font-heading", textSize)}>
+          <span className={cn("font-bold text-ink font-heading", textSize)}>
             Pangat
           </span>
-          <span className={cn("font-serif text-emerald-700 dark:text-emerald-400 font-medium", devanagariSize)}>
+          <span className={cn("text-leaf font-medium", devanagariSize)}>
             (पंगत)
           </span>
         </div>

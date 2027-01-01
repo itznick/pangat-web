@@ -7,8 +7,8 @@ export type StandeeTheme = "light" | "dark"
 
 /** Physical print sizes (mm). Cards are sized in container units, so they scale to any of these. */
 export const LAYOUTS: Record<StandeeLayout, { label: string; hint: string; w: number; h: number; perSheet: string }> = {
-  tent: { label: "Table tent", hint: "90 × 135 mm · cut & fold", w: 90, h: 135, perSheet: "4 per A4 sheet" },
-  sticker: { label: "Sticker", hint: "60 × 60 mm · peel & stick", w: 60, h: 60, perSheet: "12 per A4 sheet" },
+  tent: { label: "Table stand", hint: "90 by 135 mm. Cut and fold.", w: 90, h: 135, perSheet: "4 on one A4 page" },
+  sticker: { label: "Sticker", hint: "60 by 60 mm. Peel and stick.", w: 60, h: 60, perSheet: "12 on one A4 page" },
 }
 
 export function qrDataUrl(value: string, width = 640) {
