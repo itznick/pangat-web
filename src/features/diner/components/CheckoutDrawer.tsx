@@ -324,7 +324,7 @@ export function CheckoutDrawer({
             )}
             {orderType === "DELIVERY"
               ? ops.payments.cod && <PayOption {...radioProps("COD")} on={paymentMethod === "COD"} title="Cash on delivery" line="Pay the rider by cash or UPI" />
-              : ops.payments.payAtCounter && <PayOption {...radioProps("PAY_AT_COUNTER")} on={paymentMethod === "PAY_AT_COUNTER"} title="Pay at Counter" line="Cash, card or QR, before you leave" />}
+              : ops.payments.payAtCounter && <PayOption {...radioProps("PAY_AT_COUNTER")} on={paymentMethod === "PAY_AT_COUNTER"} title="Pay at counter" line="Cash, card or QR, before you leave" />}
           </div>
         </section>
 
@@ -420,7 +420,7 @@ export function CheckoutDrawer({
 
 const HEAD = "font-heading text-lg font-semibold leading-6"
 const ORDER_TYPES: Record<OrderType, { label: string; icon: React.ElementType }> = {
-  DINE_IN: { label: "Dine-In", icon: Utensils },
+  DINE_IN: { label: "Dine-in", icon: Utensils },
   TAKEAWAY: { label: "Takeaway", icon: ShoppingBag },
   DELIVERY: { label: "Delivery", icon: Bike },
 }
@@ -429,7 +429,7 @@ const inputClass = (bad: boolean) => cn("h-14 w-full rounded-[14px] px-4 text-ba
 function Field({ id, label, optional, hint, error, children }: { id: string; label: string; optional?: boolean; hint?: React.ReactNode; error?: string; children: React.ReactNode }) {
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-[15px] font-semibold">{label}{optional && <span className="font-normal text-ink-2"> Optional</span>}</label>
+      <label htmlFor={id} className="mb-1.5 block text-[15px] font-semibold">{label}{optional && <span className="font-normal text-ink-2"> (optional)</span>}</label>
       {children}
       {error ? <p className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold text-kokum"><AlertCircle className="h-4 w-4 shrink-0" />{error}</p> : hint ? <p className="mt-1 text-sm leading-5 text-ink-2">{hint}</p> : null}
     </div>

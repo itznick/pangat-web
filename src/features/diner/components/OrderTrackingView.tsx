@@ -415,7 +415,7 @@ export function OrderTrackingView({
                       </div>
                       <div>
                         <div className="mb-1.5 flex items-baseline justify-between">
-                          <label htmlFor="feedback-note" className="text-[15px] font-semibold">Anything to add? <span className="font-normal text-ink-2">Optional</span></label>
+                          <label htmlFor="feedback-note" className="text-[15px] font-semibold">Anything to add? <span className="font-normal text-ink-2">(optional)</span></label>
                           <span className="text-sm tabular-nums text-ink-2">{feedbackComment.length} of 250</span>
                         </div>
                         <Textarea id="feedback-note" value={feedbackComment} onChange={(e) => setFeedbackComment(e.target.value.slice(0, 250))} maxLength={250} rows={2} />

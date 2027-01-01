@@ -210,7 +210,7 @@ describe('UAT · owner on a laptop: keyboard-driven console', () => {
   it('Escape only closes the top-most layer (search over a dialog), and scroll lock survives until the last one closes', async () => {
     const page = await openPage(DESKTOP, '/admin/settings?section=team', { signedIn: true })
     await page.getByRole('button', { name: 'Add team member' }).click()
-    const dialog = page.getByRole('dialog', { name: 'Add a person' })
+    const dialog = page.getByRole('dialog', { name: 'Add a team member' })
     await dialog.waitFor()
     await page.keyboard.press('Control+k')
     const palette = page.getByRole('dialog', { name: 'Search', exact: true })
@@ -227,7 +227,7 @@ describe('UAT · owner on a laptop: keyboard-driven console', () => {
   it('keeps keyboard focus inside an open dialog (Tab wraps) and hands focus back on close', async () => {
     const page = await openPage(DESKTOP, '/admin/settings?section=team', { signedIn: true })
     await page.getByRole('button', { name: 'Add team member' }).click()
-    const dialog = page.getByRole('dialog', { name: 'Add a person' })
+    const dialog = page.getByRole('dialog', { name: 'Add a team member' })
     await dialog.waitFor()
     for (let i = 0; i < 40; i++) {
       await page.keyboard.press('Tab')
@@ -377,7 +377,7 @@ describe('UAT · owner runs the team (settings → team)', () => {
     await page.getByLabel('Email (their login)').fill(staffEmail)
     await page.getByRole('radio', { name: /Cashier/ }).check({ force: true })
     await page.getByLabel('Starting password').fill('Lotus-Bell-Pune-77') // a starting password is temporary and must not contain the person's name
-    await page.getByRole('button', { name: 'Add member' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Add team member' }).click()
     await page.getByText(staffEmail).waitFor()
 
     // a starting password is temporary: the cashier must choose their own before anything else works (here via the API, as the change-password screen does)

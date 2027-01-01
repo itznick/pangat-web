@@ -87,7 +87,7 @@ export function AddIngredientModal({
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && <Banner tone="stop">{error}</Banner>}
           <Field label="Name" htmlFor="ing-name"><Input id="ing-name" placeholder="Paneer, butter, basmati rice…" value={name} onChange={(e) => setName(e.target.value)} required /></Field>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-2 items-start gap-x-3 gap-y-4 sm:gap-4">
             <Field label="Measured in" htmlFor="ing-unit">
               <select id="ing-unit" value={unit} onChange={(e) => setUnit(e.target.value as UnitOfMeasure)} className={selectClass}>
                 {UNITS.map((u) => <option key={u.value} value={u.value}>{u.label}</option>)}

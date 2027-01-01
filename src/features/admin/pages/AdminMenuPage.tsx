@@ -125,10 +125,10 @@ function DishFields<T extends DishForm>({ dish, onChange, categories, parsePrice
         </div>
       </div>
       <div>
-        <label htmlFor="dish-about" className={label}>What is in it <span className="font-normal text-ink-2">Optional</span></label>
+        <label htmlFor="dish-about" className={label}>What is in it <span className="font-normal text-ink-2">(optional)</span></label>
         <Input id="dish-about" placeholder="Sprouted moth beans, spicy rassa, farsan, pav" value={dish.description} onChange={(e) => onChange({ ...dish, description: e.target.value })} />
       </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-2 items-start gap-x-3 gap-y-4 sm:gap-4">
         <div>
           <label htmlFor="dish-price" className={label}>Price (₹)</label>
           <Input id="dish-price" type="number" inputMode="decimal" placeholder="120" value={dish.price} onChange={(e) => onChange({ ...dish, price: parsePrice ? parseFloat(e.target.value) || 0 : e.target.value })} />

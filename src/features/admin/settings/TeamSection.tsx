@@ -178,7 +178,7 @@ function AddMember({ open, outletId, onDone, onClose }: { open: boolean; outletI
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent>
-        <DialogHeader><DialogTitle>Add a person</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>Add a team member</DialogTitle></DialogHeader>
         <MemberForm outletId={outletId} onDone={onDone} onCancel={onClose} />
       </DialogContent>
     </Dialog>
@@ -231,7 +231,7 @@ function MemberForm({ outletId, onDone, onCancel }: { outletId: string; onDone: 
       {err && <Banner tone="stop">{err}</Banner>}
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onCancel}>Not now</Button>
-        <Button type="submit" disabled={!valid || saving}>{saving && <Loader2 className="h-5 w-5 animate-spin" />} Add member</Button>
+        <Button type="submit" disabled={!valid || saving}>{saving && <Loader2 className="h-5 w-5 animate-spin" />} Add team member</Button>
       </DialogFooter>
     </form>
   )

@@ -146,7 +146,7 @@ export function CustomizationDrawer({ item, open, onClose, onConfirm }: Customiz
 
         <div>
           <label htmlFor="chef-note" className="mb-2 block text-base font-semibold">
-            Note for the kitchen <span className="font-normal text-ink-2">Optional</span>
+            Note for the kitchen <span className="font-normal text-ink-2">(optional)</span>
           </label>
           <Textarea id="chef-note" placeholder="Less salt, no onions…" value={notes} onChange={(e) => setNotes(e.target.value)} className="min-h-[72px]" />
         </div>

@@ -646,7 +646,7 @@ export function AdminLayout() {
     { keys: "Ctrl K", label: "Search" },
     { keys: "?", label: "These shortcuts" },
     ...visibleNav.filter((n) => GO_LABEL[n.path]).map((n) => ({ keys: GO_LABEL[n.path], label: `Go to ${n.label}` })),
-    ...(canAdminOutlet ? [{ keys: "G S", label: "Open settings" }, { keys: "G B", label: "Open plan and billing" }] : []),
+    ...(canAdminOutlet ? [{ keys: "G B", label: "Go to Plan and billing" }] : []),
     { keys: "Ctrl B", label: "Show or hide the menu" },
   ]
 

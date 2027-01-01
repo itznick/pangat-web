@@ -263,7 +263,7 @@ function PlanCard({ p, current, onChoose, busy, canChoose, online }: { p: Subscr
       <p className="text-sm text-ink-2">a {p.billingInterval === "YEARLY" ? "year" : "month"}, {inr(p.pricing?.totalPayable ?? p.basePrice, 2)} with GST</p>
       {p.description && <p className="mt-3 text-[15px] leading-[22px] text-ink-2">{p.description}</p>}
       <ul className="mb-6 mt-4 space-y-2">
-        <Tick>{limitValue(p.maxOutlets)} outlet{p.maxOutlets === 1 ? "" : "s"}, {limitValue(p.maxTablesPerOutlet).toLowerCase()} tables in each</Tick>
+        <Tick>{limitValue(p.maxOutlets)} outlet{p.maxOutlets === 1 ? "" : "s"}, {limitValue(p.maxTablesPerOutlet).toLowerCase()} tables{p.maxOutlets === 1 ? "" : " in each"}</Tick>
         {p.features.map((f) => <Tick key={f}>{featureLabel(f)}</Tick>)}
       </ul>
       {!current && (

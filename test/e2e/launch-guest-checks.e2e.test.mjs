@@ -180,7 +180,7 @@ describe('editing the link', () => {
   it('the restaurant’s own takeaway link still takes takeaway orders, and points table guests to their QR code', async () => {
     const ctx = await phone(), p = await open(ctx, `/r/${A}`); await toCheckout(p)
     assert.ok(await sheet(p).getByRole('button', { name: 'Takeaway' }).isVisible())
-    assert.equal(await sheet(p).getByRole('button', { name: 'Dine-In' }).count(), 0)
+    assert.equal(await sheet(p).getByRole('button', { name: 'Dine-in' }).count(), 0)
     assert.equal(await sheet(p).getByLabel(/Table Number/).count(), 0, 'no table can be typed in')
     await sheet(p).getByText(/Scan the QR code on your table/).waitFor(); await ctx.close()
   })
