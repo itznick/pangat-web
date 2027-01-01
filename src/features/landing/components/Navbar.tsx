@@ -1,213 +1,40 @@
 import * as React from "react"
-import { useEscapeKey } from "@/hooks/useEscapeKey"
-import { useScrollLock } from "@/hooks/useModal"
-import { ArrowRight, Menu, X } from "lucide-react"
+import { Link } from "react-router"
+import { Menu } from "lucide-react"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { CloseButton } from "@/components/ui/close-button"
+import { Drawer, DrawerTitle } from "@/components/ui/drawer"
 import { PangatLogo } from "@/components/ui/PangatLogo"
 import { ThemeToggle } from "@/components/ui/ThemeToggle"
 
-interface NavbarProps {
-  onOpenPilot: () => void
-}
+const LINKS = [["#how", "How it works"], ["#pricing", "Prices"]] as const
 
-const LINKS = [
-  { name: "Experience", href: "#journey" },
-  { name: "Operations", href: "#operations" },
-  { name: "Impact", href: "#calculator" },
-  { name: "Pricing", href: "#pricing" },
-]
-
-/**
- * Jump straight to a section (no long smooth scroll through the pinned story).
- * Lands on the section's content, not its decorative top padding, just under the nav.
- */
-export function scrollToHash(href: string, offset = 96) {
-  const target = document.querySelector<HTMLElement>(href)
-  if (!target) return
-  const pad = parseFloat(getComputedStyle(target).paddingTop) || 0
-  // The story section manages its own top spacing (pinned stage / carousel padding), so land on its very top.
-  const nav = target.id === "journey" ? 0 : offset
-  const top = target.getBoundingClientRect().top + window.scrollY + pad - nav
-  const root = document.documentElement
-  const prev = root.style.scrollBehavior
-  root.style.scrollBehavior = "auto"
-  window.scrollTo({ top: Math.max(0, top), behavior: "auto" })
-  root.style.scrollBehavior = prev
-}
-
-export function Navbar({ onOpenPilot }: NavbarProps) {
+export function Navbar({ onOpenPilot }: { onOpenPilot: () => void }) {
   const [open, setOpen] = React.useState(false)
-  const [scrolled, setScrolled] = React.useState(false)
-  const [active, setActive] = React.useState("")
-  const barRef = React.useRef<HTMLSpanElement>(null)
-
-  React.useEffect(() => {
-    let raf = 0
-    const run = () => {
-      raf = 0
-      setScrolled(window.scrollY > 24)
-      const max = document.documentElement.scrollHeight - window.innerHeight
-      if (barRef.current) barRef.current.style.transform = `scaleX(${max > 0 ? Math.min(1, window.scrollY / max) : 0})`
-    }
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(run)
-    }
-    run()
-    window.addEventListener("scroll", onScroll, { passive: true })
-    return () => {
-      window.removeEventListener("scroll", onScroll)
-      if (raf) cancelAnimationFrame(raf)
-    }
-  }, [])
-
-  // Highlight the link whose section is nearest the top third of the viewport
-  React.useEffect(() => {
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) setActive(`#${e.target.id}`)
-        })
-      },
-      { rootMargin: "-35% 0px -55% 0px" }
-    )
-    LINKS.forEach((l) => {
-      const el = document.querySelector(l.href)
-      if (el) io.observe(el)
-    })
-    return () => io.disconnect()
-  }, [])
-
-  useEscapeKey(open, () => setOpen(false))
-  useScrollLock(open)
-
-  const go = (e: React.MouseEvent, href: string) => {
-    e.preventDefault()
-    setOpen(false)
-    // wait a frame so body scroll-lock is released before measuring
-    requestAnimationFrame(() => scrollToHash(href))
-  }
-
+  const link = buttonVariants({ variant: "ghost" })
   return (
-    <>
-      <div className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-3 sm:px-6 sm:pt-4">
-        <header
-          className={`pointer-events-auto relative w-full overflow-hidden rounded-full transition-all duration-500 [transition-timing-function:var(--lp-ease)] ${
-            scrolled
-              ? "max-w-[860px] border border-white/[0.1] bg-slate-50/80 shadow-[0_20px_60px_-24px_rgba(15,23,42,0.35)] dark:bg-black/55 dark:shadow-[0_20px_60px_-20px_rgba(0,0,0,0.9)] backdrop-saturate-150"
-              : "max-w-[1120px] border border-transparent bg-transparent"
-          }`}
-        >
-          <div className="flex h-12 items-center justify-between pl-4 pr-1.5 sm:h-[52px] sm:pl-5">
-            <a
-              href="#top"
-              onClick={(e) => {
-                e.preventDefault()
-                window.scrollTo({ top: 0, behavior: "smooth" })
-              }}
-              className="group flex items-center gap-2.5"
-              aria-label="Pangat home"
-            >
-              <PangatLogo size="sm" className="transition-transform duration-500 group-hover:rotate-[-6deg] " />
-              <span className="font-heading text-[17px] font-semibold text-white">Pangat</span>
-            </a>
-
-            <nav className="hidden items-center md:flex" aria-label="Primary">
-              {LINKS.map((l) => (
-                <a
-                  key={l.href}
-                  href={l.href}
-                  onClick={(e) => go(e, l.href)}
-                  className={`relative px-3.5 py-2 text-sm transition-colors duration-300 ${
-                    active === l.href ? "text-white" : "text-zinc-400 hover:text-white"
-                  }`}
-                >
-                  {l.name}
-                  <span
-                    className={`absolute inset-x-3.5 -bottom-px h-px origin-center transition-transform duration-500 ${
-                      active === l.href ? "scale-x-100" : "scale-x-0"
-                    }`}
-                  />
-                </a>
-              ))}
-            </nav>
-
-            <div className="flex items-center gap-1.5">
-              <ThemeToggle />
-              <a href="/login" className="hidden px-3 py-2 text-sm text-zinc-400 transition-colors hover:text-white sm:block">
-                Sign in
-              </a>
-              <button
-                type="button"
-                onClick={onOpenPilot}
-                className="lp-btn lp-btn-primary !h-9 !px-4 !text-sm"
-              >
-                <span>Book free trial</span>
-                <ArrowRight className="lp-arrow hidden h-3.5 w-3.5 sm:block" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setOpen((v) => !v)}
-                className="flex h-10 w-10 items-center justify-center rounded-full text-zinc-300 transition-colors hover:bg-white/10 md:hidden"
-                aria-label={open ? "Close menu" : "Open menu"}
-                aria-expanded={open}
-              >
-                {open ? <X className="h-[18px] w-[18px]" /> : <Menu className="h-[18px] w-[18px]" />}
-              </button>
-            </div>
-          </div>
-          <span
-            ref={barRef}
-            aria-hidden
-            className={`absolute inset-x-6 bottom-0 h-px origin-left bg-surface-low transition-opacity duration-500 ${
-              scrolled ? "opacity-100" : "opacity-0"
-            }`}
-            style={{ transform: "scaleX(0)" }}
-          />
-        </header>
-      </div>
-
-      {/* Mobile sheet */}
-      <div
-        className={`fixed inset-0 z-40 bg-slate-50/95 dark:bg-black/70 transition-all duration-500 md:hidden ${
-          open ? "visible opacity-100" : "invisible opacity-0"
-        }`}
-        onClick={() => setOpen(false)}
-      >
-        <nav
-          className="mx-auto flex h-full max-w-md flex-col justify-center-safe gap-1 overflow-y-auto px-8 pb-10 pt-24"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {LINKS.map((l, i) => (
-            <a
-              key={l.href}
-              href={l.href}
-              onClick={(e) => go(e, l.href)}
-              className="font-heading text-[34px] font-semibold text-white transition-all duration-700 [transition-timing-function:var(--lp-ease)]"
-              style={{
-                transitionDelay: `${open ? 80 + i * 60 : 0}ms`,
-                opacity: open ? 1 : 0,
-                transform: open ? "none" : "translateY(18px)",
-              }}
-            >
-              {l.name}
-            </a>
-          ))}
-          <div className="mt-8 flex flex-col gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false)
-                onOpenPilot()
-              }}
-              className="lp-btn lp-btn-primary w-full"
-            >
-              Book your 14-day free trial
-            </button>
-            <a href="/login" className="lp-btn lp-btn-ghost w-full">
-              Sign in
-            </a>
-          </div>
-        </nav>
-      </div>
-    </>
+    <header className="mx-auto flex max-w-[1280px] items-center gap-1 px-4 py-3 sm:px-8">
+      <Link to="/" className="mr-auto flex min-h-11 items-center gap-2.5">
+        <PangatLogo size="sm" />
+        <span className="font-heading text-[22px] font-bold leading-none">Pangat</span>
+      </Link>
+      <nav aria-label="Main" className="hidden items-center md:flex">
+        {LINKS.map(([to, label]) => <a key={to} href={to} className={link}>{label}</a>)}
+        <Link to="/login" className={link}>Sign in</Link>
+      </nav>
+      <ThemeToggle />
+      <Button variant="secondary" className="hidden md:inline-flex" onClick={onOpenPilot}>Book a free demo</Button>
+      <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)}><Menu className="h-6 w-6" /></Button>
+      <Drawer open={open} onClose={() => setOpen(false)}>
+        <div className="px-5 pb-6">
+          <div className="flex items-center justify-between"><DrawerTitle>Menu</DrawerTitle><CloseButton onClick={() => setOpen(false)} /></div>
+          <nav aria-label="Menu" className="mt-2 grid">
+            {LINKS.map(([to, label]) => <a key={to} href={to} onClick={() => setOpen(false)} className="flex min-h-12 items-center text-lg font-semibold">{label}</a>)}
+            <Link to="/login" className="flex min-h-12 items-center text-lg font-semibold">Sign in</Link>
+          </nav>
+          <Button variant="secondary" size="lg" className="mt-4 w-full" onClick={() => { setOpen(false); onOpenPilot() }}>Book a free demo</Button>
+        </div>
+      </Drawer>
+    </header>
   )
 }

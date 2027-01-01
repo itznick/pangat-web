@@ -12,9 +12,11 @@ interface DialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   children: React.ReactNode
+  /** Two columns side by side */
+  wide?: boolean
 }
 
-const Dialog = ({ open, onOpenChange, children }: DialogProps) => {
+const Dialog = ({ open, onOpenChange, children, wide }: DialogProps) => {
   useEscapeKey(open, () => onOpenChange(false))
   const ref = React.useRef<HTMLDivElement>(null)
   useScrollLock(open)
@@ -44,7 +46,7 @@ const Dialog = ({ open, onOpenChange, children }: DialogProps) => {
               className="fixed inset-0 bg-black/50"
               onClick={() => onOpenChange(false)}
             />
-            <div className="relative z-50 w-full max-w-[calc(100vw-1rem)] sm:max-w-lg">
+            <div className={cn("relative z-50 w-full max-w-[calc(100vw-1rem)]", wide ? "sm:max-w-[860px]" : "sm:max-w-lg")}>
               {children}
             </div>
           </div></TitleId.Provider>

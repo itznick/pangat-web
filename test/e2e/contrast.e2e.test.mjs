@@ -85,7 +85,7 @@ const lowContrast = (page) => page.evaluate(() => {
 
 /** [screen, path, signed in, buttons that open a dialog there] */
 const SCREENS = () => [
-  ['landing', '/', false, ['Try the live demo', /Book your free/]],
+  ['landing', '/', false, ['Try it as a guest', 'Start 14 days free']],
   ['menu', qr.path('T01'), false, []],
   ['tracker', `/r/${SLUG}/order/${order.id}?token=${order.trackingToken}`, false, []],
   ['sign in', '/login', false, []],

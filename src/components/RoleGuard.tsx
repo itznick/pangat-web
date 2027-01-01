@@ -54,7 +54,7 @@ export function RoleGuard({
     return <>{fallback}</>
   }
 
-  const needed = allowedRoles.map((r) => ROLE_WORD[r] ?? r.toLowerCase()).join(' or ')
+  const needed = allowedRoles.filter((r) => r !== 'PLATFORM_SUPER_ADMIN').map((r) => ROLE_WORD[r] ?? r.toLowerCase()).join(' or ')
   if (inline) return <Banner tone="quiet" icon={Lock} title={`Only the ${needed} can use this`}>Ask them if you need it.</Banner>
 
   return (

@@ -90,9 +90,9 @@ describe('UAT · first-time visitor on a phone (landing page)', () => {
     assert.equal(await page.getByRole('button', { name: 'Open menu' }).isVisible(), true)
   })
 
-  it('"Book a free trial" opens the trial dialog that closes with Esc and with a backdrop tap, and returns focus to the opener', async () => {
+  it('"Start 14 days free" opens the trial dialog that closes with Esc and with a backdrop tap, and returns focus to the opener', async () => {
     const page = await openPage(PHONE, '/')
-    const opener = page.getByRole('button', { name: 'Book a free trial', exact: true }).first()
+    const opener = page.getByRole('button', { name: 'Start 14 days free', exact: true }).first()
     await opener.click()
     const dialog = page.getByRole('dialog')
     await dialog.waitFor()
@@ -100,7 +100,7 @@ describe('UAT · first-time visitor on a phone (landing page)', () => {
     await page.keyboard.press('Escape')
     await dialog.waitFor({ state: 'detached' })
     assert.equal(await bodyLocked(page), false)
-    assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim().startsWith('Book a free trial')), true, 'focus returned to opener')
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim().startsWith('Start 14 days free')), true, 'focus returned to opener')
 
     await opener.click()
     await dialog.waitFor()
