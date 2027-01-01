@@ -15,14 +15,6 @@ interface OutletSwitcherProps {
   onAdd?: () => void
 }
 
-const initials = (name: string) =>
-  name
-    .split(/[\s–-]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase())
-    .join("") || "•"
-
 /**
  * Outlet picker in the sidebar header. The list opens in a portal so the sidebar can never clip it,
  * supports search (for many branches) and arrow-key selection, and ends with "Add outlet".
@@ -112,15 +104,15 @@ export function OutletSwitcher({ outlets, current, fallbackName, onSelect, onAdd
         aria-expanded={open}
         aria-label={`Switch outlet. Current: ${name}`}
         className={cn(
-          "group -m-1 flex w-[calc(100%+0.5rem)] items-center gap-2 rounded-xl p-1 text-left transition-colors hover:bg-slate-900/[0.05] dark:hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60",
-          open && "bg-slate-900/[0.05] dark:bg-white/[0.06]"
+          "group -m-1 flex w-[calc(100%+0.5rem)] items-center gap-2 rounded-2xl px-2 py-1 text-left outline-none hover:bg-surface-high focus-visible:ring-[3px] focus-visible:ring-leaf",
+          open && "bg-surface-high"
         )}
       >
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">{name}</span>
-          <span className="block truncate text-[11px] text-zinc-500">{area}</span>
+          <span className="block truncate font-heading text-lg font-semibold leading-6 text-ink">{name}</span>
+          <span className="block truncate text-sm text-ink-2">{area}</span>
         </span>
-        <ChevronsUpDown className={cn("h-4 w-4 shrink-0 text-zinc-500 transition-colors group-hover:text-slate-700 dark:group-hover:text-zinc-300", open && "text-emerald-400")} />
+        <ChevronsUpDown className={cn("h-4 w-4 shrink-0 text-ink-2", open && "text-leaf")} />
       </button>
 
       {open &&
@@ -129,35 +121,23 @@ export function OutletSwitcher({ outlets, current, fallbackName, onSelect, onAdd
           <div
             ref={panelRef}
             role="dialog"
-            aria-label="Choose outlet"
+            aria-label="Your outlets"
             style={{ left: pos.left, top: pos.top, width: pos.width }}
             onKeyDown={onKeyDown}
-            className="df fixed z-[90] overflow-hidden rounded-2xl border border-white/10 bg-[#0e0e12] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)] animate-in fade-in zoom-in-95 slide-in-from-top-1 duration-150"
+            className="fixed z-[90] overflow-hidden rounded-3xl bg-surface-low p-2 text-ink shadow-[var(--float)] animate-in fade-in zoom-in-95 duration-150"
           >
-            <div className="flex items-center justify-between px-4 pb-1.5 pt-3.5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500">Your outlets</p>
-              <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[11px] text-zinc-400">{outlets.length}</span>
-            </div>
+            <p className="px-3 pb-1 pt-2 text-sm font-semibold text-ink-2">Your outlets</p>
 
             {outlets.length > 5 && (
-              <div className="px-3 pb-2">
-                <div className="relative">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-                  <input
-                    autoFocus
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search outlets…"
-                    aria-label="Search outlets"
-                    className="h-10 w-full rounded-lg border border-white/10 bg-white/[0.04] pl-9 pr-3 text-[13px] text-white outline-none placeholder:text-zinc-500 focus:border-emerald-400/50"
-                  />
-                </div>
+              <div className="relative p-1 pb-2">
+                <Search className="pointer-events-none absolute left-5 top-4 h-5 w-5 text-ink-2" />
+                <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search outlets" aria-label="Search outlets" className="h-12 w-full rounded-[14px] !pl-12 pr-3 text-base outline-none" />
               </div>
             )}
 
-            <ul role="listbox" aria-label="Outlets" className="max-h-[min(18rem,50dvh)] overflow-y-auto px-2 pb-2">
+            <ul role="listbox" aria-label="Outlets" className="max-h-[min(20rem,50dvh)] overflow-y-auto">
               {shown.length === 0 ? (
-                <li className="px-3 py-6 text-center text-[13px] text-zinc-500">{outlets.length === 0 ? "No outlets yet" : `No outlet matches “${query}”`}</li>
+                <li className="px-3 py-6 text-center text-base text-ink-2">{outlets.length === 0 ? "No outlets yet" : `Nothing found for “${query}”`}</li>
               ) : (
                 shown.map((o, i) => {
                   const isCurrent = o.slug === current?.slug
@@ -167,14 +147,13 @@ export function OutletSwitcher({ outlets, current, fallbackName, onSelect, onAdd
                         type="button"
                         onClick={() => choose(o)}
                         onMouseMove={() => setActive(i)}
-                        className={cn("flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors", i === active ? "bg-white/[0.07]" : "")}
+                        className={cn("flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 py-2 text-left", isCurrent ? "bg-mist text-on-mist" : i === active && "bg-surface-mid")}
                       >
-                        <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[12px] font-semibold", isCurrent ? "bg-emerald-400/15 text-emerald-300" : "bg-white/[0.06] text-zinc-300")}>{initials(o.name)}</span>
                         <span className="min-w-0 flex-1">
-                          <span className={cn("block truncate text-[13.5px]", isCurrent ? "font-semibold text-white" : "font-medium text-zinc-200")}>{o.name}</span>
-                          <span className="block truncate text-xs text-zinc-500">{o.branchArea || o.slug}{o.isActive === false ? " · Inactive" : ""}</span>
+                          <span className="block truncate text-base font-semibold leading-6">{o.name}</span>
+                          <span className={cn("block truncate text-sm leading-5", !isCurrent && "text-ink-2")}>{o.branchArea || o.slug}{o.isActive === false ? ", switched off" : ""}</span>
                         </span>
-                        {isCurrent && <Check className="h-4 w-4 shrink-0 text-emerald-400" />}
+                        {isCurrent && <Check className="h-5 w-5 shrink-0" />}
                       </button>
                     </li>
                   )
@@ -183,19 +162,16 @@ export function OutletSwitcher({ outlets, current, fallbackName, onSelect, onAdd
             </ul>
 
             {onAdd && (
-              <div className="border-t border-white/[0.07] p-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOpen(false)
-                    onAdd()
-                  }}
-                  className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left text-[13.5px] font-medium text-emerald-300 transition-colors hover:bg-emerald-400/10"
-                >
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-dashed border-emerald-400/40"><Plus className="h-4 w-4" /></span>
-                  Add an outlet
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false)
+                  onAdd()
+                }}
+                className="mt-1 flex min-h-12 w-full items-center gap-3 rounded-2xl px-3 text-left text-base font-semibold text-leaf hover:bg-surface-mid"
+              >
+                <Plus className="h-5 w-5" /> Add an outlet
+              </button>
             )}
           </div>,
           document.body

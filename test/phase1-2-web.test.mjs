@@ -30,7 +30,7 @@ describe('limit override control', () => {
     assert.match(d, /user\?\.isPlatformAdmin && \(user\.platformPermissions \?\? \[\]\)\.includes\("subscriptions\.manage"\)/);
     assert.match(d, /OVERRIDE_REASON_MIN = 10/);
     assert.match(d, /reason\.trim\(\)\.length >= OVERRIDE_REASON_MIN && ack/);
-    assert.match(d, /recorded in the audit log with your name, your reason, the limit, the current usage and the amount requested/);
+    assert.match(d, /Your name, your reason, the limit, what they use now and what you asked for are saved in the audit log/);
   });
   it('is offered only after the API refused for a table limit, in the console add-table and in provisioning', () => {
     assert.match(src('features/admin/pages/AdminTablesPage.tsx'), /limitRefused && canOverride/);

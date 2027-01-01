@@ -1,8 +1,16 @@
 import * as React from "react"
+import { Check, Download, RefreshCw, Search, Star, X } from "lucide-react"
 import { useQuery } from "@/hooks/useQuery"
 import { timeAgo } from "@/lib/time"
 import { PageHeader, PageShell } from "@/components/console/PageHeader"
-import { Check, Download, MessageSquareText, RefreshCw, Search, Star, X } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { BarList } from "@/components/ui/charts"
+import { FilterChips } from "@/components/ui/chips"
+import { EmptyState } from "@/components/ui/empty"
+import { selectClass } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import { Stat } from "@/components/ui/stat"
+import { StatusBadge, ToneShape } from "@/components/ui/status"
 import { useAuthStore } from "@/stores/useAuthStore"
 import { api } from "@/lib/api"
 import { cn } from "@/lib/utils"
@@ -13,21 +21,9 @@ type Sort = "newest" | "lowest" | "highest"
 const RANGE_MS: Record<Range, number> = { "7d": 7 * 864e5, "30d": 30 * 864e5, all: Infinity }
 const HANDLED_KEY = "pangat_feedback_handled"
 
-
-function Stars({ value, size = 14 }: { value: number; size?: number }) {
-  return (
-    <span className="inline-flex gap-0.5" aria-label={`${value} out of 5 stars`}>
-      {[1, 2, 3, 4, 5].map((i) => (
-        <Star key={i} style={{ width: size, height: size }} className={i <= Math.round(value) ? "fill-amber-300 text-amber-300" : "text-zinc-700"} />
-      ))}
-    </span>
-  )
-}
-
 /** Tables may arrive as "04" or "T04"; show both consistently. */
 // "05" -> "T05", "T05" stays, an outdoor "OD05" stays "OD05" (it used to become "TOD05")
 const tcode = (t: string) => { const v = String(t ?? "").toUpperCase(); return /^(T|OD)/.test(v) ? v : `T${v}` }
-const tnum = (t: string) => String(t ?? "").replace(/^t/i, "")
 
 const avg = (rs: CustomerReviewItem[]) => (rs.length ? rs.reduce((s, r) => s + r.rating, 0) / rs.length : 0)
 
@@ -77,8 +73,6 @@ export function AdminFeedbackPage() {
   const mean = avg(inRange)
   const breakdown = [5, 4, 3, 2, 1].map((n) => ({ n, c: inRange.filter((r) => Math.round(r.rating) === n).length }))
   const positive = breakdown[0].c + breakdown[1].c
-  const negative = breakdown[3].c + breakdown[4].c
-  const neutral = total - positive - negative
   const csat = total ? Math.round((positive / total) * 100) : 0
   const attention = inRange.filter((r) => r.rating <= 2 && !handled.has(r.id))
 
@@ -122,203 +116,124 @@ export function AdminFeedbackPage() {
 
   const filtersOn = star !== null || tag !== null || q !== "" || attentionOnly
 
+  const clear = () => { setStar(null); setTag(null); setQ(""); setAttentionOnly(false) }
+
   return (
     <PageShell>
       <PageHeader
-        crumb="Feedback & Ratings"
-        title="Feedback & ratings"
+        title="Feedback"
+        sub="What guests say right after they pay."
         actions={
           <>
-          <div className="flex rounded-full border border-white/10 bg-white/[0.04] p-1 text-[13px]" role="group" aria-label="Time range">
-            {(["7d", "30d", "all"] as const).map((r) => (
-              <button key={r} onClick={() => setRange(r)} aria-pressed={range === r} className={cn("rounded-full px-3.5 py-1.5 transition-colors", range === r ? "bg-white text-zinc-950" : "text-zinc-400 hover:text-white")}>
-                {r === "all" ? "All time" : r === "7d" ? "7 days" : "30 days"}
-              </button>
-            ))}
-          </div>
-          <button onClick={exportCsv} disabled={feed.length === 0} className="flex h-9 items-center gap-2 rounded-xl border border-white/10 px-3 text-[13px] text-zinc-300 transition-colors hover:bg-white/[0.06] disabled:opacity-40">
-            <Download className="h-3.5 w-3.5" /> Export
-          </button>
-          <button onClick={fb.reload} className="flex h-9 items-center gap-2 rounded-xl border border-white/10 px-3 text-[13px] text-zinc-300 transition-colors hover:bg-white/[0.06]">
-            <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} /> Refresh
-          </button>
+            <Button variant="ghost" size="icon" onClick={fb.reload} aria-label="Refresh" title="Refresh" className="bg-transparent"><RefreshCw className={cn("h-5 w-5", refreshing && "animate-spin")} /></Button>
+            <Button variant="secondary" onClick={exportCsv} disabled={feed.length === 0}><Download className="h-5 w-5" /> Download</Button>
           </>
         }
       />
-      <div className="lp !bg-transparent w-full flex-1 p-4 sm:p-6 pb-16">
-      <p className="mb-5 text-sm text-zinc-500">What guests say right after they pay, at {outlet?.name || "your outlet"}.</p>
+      <div className="flex-1 space-y-4 p-4 pb-16 sm:px-6">
+        {error && !data ? (
+          <section className="rounded-3xl bg-surface-low"><EmptyState tone="stop" title="Feedback could not be loaded" action={<Button onClick={fb.reload}>Try again</Button>}>{error}</EmptyState></section>
+        ) : loading && !data ? (
+          <div role="status" aria-label="Loading feedback" className="grid grid-cols-2 gap-4 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="h-32 animate-pulse rounded-3xl bg-surface-mid" />)}</div>
+        ) : all.length === 0 ? (
+          <section className="rounded-3xl bg-surface-low"><EmptyState icon={Star} title="No feedback yet">Guests are asked to rate their visit right after they pay. What they say appears here.</EmptyState></section>
+        ) : (
+          <>
+            <FilterChips label="Days" value={range} onChange={setRange} chips={[{ value: "7d", label: "7 days" }, { value: "30d", label: "30 days" }, { value: "all", label: "All time" }]} />
 
-      {error && !data ? (
-        <div className="mx-auto mt-16 max-w-md rounded-2xl border border-white/10 bg-white/[0.025] p-10 text-center">
-          <p className="text-zinc-300">We couldn’t load feedback.</p>
-          <p className="mt-2 break-words font-mono text-xs text-zinc-500">{error}</p>
-          <button onClick={fb.reload} className="lp-btn lp-btn-ghost mt-5 !h-10 !px-5 !text-sm">Try again</button>
-        </div>
-      ) : loading && !data ? (
-        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => <div key={i} className="h-32 animate-pulse rounded-2xl bg-white/[0.03]" />)}
-        </div>
-      ) : (
-        <>
-          {/* Stat band */}
-          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="console-card rounded-2xl p-5">
-              <p className="text-[13px] text-zinc-500">Average rating</p>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="lp-display text-[2.6rem] tabular-nums text-white">{total ? mean.toFixed(1) : "–"}</span>
-                <span className="text-sm text-zinc-500">/ 5</span>
-              </div>
-              <div className="mt-1 flex items-center gap-2">
-                <Stars value={mean} />
-                {trend !== null && Math.abs(trend) >= 0.05 && (
-                  <span className={cn("text-xs font-medium", trend > 0 ? "text-emerald-300" : "text-rose-300")}>
-                    {trend > 0 ? "▲" : "▼"} {Math.abs(trend).toFixed(1)} vs previous
-                  </span>
-                )}
-              </div>
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+              <Stat title="Average" value={total ? mean.toFixed(1) : "–"} sub={trend !== null && Math.abs(trend) >= 0.05 ? `Out of 5, ${Math.abs(trend).toFixed(1)} ${trend > 0 ? "better" : "lower"} than before` : "Out of 5"} />
+              <Stat title="Reviews" value={total} sub={`${data?.totalCount ?? 0} since you started`} />
+              <Stat title="Happy guests" value={total ? `${csat}%` : "–"} sub="Gave 4 or 5 stars" />
+              <Stat title="Not handled yet" value={attention.length} sub={attention.length ? "Gave 1 or 2 stars" : "No unhappy guest is waiting"} tone={attention.length ? "care" : undefined} onClick={() => setAttentionOnly((v) => !v)} pressed={attentionOnly} />
             </div>
-            <div className="console-card rounded-2xl p-5">
-              <p className="text-[13px] text-zinc-500">Reviews</p>
-              <p className="lp-display mt-2 text-[2.6rem] tabular-nums text-white">{total}</p>
-              <p className="mt-1 text-xs text-zinc-500">{range === "all" ? "All time" : `Last ${range === "7d" ? "7" : "30"} days`} · {data?.totalCount ?? 0} ever</p>
-            </div>
-            <div className="console-card rounded-2xl p-5">
-              <p className="text-[13px] text-zinc-500">Guest satisfaction</p>
-              <p className="lp-display mt-2 text-[2.6rem] tabular-nums text-white">{total ? `${csat}%` : "–"}</p>
-              <div className="mt-2 flex h-1.5 overflow-hidden rounded-full bg-white/[0.07]" aria-hidden>
-                <span className="bg-emerald-400" style={{ width: `${total ? (positive / total) * 100 : 0}%` }} />
-                <span className="bg-zinc-500" style={{ width: `${total ? (neutral / total) * 100 : 0}%` }} />
-                <span className="bg-rose-400" style={{ width: `${total ? (negative / total) * 100 : 0}%` }} />
-              </div>
-              <p className="mt-1.5 text-xs text-zinc-500">{positive} happy · {neutral} neutral · {negative} unhappy</p>
-            </div>
-            <button
-              onClick={() => setAttentionOnly((v) => !v)}
-              aria-pressed={attentionOnly}
-              className={cn("console-card rounded-2xl p-5 text-left transition-colors", attention.length > 0 && "!border-amber-300/30", attentionOnly && "ring-1 ring-amber-300/50")}
-            >
-              <p className="text-[13px] text-zinc-500">Needs follow-up</p>
-              <p className={cn("lp-display mt-2 text-[2.6rem] tabular-nums", attention.length ? "text-amber-200" : "text-white")}>{attention.length}</p>
-              <p className="mt-1 text-xs text-zinc-500">{attention.length ? "Low ratings not yet marked handled" : "No unhappy guests waiting"}</p>
-            </button>
-          </div>
 
-          <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
-            {/* Insights */}
-            <aside className="space-y-6">
-              <section className="console-card rounded-2xl p-5">
-                <h2 className="font-heading text-base font-semibold text-white">Rating breakdown</h2>
-                <div className="mt-4 space-y-2">
-                  {breakdown.map(({ n, c }) => {
-                    const on = star === n
-                    return (
-                      <button key={n} onClick={() => setStar(on ? null : n)} aria-pressed={on} className={cn("group flex w-full items-center gap-3 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-white/[0.04]", on && "bg-white/[0.06]")}>
-                        <span className="flex w-7 items-center gap-1 text-[13px] text-zinc-300">{n}<Star className="h-3 w-3 fill-amber-300 text-amber-300" /></span>
-                        <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/[0.07]">
-                          <span className={cn("block h-full rounded-full", n >= 4 ? "bg-emerald-400" : n === 3 ? "bg-zinc-400" : "bg-rose-400")} style={{ width: `${total ? (c / total) * 100 : 0}%` }} />
-                        </span>
-                        <span className="w-7 text-right text-xs tabular-nums text-zinc-500">{c}</span>
-                      </button>
-                    )
-                  })}
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+              <section className="min-w-0 rounded-3xl bg-surface-low lg:order-none">
+                <div className="flex flex-col gap-3 p-4 sm:flex-row sm:px-6 sm:pt-5">
+                  <div className="relative flex-1">
+                    <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-2" />
+                    <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search words or a table" aria-label="Search reviews" className="pl-12" />
+                  </div>
+                  <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Order of reviews" className={cn(selectClass, "sm:w-auto")}>
+                    <option value="newest">Newest first</option>
+                    <option value="lowest">Unhappy first</option>
+                    <option value="highest">Happy first</option>
+                  </select>
                 </div>
-              </section>
 
-              <section className="console-card rounded-2xl p-5">
-                <h2 className="font-heading text-base font-semibold text-white">What guests mention</h2>
-                {tags.length === 0 ? (
-                  <p className="mt-3 text-sm text-zinc-500">Guests haven’t tagged anything in this period.</p>
-                ) : (
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {tags.map(([t, c]) => (
-                      <button key={t} onClick={() => setTag(tag === t ? null : t)} aria-pressed={tag === t} className={cn("rounded-full border px-3 py-1 text-[13px] transition-colors", tag === t ? "border-emerald-400/50 bg-emerald-400/10 text-emerald-200" : "border-white/10 text-zinc-300 hover:bg-white/[0.06]")}>
-                        {t} <span className="ml-1 text-xs text-zinc-500">{c}</span>
-                      </button>
-                    ))}
+                {filtersOn && (
+                  <div className="flex flex-wrap items-center gap-2 px-4 pb-3 sm:px-6">
+                    {star !== null && <Chip onClear={() => setStar(null)}>{star} {star === 1 ? "star" : "stars"}</Chip>}
+                    {tag && <Chip onClear={() => setTag(null)}>{tag}</Chip>}
+                    {attentionOnly && <Chip onClear={() => setAttentionOnly(false)}>Not handled yet</Chip>}
+                    {q && <Chip onClear={() => setQ("")}>“{q}”</Chip>}
+                    <Button variant="ghost" onClick={clear}>Clear all</Button>
                   </div>
                 )}
-              </section>
-            </aside>
 
-            {/* Feed */}
-            <section>
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="relative min-w-[200px] flex-1">
-                  <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-                  <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search comments, tags or table…" aria-label="Search reviews" className="h-10 w-full rounded-xl border border-white/10 bg-white/[0.04] pl-10 pr-3 text-sm text-white outline-none placeholder:text-zinc-500 focus:border-emerald-400/50" />
-                </div>
-                <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort reviews" className="h-10 rounded-xl border border-white/10 bg-[#0c0c0f] px-3 text-sm text-zinc-300 outline-none">
-                  <option value="newest">Newest first</option>
-                  <option value="lowest">Lowest rating</option>
-                  <option value="highest">Highest rating</option>
-                </select>
-              </div>
-
-              {filtersOn && (
-                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-                  <span className="text-zinc-500">Filters:</span>
-                  {star !== null && <Chip onClear={() => setStar(null)}>{star}★</Chip>}
-                  {tag && <Chip onClear={() => setTag(null)}>{tag}</Chip>}
-                  {attentionOnly && <Chip onClear={() => setAttentionOnly(false)}>Needs follow-up</Chip>}
-                  {q && <Chip onClear={() => setQ("")}>“{q}”</Chip>}
-                  <button onClick={() => { setStar(null); setTag(null); setQ(""); setAttentionOnly(false) }} className="text-zinc-500 underline-offset-4 hover:text-white hover:underline">Clear all</button>
-                </div>
-              )}
-
-              <p className="mb-3 mt-4 text-[13px] text-zinc-500">{feed.length} {feed.length === 1 ? "review" : "reviews"}</p>
-
-              {feed.length === 0 ? (
-                <div className="console-card rounded-2xl px-6 py-16 text-center">
-                  <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white/[0.05] text-zinc-500"><MessageSquareText className="h-5 w-5" /></span>
-                  <p className="mt-4 text-sm font-medium text-white">{all.length === 0 ? "No feedback yet" : "No reviews match these filters"}</p>
-                  <p className="mx-auto mt-1 max-w-sm text-sm text-zinc-500">{all.length === 0 ? "Guests are asked to rate their visit right after they pay. Reviews will appear here." : "Try a different range or clear the filters."}</p>
-                </div>
-              ) : (
-                <ul className="space-y-3">
-                  {feed.map((r) => {
-                    const low = r.rating <= 2
-                    const done = handled.has(r.id)
-                    return (
-                      <li key={r.id} className={cn("console-card rounded-2xl p-5", low && !done && "!border-amber-300/25")}>
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex items-center gap-3">
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-[13px] font-semibold text-zinc-200">{tcode(r.tableNumber)}</span>
-                            <div>
+                {feed.length === 0 ? (
+                  <EmptyState icon={Search} title="No reviews match" action={filtersOn && <Button variant="secondary" onClick={clear}>Show all</Button>}>{filtersOn ? "Try another word, or clear the filters." : "Nobody left a review in these days."}</EmptyState>
+                ) : (
+                  <ul className="divide-y divide-line border-t border-line">
+                    {feed.map((r) => {
+                      const low = r.rating <= 2
+                      const done = handled.has(r.id)
+                      return (
+                        <li key={r.id} className="flex flex-wrap items-start gap-x-4 gap-y-3 px-4 py-5 sm:px-6">
+                          <div className="min-w-0 flex-1 basis-60">
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                               <Stars value={r.rating} />
-                              <p className="mt-0.5 text-xs text-zinc-500">Table {tnum(r.tableNumber)} · {timeAgo(r.createdAt)}</p>
+                              <p className="text-sm text-ink-2">{tcode(r.tableNumber)}, {timeAgo(r.createdAt)}</p>
                             </div>
+                            {r.comment && <p className="mt-2 max-w-[70ch] break-words text-[17px] leading-[26px]">{r.comment}</p>}
+                            {r.tags?.length > 0 && <p className="mt-1.5 text-[15px] leading-[22px] text-ink-2">{r.tags.join(", ")}</p>}
+                            {!r.comment && !r.tags?.length && <p className="mt-1.5 text-[15px] text-ink-2">Stars only, no words.</p>}
                           </div>
-                          {low && (
-                            <button onClick={() => toggleHandled(r.id)} className={cn("flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-colors", done ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-300" : "border-amber-300/30 text-amber-200 hover:bg-amber-300/10")}>
-                              {done ? <><Check className="h-3 w-3" strokeWidth={3} /> Handled</> : "Mark handled"}
-                            </button>
-                          )}
-                        </div>
-                        {r.comment ? <p className="mt-4 text-[15px] leading-relaxed text-zinc-200">“{r.comment}”</p> : <p className="mt-4 text-sm italic text-zinc-500">No written comment</p>}
-                        {r.tags?.length > 0 && (
-                          <div className="mt-3 flex flex-wrap gap-1.5">
-                            {r.tags.map((t) => <span key={t} className="rounded-full bg-white/[0.05] px-2.5 py-1 text-xs text-zinc-400">{t}</span>)}
-                          </div>
-                        )}
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
-            </section>
-          </div>
-        </>
-      )}
+                          {low && (done
+                            ? <button type="button" onClick={() => toggleHandled(r.id)} title="Mark as not handled"><StatusBadge tone="good">Handled</StatusBadge></button>
+                            : <Button variant="secondary" onClick={() => toggleHandled(r.id)}><Check className="h-5 w-5" /> Mark as handled</Button>)}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </section>
+
+              <aside className="grid grid-cols-1 gap-4 max-lg:row-start-1 sm:max-lg:grid-cols-2">
+                <section className="rounded-3xl bg-surface-low p-5">
+                  <h2 className="font-heading text-xl font-semibold leading-[26px]">Stars</h2>
+                  <div className="mt-2"><BarList rows={breakdown.map(({ n, c }) => ({ key: String(n), name: n === 1 ? "1 star" : `${n} stars`, value: c, text: c, onClick: () => setStar(star === n ? null : n), on: star === n }))} max={total} /></div>
+                </section>
+                {tags.length > 0 && (
+                  <section className="rounded-3xl bg-surface-low p-5">
+                    <h2 className="font-heading text-xl font-semibold leading-[26px]">What guests mention</h2>
+                    <div className="mt-2"><BarList rows={tags.slice(0, 6).map(([t, c]) => ({ key: t, name: t, value: c, text: c, onClick: () => setTag(tag === t ? null : t), on: tag === t }))} /></div>
+                  </section>
+                )}
+              </aside>
+            </div>
+          </>
+        )}
       </div>
     </PageShell>
   )
 }
 
+/** The stars a guest gave; two or fewer also get the "look at this" shape, so an unhappy guest stands out without colour. */
+function Stars({ value }: { value: number }) {
+  return (
+    <span className="inline-flex items-center gap-2" role="img" aria-label={`${value} out of 5 stars`}>
+      {value <= 2 && <ToneShape tone="care" className="h-6 w-6" />}
+      <span className="inline-flex gap-0.5">{[1, 2, 3, 4, 5].map((i) => <Star key={i} className={cn("h-5 w-5", i <= Math.round(value) ? "fill-haldi text-haldi" : "text-edge")} />)}</span>
+    </span>
+  )
+}
+
 function Chip({ children, onClear }: { children: React.ReactNode; onClear: () => void }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] py-0.5 pl-2.5 pr-1 text-zinc-300">
-      {children}
-      <button onClick={onClear} aria-label="Remove filter" className="rounded-full p-0.5 text-zinc-500 hover:bg-white/10 hover:text-white"><X className="h-3 w-3" /></button>
-    </span>
+    <button type="button" onClick={onClear} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-mist px-4 text-[15px] font-semibold text-on-mist">
+      {children} <X className="h-4 w-4" aria-hidden /><span className="sr-only">, remove</span>
+    </button>
   )
 }

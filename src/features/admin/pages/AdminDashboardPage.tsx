@@ -1,15 +1,13 @@
 import { useConnectionStore } from "@/lib/connection"
-import { useEscapeKey } from "@/hooks/useEscapeKey"
-import { elapsedMs, minutesLabel, useNow } from "@/lib/time"
 import { lazy, Suspense, useState, useCallback, useMemo } from "react"
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb"
+import { PageHeader } from "@/components/console/PageHeader"
+import { EmptyState } from "@/components/ui/empty"
+import { Banner, StatusBadge } from "@/components/ui/status"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Stepper } from "@/components/ui/stepper"
+import { Switch } from "@/components/ui/switch"
+import { DishPlate } from "@/components/food/DishPlate"
 import {
   Dialog,
   DialogContent,
@@ -23,84 +21,33 @@ import { useAuthStore } from "@/stores/useAuthStore"
 import { useKdsStore } from "@/stores/useKdsStore"
 import { api, errMsg } from "@/lib/api"
 import { keyFor, releaseKey } from "@/lib/idempotency"
-import { inr, billTotals, linePaise, rupees } from "@/lib/money"
+import { inr, billTotals, linePaise } from "@/lib/money"
 import { CustomizationDrawer } from "@/features/diner/components/CustomizationDrawer"
 import { ZeroStateCard } from "../components/ZeroStateCard"
 import { GoLiveChecklist } from "../components/GoLiveChecklist"
 const AddOutletModal = lazy(() => import("../components/AddOutletModal").then((m) => ({ default: m.AddOutletModal })))
-import {
-  TrendingUp,
-  Users,
-  Timer,
-  FileStack,
-  ArrowUpRight,
-  IndianRupee,
-  Plus,
-  Package,
-  CheckCircle2,
-  XCircle,
-  X,
-  Zap,
-  Clock,
-} from "lucide-react"
+import { CookingPot, LayoutGrid, Plus, Search, WifiOff } from "lucide-react"
 import { cn, isSameTableNumber } from "@/lib/utils"
+import { TableTile } from "../components/TableTile"
+import { LatestFeedback } from "../components/dashboard/LatestFeedback"
 import { TableDrawer } from "../components/dashboard/TableDrawer"
 import { PaymentBreakdownWidget } from "../components/dashboard/PaymentBreakdownWidget"
 import type { Table, Order, TableStatus, MenuItem, SelectedModifier } from "@/types/domain"
 
-// ── Metric Card ────────────────────────────────────────────────────────────────
-
-interface MetricCardProps {
-  title: string
-  value: string | number
-  subtitle: string
-  icon: typeof TrendingUp
-  trend?: number
-  accentClass: string
-  bgClass: string
-  iconBgClass: string
-}
-
-function MetricCard({
-  title,
-  value,
-  subtitle,
-  icon: Icon,
-  trend,
-  accentClass,
-  bgClass,
-  iconBgClass,
-}: MetricCardProps) {
+/** One number of the day. Only the one that needs someone to act has colour. */
+function Stat({ title, value, sub, act }: { title: string; value: string | number; sub: string; act?: boolean }) {
   return (
-    <div className={cn("console-card min-w-0 rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between transition-all hover:-translate-y-0.5 dark:hover:border-white/[0.14]")} data-tone={bgClass ? "tinted" : undefined}>
-      <div className="flex items-start justify-between gap-2">
-        <div className={cn("w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0", iconBgClass)}>
-          <Icon className={cn("h-4.5 w-4.5", accentClass)} />
-        </div>
-        {trend !== undefined && (
-          <div
-            className={cn(
-              "flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border",
-              trend >= 0
-                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
-                : "bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20"
-            )}
-          >
-            <ArrowUpRight className={cn("h-3 w-3", trend < 0 && "rotate-90")} />
-            <span>{Math.abs(trend)}%</span>
-          </div>
-        )}
-      </div>
-      <div className="mt-2.5">
-        <p className="font-heading break-words text-[1.3rem] min-[400px]:text-[1.5rem] sm:text-[1.7rem] font-semibold tracking-tight tabular-nums text-zinc-900 dark:text-zinc-50">{value}</p>
-        <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 mt-1">{title}</p>
-        <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">{subtitle}</p>
-      </div>
+    <div className={cn("min-w-0 rounded-3xl p-4 sm:p-5", act ? "bg-haldi-soft text-on-haldi-soft" : "bg-surface-low")}>
+      <p className="text-[15px] font-semibold leading-5">{title}</p>
+      <p className="mt-1 break-words font-heading text-[28px] font-semibold leading-9 tabular-nums sm:text-[34px] sm:leading-[42px]">{value}</p>
+      <p className={cn("text-sm leading-5", !act && "text-ink-2")}>{sub}</p>
     </div>
   )
 }
 
 // ── Quick Walk-in Dialog ───────────────────────────────────────────────────────
+
+const pick = (on: boolean, size: string) => cn("text-[15px] font-semibold transition-[border-radius,background-color] duration-200", on ? "rounded-full bg-mist text-on-mist" : "edge rounded-[14px] hover:bg-surface-mid", size)
 
 interface WalkInDialogProps {
   open: boolean
@@ -223,180 +170,83 @@ function WalkInDialog({ open, onClose }: WalkInDialogProps) {
     <>
     {/* While the add-on picker is open the dialog steps aside (two modals would fight over focus); its state is kept */}
     <Dialog open={open && customizing === null} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-lg bg-[#ffffff] dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
-              <Plus className="h-4 w-4 text-emerald-400" />
-            </div>
-            <div>
-              <DialogTitle className="text-base font-bold text-slate-900 dark:text-zinc-100">
-                Quick Walk-in Order
-              </DialogTitle>
-              <DialogDescription className="text-xs text-zinc-400">
-                Choose dine-in or parcel, add items, and fire to kitchen.
-              </DialogDescription>
-            </div>
-          </div>
+          <DialogTitle>Walk-in order</DialogTitle>
+          <DialogDescription>For guests who order at the counter or with you.</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 mt-2">
+        <div className="space-y-5">
           {/* Dine-in or parcel (T-094) */}
           <div role="radiogroup" aria-label="Order type" className="grid grid-cols-2 gap-2">
             {([["DINE_IN", "Dine-in"], ["TAKEAWAY", "Parcel"]] as const).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={orderType === value}
-                onClick={() => setOrderType(value)}
-                className={cn(
-                  "h-9 rounded-xl border text-sm font-bold transition-all",
-                  orderType === value
-                    ? "bg-emerald-600 border-emerald-500 text-white"
-                    : "bg-slate-100 dark:bg-zinc-800 border-slate-300 dark:border-zinc-700 text-slate-700 dark:text-zinc-300"
-                )}
-              >
-                {label}
-              </button>
+              <button key={value} type="button" role="radio" aria-checked={orderType === value} onClick={() => setOrderType(value)} className={pick(orderType === value, "min-h-12")}>{label}</button>
             ))}
           </div>
 
-          {/* Table selector */}
           {orderType === "DINE_IN" && (
             <div>
-              <label className="text-xs font-semibold text-zinc-400 mb-2 block">
-                Select Table
-              </label>
-              <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-                {vacantTables.length === 0 ? (
-                  <p className="col-span-6 text-xs text-zinc-500 text-center py-4">
-                    No vacant tables available.
-                  </p>
-                ) : (
-                  vacantTables.map((t) => (
-                    <button
-                      key={t.id}
-                      aria-pressed={selectedTable === t.id}
-                      aria-label={`Table ${t.tableNumber}`}
-                      onClick={() => setSelectedTable(t.id)}
-                      className={cn(
-                        "h-10 rounded-xl border text-sm font-bold transition-all",
-                        selectedTable === t.id
-                          ? "bg-emerald-600 border-emerald-500 text-white shadow-lg shadow-emerald-900/40"
-                          : "bg-slate-100 dark:bg-zinc-800 border-slate-300 dark:border-zinc-700 text-slate-700 dark:text-zinc-300 hover:border-slate-400 dark:hover:border-zinc-600"
-                      )}
-                    >
-                      {t.tableNumber}
-                    </button>
-                  ))
-                )}
-              </div>
+              <p className="mb-2 text-[15px] font-semibold">Table</p>
+              {vacantTables.length === 0 ? (
+                <p className="text-[15px] leading-[22px] text-ink-2">Every table is taken. Free one on the Floor page, or make this a parcel.</p>
+              ) : (
+                <div className="flex max-h-36 flex-wrap gap-2 overflow-y-auto p-0.5">
+                  {vacantTables.map((t) => (
+                    <button key={t.id} type="button" aria-pressed={selectedTable === t.id} aria-label={`Table ${t.tableNumber}`} onClick={() => setSelectedTable(t.id)} className={pick(selectedTable === t.id, "min-h-11 min-w-16 px-4 tabular-nums")}>{t.tableNumber}</button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
-          {/* Menu quick-add */}
           <div>
-            <label htmlFor="walkin-dish-search" className="text-xs font-semibold text-zinc-400 mb-2 block">
-              Add Items
-            </label>
-            <input
-              id="walkin-dish-search"
-              type="search"
-              value={dishSearch}
-              onChange={(e) => setDishSearch(e.target.value)}
-              placeholder="Search dishes"
-              className="mb-2 h-9 w-full rounded-lg border border-slate-300 dark:border-zinc-700 bg-transparent px-3 text-xs text-slate-900 dark:text-zinc-100 placeholder:text-zinc-500"
-            />
-            <div className="max-h-52 overflow-y-auto space-y-2 pr-1">
+            <label htmlFor="walkin-dish-search" className="mb-2 block text-[15px] font-semibold">Dishes</label>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-2" />
+              <Input id="walkin-dish-search" type="search" value={dishSearch} onChange={(e) => setDishSearch(e.target.value)} placeholder="Search dishes" className="rounded-full pl-12" />
+            </div>
+            <ul className="mt-2 max-h-[300px] divide-y divide-line overflow-y-auto">
               {menuItems
                 // a dish already in the order stays listed when it sells out, so it can be taken off
                 .filter((m) => (m.isAvailable || qtyOf(m.id) > 0) && (!dishSearch.trim() || m.name.toLowerCase().includes(dishSearch.trim().toLowerCase())))
                 .map((item) => {
                   const qty = qtyOf(item.id)
                   return (
-                    <div
-                      key={item.id}
-                      className="flex items-center justify-between py-2 border-b border-zinc-200 dark:border-zinc-800/60"
-                    >
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-semibold text-slate-800 dark:text-zinc-200 leading-snug">{item.name}</p>
-                        <p className="text-[11px] text-zinc-500">₹{rupees(item.price)}{(item.modifiers || []).length > 0 ? " · has add-ons" : ""}{item.isAvailable ? "" : " · sold out, take it off"}</p>
+                    <li key={item.id} className="flex items-center gap-3 py-2.5 pr-1">
+                      <DishPlate name={item.name} className="h-12 w-12" />
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words text-base font-semibold leading-[22px]">{item.name}</p>
+                        <p className={cn("text-sm leading-5", item.isAvailable ? "text-ink-2" : "font-semibold text-kokum")}>{item.isAvailable ? <>{inr(item.price)}{(item.modifiers || []).length > 0 && ", with choices"}</> : "Sold out, take it off"}</p>
                       </div>
-                      <div className="flex items-center gap-2">
-                        {qty > 0 && (
-                          <>
-                            <button
-                              aria-label={`Remove one ${item.name}`}
-                              onClick={() => removeOne(item.id)}
-                              className="w-10 h-10 rounded-lg bg-slate-100 dark:bg-zinc-800 border border-slate-300 dark:border-zinc-700 flex items-center justify-center text-slate-700 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-zinc-700 transition-colors text-sm font-bold"
-                            >
-                              −
-                            </button>
-                            <span className="text-sm font-bold text-slate-900 dark:text-zinc-100 w-4 text-center">{qty}</span>
-                          </>
-                        )}
-                        <button
-                          aria-label={`Add one ${item.name}`}
-                          disabled={!item.isAvailable}
-                          onClick={() => addOne(item)}
-                          className={cn(
-                            "w-10 h-10 rounded-lg border flex items-center justify-center text-sm font-bold transition-colors",
-                            qty > 0
-                              ? "bg-emerald-600/20 border-emerald-500/40 text-emerald-400 hover:bg-emerald-600/30"
-                              : "bg-slate-100 dark:bg-zinc-800 border-slate-300 dark:border-zinc-700 text-zinc-400 hover:bg-slate-200 dark:hover:bg-zinc-700"
-                          )}
-                        >
-                          +
-                        </button>
-                      </div>
-                    </div>
+                      {qty > 0 ? (
+                        <Stepper value={qty} onLess={() => removeOne(item.id)} onMore={() => addOne(item)} lessLabel={`Remove one ${item.name}`} moreLabel={`Add one ${item.name}`} moreDisabled={!item.isAvailable} />
+                      ) : (
+                        <Button variant="secondary" size="icon" aria-label={`Add one ${item.name}`} onClick={() => addOne(item)}><Plus className="h-5 w-5" /></Button>
+                      )}
+                    </li>
                   )
                 })}
-            </div>
+            </ul>
           </div>
 
           {servicePct > 0 && (
-            <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-slate-200 dark:border-zinc-800 px-3 py-2 text-xs text-slate-700 dark:text-zinc-300">
-              <input type="checkbox" checked={addService} onChange={(e) => setAddService(e.target.checked)} className="h-5 w-5 shrink-0 accent-emerald-500" />
-              <span>Guest asked for the {servicePct}% service charge <span className="text-slate-500 dark:text-zinc-500">(optional, never added by default)</span></span>
+            <label className="flex min-h-12 cursor-pointer items-center gap-3 text-[15px] leading-5">
+              <input type="checkbox" checked={addService} onChange={(e) => setAddService(e.target.checked)} className="h-5 w-5 shrink-0 accent-leaf" />
+              <span>Guest asked for the {servicePct}% service charge <span className="block text-ink-2">It is optional, so it is never added by itself.</span></span>
             </label>
           )}
-
-          {/* Cart summary */}
-          {itemCount > 0 && (
-            <div className="flex items-center justify-between p-3 rounded-xl bg-emerald-950/30 border border-emerald-500/30">
-              <span className="text-xs font-semibold text-emerald-300">
-                {itemCount} item{itemCount !== 1 ? "s" : ""} in order
-              </span>
-              <span className="text-right">
-                <span className="block text-sm font-black text-emerald-400">₹{rupees(totals.total)}</span>
-                <span className="block text-[11px] text-emerald-300/80">
-                  incl. GST ₹{rupees(totals.gst)}{totals.serviceCharge > 0 ? ` and service ₹${rupees(totals.serviceCharge)}` : ""}
-                </span>
-              </span>
-            </div>
-          )}
+          {error && <Banner tone="stop">{error}</Banner>}
         </div>
 
-        {error && (
-          <p role="alert" className="rounded-xl border border-rose-500/40 bg-rose-100 dark:bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-800 dark:text-rose-300">{error}</p>
-        )}
-        <DialogFooter>
-          <button
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl text-sm font-semibold text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 border border-slate-300 dark:border-zinc-700 transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleConfirm}
-            disabled={(orderType === "DINE_IN" && !selectedTable) || itemCount === 0 || submitting}
-            className="px-4 py-2 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white border border-emerald-500/50 transition-colors shadow-lg shadow-emerald-900/30 flex items-center gap-2"
-          >
-            <Zap className="h-3.5 w-3.5" />
-            {submitting ? "Sending…" : "Fire to Kitchen"}
-          </button>
+        <DialogFooter className="items-center">
+          {itemCount > 0 && (
+            <div className="mr-auto">
+              <p className="font-heading text-[22px] font-semibold leading-7 tabular-nums">{inr(totals.total)}</p>
+              <p className="text-sm leading-5 text-ink-2">{itemCount} item{itemCount !== 1 ? "s" : ""} in order, with {inr(totals.gst)} GST{totals.serviceCharge > 0 ? ` and ${inr(totals.serviceCharge)} service charge` : ""}</p>
+            </div>
+          )}
+          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button onClick={handleConfirm} disabled={(orderType === "DINE_IN" && !selectedTable) || itemCount === 0 || submitting}><CookingPot className="h-[18px] w-[18px]" /> {submitting ? "Sending…" : "Send to kitchen"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -413,18 +263,13 @@ function WalkInDialog({ open, onClose }: WalkInDialogProps) {
   )
 }
 
-// ── Out of Stock Toggle Popover ─────────────────────────────────────────────
+// ── Sold-out list ─────────────────────────────────────────────────────────────
 
-interface StockTogglePanelProps {
-  open: boolean
-  onClose: () => void
-}
-
-function StockTogglePanel({ open, onClose }: StockTogglePanelProps) {
+function SoldOutDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const menuItems = useAdminStore((s) => s.menuItems)
   const toggleMenuAvailability = useAdminStore((s) => s.toggleMenuAvailability)
-
-  useEscapeKey(open, onClose)
+  const [query, setQuery] = useState("")
+  const shown = menuItems.filter((m) => m.name.toLowerCase().includes(query.trim().toLowerCase()))
 
   // One source of truth: the dish's own availability. This used to flip the kitchen's list and the menu separately, each with its
   // own request, so a dish already hidden showed "In stock" and a tap could leave the two disagreeing.
@@ -442,80 +287,32 @@ function StockTogglePanel({ open, onClose }: StockTogglePanelProps) {
   }
 
   return (
-    <>
-      <div
-        className={cn(
-          "fixed inset-0 z-40 transition-opacity duration-200",
-          open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-        )}
-        onClick={onClose}
-      />
-      <div
-        // T-071: a closed panel is hidden from screen readers and the keyboard, not only from the eye
-        aria-hidden={!open}
-        inert={!open}
-        className={cn(
-          "absolute top-full left-0 right-0 mt-2 sm:left-auto sm:right-0 sm:w-80 sm:max-w-[340px] bg-[#ffffff] dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 rounded-2xl shadow-2xl z-50 overflow-hidden transition-all duration-200",
-          open
-            ? "opacity-100 translate-y-0 pointer-events-auto"
-            : "opacity-0 -translate-y-2 pointer-events-none"
-        )}
-      >
-        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-zinc-800">
-          <div>
-            <p className="text-xs font-bold text-slate-900 dark:text-zinc-100">Stock Availability</p>
-            <p className="text-[11px] text-zinc-500">Mark items in/out of stock instantly</p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close stock panel"
-            className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        <div className="max-h-72 overflow-y-auto p-2 space-y-1">
-          {menuItems.map((item) => {
-            const isOutOfStock = !item.isAvailable
-            return (
-              <button
-                key={item.id}
-                onClick={() => handleToggle(item.id)}
-                className={cn(
-                  "w-full flex items-center justify-between px-3 py-2.5 rounded-xl border text-left transition-all",
-                  isOutOfStock
-                    ? "bg-rose-50 dark:bg-rose-950/30 border-rose-500/40 hover:border-rose-500/60"
-                    : "bg-zinc-50 dark:bg-zinc-800/40 border-zinc-200 dark:border-zinc-700/60 hover:border-slate-400 dark:hover:border-zinc-600"
-                )}
-              >
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold text-slate-800 dark:text-zinc-200 truncate">{item.name}</p>
-                  <p className="text-[10px] text-zinc-500">{inr(item.price)}</p>
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Sold out</DialogTitle>
+          <DialogDescription>Switch a dish off when it runs out. Guests see it at once.</DialogDescription>
+        </DialogHeader>
+        {menuItems.length > 8 && <Input aria-label="Search dishes" type="search" placeholder="Search dishes" value={query} onChange={(e) => setQuery(e.target.value)} className="mb-2" />}
+        {shown.length === 0 ? (
+          <p className="py-8 text-center text-base text-ink-2">{menuItems.length === 0 ? "Your menu has no dishes yet." : `No dish matches “${query}”.`}</p>
+        ) : (
+          <ul className="max-h-[50dvh] divide-y divide-line overflow-y-auto">
+            {shown.map((item) => (
+              <li key={item.id} className="flex min-h-16 items-center gap-3 py-2 pr-1">
+                <DishPlate name={item.name} className={cn("h-11 w-11", !item.isAvailable && "opacity-45 grayscale")} />
+                <div className="min-w-0 flex-1">
+                  <p className="break-words text-base font-semibold leading-[22px]">{item.name}</p>
+                  <p className={cn("text-sm leading-5", item.isAvailable ? "text-ink-2" : "font-semibold text-kokum")}>{item.isAvailable ? "On the menu" : "Sold out"}</p>
                 </div>
-                <div className="flex items-center gap-2 flex-shrink-0 ml-2">
-                  <span
-                    className={cn(
-                      "text-[10px] font-bold px-1.5 py-0.5 rounded border",
-                      isOutOfStock
-                        ? "text-rose-700 dark:text-rose-300 bg-rose-500/20 border-rose-500/30"
-                        : "text-emerald-800 dark:text-emerald-300 bg-emerald-500/20 border-emerald-500/30"
-                    )}
-                  >
-                    {isOutOfStock ? "Out of Stock" : "In Stock"}
-                  </span>
-                  {isOutOfStock ? (
-                    <XCircle className="h-4 w-4 text-rose-400" />
-                  ) : (
-                    <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                  )}
-                </div>
-              </button>
-            )
-          })}
-        </div>
-      </div>
-    </>
+                <Switch checked={item.isAvailable} onCheckedChange={() => handleToggle(item.id)} aria-label={`${item.name}: ${item.isAvailable ? "on the menu, switch off to mark sold out" : "sold out, switch on to sell again"}`} />
+              </li>
+            ))}
+          </ul>
+        )}
+        <DialogFooter><Button variant="secondary" onClick={onClose}>Done</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -534,9 +331,10 @@ export function AdminDashboardPage() {
   const activeOrders = useAdminStore((s) => s.activeOrders)
   const outlets = useAuthStore((s) => s.outlets)
 
+  const canSeeFeedback = authUser?.role === "SUPER_OWNER" || authUser?.role === "STORE_MANAGER"
   const [selectedTable, setSelectedTable] = useState<Table | null>(null)
   const [showWalkIn, setShowWalkIn] = useState(false)
-  const [showStockToggle, setShowStockToggle] = useState(false)
+  const [showSoldOut, setShowSoldOut] = useState(false)
   const [addOutletOpen, setAddOutletOpen] = useState(false)
 
   // Helper: compute true live status based on real kitchen & settlement state
@@ -573,237 +371,90 @@ export function AdminDashboardPage() {
     [activeOrders]
   )
 
-  const occupiedCount = tables.filter((t) => getTableEffectiveStatus(t) !== "VACANT").length
-  const vacantCount = tables.filter((t) => getTableEffectiveStatus(t) === "VACANT").length
-
-  // Helper: get active order for a table (most recent non-completed)
-  const getTableOrder = useCallback(
-    (tableNumber: string): Order | undefined =>
-      activeOrders.find(
-        (o) => isSameTableNumber(o.tableNumber, tableNumber) && o.orderStatus !== "COMPLETED" && o.orderStatus !== "CANCELLED"
-      ),
-    [activeOrders]
-  )
-
-  const now = useNow()
-  const elapsedLabel = (createdAt: Date | string): string => minutesLabel((elapsedMs(createdAt, undefined, now) ?? 0) / 60_000)
-
-  const statusColors: Record<TableStatus, string> = {
-    VACANT:   "bg-white dark:bg-zinc-800/80 border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 shadow-sm",
-    OCCUPIED: "bg-rose-50 dark:bg-rose-500/20 border-rose-200 dark:border-rose-500/50 text-rose-800 dark:text-rose-300 font-bold shadow-sm",
-    PREPPING: "bg-amber-50 dark:bg-amber-500/20 border-amber-200 dark:border-amber-500/50 text-amber-800 dark:text-amber-300 font-bold shadow-sm",
-    SERVED:   "bg-emerald-50 dark:bg-emerald-500/20 border-emerald-200 dark:border-emerald-500/50 text-emerald-800 dark:text-emerald-300 font-bold shadow-sm",
-  }
+  const openOrdersOf = (tableNumber: string): Order[] =>
+    activeOrders.filter((o) => isSameTableNumber(o.tableNumber, tableNumber) && o.orderStatus !== "COMPLETED" && o.orderStatus !== "CANCELLED")
+  const inUse = tables.filter((t) => getTableEffectiveStatus(t) !== "VACANT").length
+  const unpaid = activeOrders.filter((o) => o.paymentStatus === "PENDING" && o.orderStatus !== "CANCELLED")
+  const toCollect = unpaid.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0)
+  const offline = connStatus === "offline" || connStatus === "reconnecting"
+  const noNumbers = ordersLoadFailed && !todayTotals
+  const isNew = !restaurant && (!outlets || outlets.length === 0)
 
   return (
-    <div className="flex flex-col h-full overflow-auto bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
-      {/* ── Page Header ───────────────────────────────────────────────────────── */}
-      <div className="sticky top-0 z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-sm border-b border-zinc-200 dark:border-zinc-800 gap-3">
-        <div>
-          <Breadcrumb>
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink className="text-zinc-500 dark:text-zinc-400 text-xs">Admin</BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbPage className="text-zinc-900 dark:text-zinc-100 font-medium text-xs">Dashboard</BreadcrumbPage>
-              </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
-          <h1 className="text-lg sm:text-xl font-bold text-zinc-900 dark:text-zinc-100 mt-0.5">Live Cockpit</h1>
-        </div>
+    <div className="flex h-full flex-col overflow-auto bg-surface text-ink">
+      <PageHeader
+        title="Dashboard"
+        sub={
+          <>
+            <span>{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</span>
+            {offline
+              ? <StatusBadge tone="care" icon={WifiOff} role="status">{connStatus === "offline" ? "Offline" : "Reconnecting"}</StatusBadge>
+              : <StatusBadge tone="good" role="status">Live</StatusBadge>}
+          </>
+        }
+        actions={
+          !isNew && (
+            <>
+              <Button variant="secondary" onClick={() => setShowSoldOut(true)}>Sold-out list</Button>
+              <Button onClick={() => setShowWalkIn(true)}><Plus className="h-[18px] w-[18px]" /> Walk-in order</Button>
+            </>
+          )
+        }
+      />
 
-        {/* Header Actions */}
-        <div className="relative flex items-center flex-wrap gap-2 w-full sm:w-auto">
-          {/* Live badge: driven by the same connection state as the warning banner (T-067) */}
-          {connStatus === "offline" || connStatus === "reconnecting" ? (
-            <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30" role="status">
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500" />
-              <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">{connStatus === "offline" ? "Offline" : "Reconnecting"}</span>
-            </div>
-          ) : (
-            <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30" role="status">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-              </span>
-              <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">Live</span>
-            </div>
-          )}
-
-          {/* Stock Status Quick Toggle */}
-          <div className="sm:relative">
-            <button
-              onClick={() => setShowStockToggle((p) => !p)}
-              className={cn(
-                "flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer min-h-10",
-                showStockToggle
-                  ? "bg-rose-600/20 border-rose-500/60 text-rose-600 dark:text-rose-300"
-                  : "bg-white dark:bg-zinc-800 border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:border-zinc-400 dark:hover:border-zinc-600 hover:text-zinc-900 dark:hover:text-zinc-100"
-              )}
-            >
-              <Package className="h-3.5 w-3.5" />
-              <span>Stock Status</span>
-            </button>
-            <StockTogglePanel
-              open={showStockToggle}
-              onClose={() => setShowStockToggle(false)}
-            />
-          </div>
-
-          {/* Quick Walk-in Order */}
-          <button
-            onClick={() => setShowWalkIn(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white border border-emerald-500/50 shadow-md shadow-emerald-950/20 transition-all cursor-pointer min-h-10 ml-auto sm:ml-0"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Walk-in Order</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="flex-1 p-3.5 sm:p-6 space-y-5 sm:space-y-6">
-        {!restaurant && (!outlets || outlets.length === 0) ? (
-          <div className="py-6">
+      <div className="flex-1 space-y-4 p-4 sm:px-6">
+        {isNew ? (
+          <>
             <ZeroStateCard onAddOutlet={() => setAddOutletOpen(true)} />
             {addOutletOpen && (
               <Suspense fallback={null}>
                 <AddOutletModal open onClose={() => setAddOutletOpen(false)} />
               </Suspense>
             )}
-          </div>
+          </>
         ) : (
           <>
             {restaurant?.id && <GoLiveChecklist outletId={restaurant.id} role={authUser?.role} />}
 
-            {/* ── Metric Cards ──────────────────────────────────────────────────────── */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <MetricCard
-            title="Today's Sales"
-            value={ordersLoadFailed && !todayTotals ? "–" : inr(todayTotals?.netSales ?? todaySales.totalRevenue)}
-            subtitle={ordersLoadFailed && !todayTotals ? "Couldn't load today's orders" : "Paid bills, after refunds"}
-            icon={IndianRupee}
-            accentClass="text-emerald-600 dark:text-emerald-400"
-            bgClass="bg-white dark:bg-emerald-950/20 border-zinc-200 dark:border-zinc-800"
-            iconBgClass="bg-emerald-500/15"
-          />
-          <MetricCard
-            title="Orders Today"
-            value={ordersLoadFailed && !todayTotals ? "–" : (todayTotals?.orders ?? todaySales.totalCovers)}
-            subtitle="Not counting cancelled"
-            icon={Users}
-            accentClass="text-blue-600 dark:text-blue-400"
-            bgClass="bg-white dark:bg-blue-950/20 border-zinc-200 dark:border-zinc-800"
-            iconBgClass="bg-blue-500/15"
-          />
-          <MetricCard
-            title="Avg. Prep Time"
-            value={todaySales.avgPrepTimeMinutes > 0 ? `${todaySales.avgPrepTimeMinutes}m` : "–"}
-            subtitle="Per kitchen ticket"
-            icon={Timer}
-            accentClass="text-amber-600 dark:text-amber-400"
-            bgClass="bg-white dark:bg-amber-950/20 border-zinc-200 dark:border-zinc-800"
-            iconBgClass="bg-amber-500/15"
-          />
-          <MetricCard
-            title="Active KOTs"
-            value={todaySales.activeKotCount}
-            subtitle="Open kitchen tickets"
-            icon={FileStack}
-            accentClass="text-violet-600 dark:text-violet-400"
-            bgClass="bg-white dark:bg-violet-950/20 border-zinc-200 dark:border-zinc-800"
-            iconBgClass="bg-violet-500/15"
-          />
-        </div>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <Stat title="Sales today" value={noNumbers ? "–" : inr(todayTotals?.netSales ?? todaySales.totalRevenue)} sub={noNumbers ? "Today’s orders did not load" : "Paid bills, after refunds"} />
+              <Stat title="Orders today" value={noNumbers ? "–" : (todayTotals?.orders ?? todaySales.totalCovers)} sub="Not counting cancelled" />
+              <Stat title="Still to collect" value={ordersLoadFailed ? "–" : inr(toCollect)} sub={unpaid.length === 0 ? "Every open bill is paid" : `${unpaid.length} unpaid bill${unpaid.length === 1 ? "" : "s"}`} act={unpaid.length > 0 && !ordersLoadFailed} />
+              <Stat title="Time to cook" value={todaySales.avgPrepTimeMinutes > 0 ? `${todaySales.avgPrepTimeMinutes} min` : "–"} sub={`${todaySales.activeKotCount} order${todaySales.activeKotCount === 1 ? "" : "s"} in the kitchen now`} />
+            </div>
 
-        {/* ── Split Layout ──────────────────────────────────────────────────────── */}
-        <div className="grid grid-cols-1 xl:grid-cols-[3fr_2fr] gap-5 items-stretch">
-          {/* ── Left Column (60%) ─────────────────────────────────────────────── */}
-          <div className="flex flex-col min-w-0">
-            {/* Interactive Table Heatmap */}
-            <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-5 flex-1 flex flex-col shadow-xs">
-              <div className="flex items-center justify-between mb-5">
-                <div>
-                  <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">Floor Table Heatmap</h2>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Tap any table to view active order & actions</p>
+            <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[3fr_2fr]">
+              <section className="min-w-0 rounded-3xl bg-surface-low p-5">
+                <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4">
+                  <h2 className="font-heading text-xl font-semibold leading-[26px]">Floor now</h2>
+                  {tables.length > 0 && <p className="text-[15px] leading-5 text-ink-2">{inUse} of {tables.length} tables in use</p>}
                 </div>
-                <div className="flex items-center gap-3 text-xs text-zinc-600 dark:text-zinc-400">
-                  <span className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded bg-zinc-300 dark:bg-zinc-700" />
-                    Vacant ({vacantCount})
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded bg-rose-500" />
-                    Active ({occupiedCount})
-                  </span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 min-[420px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5 flex-1 content-start">
                 {tables.length === 0 ? (
-                  <div className="col-span-full py-8 text-center text-xs text-zinc-500" aria-live="polite">
-                    {dataLoading
-                      ? "Loading tables…"
-                      : tablesLoadFailed
-                      ? "Your tables could not be loaded. Check your connection and refresh."
-                      : "No tables configured for this branch yet. Use Floor & Tables to generate or manage table batches."}
+                  <div aria-live="polite">
+                    <EmptyState icon={LayoutGrid} tone={tablesLoadFailed ? "care" : "quiet"} title={dataLoading ? "Loading tables…" : tablesLoadFailed ? "Your tables could not be loaded" : "No tables yet"} className="py-6">
+                      {dataLoading ? null : tablesLoadFailed ? "Check your connection and refresh." : "Add them on the Floor page. Each one gets its own QR card."}
+                    </EmptyState>
                   </div>
                 ) : (
-                  tables.map((table) => {
-                    const currentStatus = getTableEffectiveStatus(table)
-                    const order = getTableOrder(table.tableNumber)
-                    const elapsed = order ? elapsedLabel(order.createdAt) : null
-                    const unbilled =
-                      order && order.paymentStatus === "PENDING"
-                        ? order.totalAmount
-                        : null
-                    const isActive = currentStatus !== "VACANT"
-
-                    return (
-                      <button
-                        key={table.id}
-                        onClick={() => isActive && setSelectedTable({ ...table, status: currentStatus })}
-                        className={cn(
-                          "rounded-xl border p-2.5 flex flex-col items-center justify-center gap-1 transition-all duration-150 min-h-[72px]",
-                          statusColors[currentStatus],
-                          isActive
-                            ? "hover:scale-[1.03] hover:shadow-md cursor-pointer ring-0 hover:ring-1 hover:ring-white/10"
-                            : "cursor-default opacity-85"
-                        )}
-                        title={isActive ? `Table ${table.tableNumber} (${currentStatus}) — click to view order` : undefined}
-                      >
-                        <span className="text-sm font-bold leading-none">
-                          {table.tableNumber}
-                        </span>
-                        <span className="text-[10px] font-semibold uppercase tracking-wider opacity-85">
-                          {currentStatus}
-                        </span>
-                        {elapsed && (
-                          <div className="flex items-center gap-0.5 mt-0.5">
-                            <Clock className="h-2.5 w-2.5 opacity-70" />
-                            <span className="text-[10px] font-medium">{elapsed}</span>
-                          </div>
-                        )}
-                        {unbilled != null && (
-                          <span className="text-[10px] font-semibold opacity-90 mt-0.5 tabular-nums">
-                            {inr(unbilled)}
-                          </span>
-                        )}
-                      </button>
-                    )
-                  })
+                  <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))]">
+                    {tables.map((table) => {
+                      const status = getTableEffectiveStatus(table)
+                      return (
+                        <li key={table.id}>
+                          <TableTile tableNumber={table.tableNumber} status={status} orders={openOrdersOf(table.tableNumber)} onOpen={status === "VACANT" ? undefined : () => setSelectedTable({ ...table, status })} />
+                        </li>
+                      )
+                    })}
+                  </ul>
                 )}
+              </section>
+
+              <div className="grid min-w-0 gap-4">
+                <PaymentBreakdownWidget />
+                {restaurant?.slug && canSeeFeedback && <LatestFeedback restaurantSlug={restaurant.slug} />}
               </div>
             </div>
-          </div>
-
-          {/* ── Right Column (40%) ─────────────────────────────────────────────── */}
-          <div className="flex flex-col gap-5">
-            <PaymentBreakdownWidget />
-          </div>
-        </div>
-        </>
+          </>
         )}
       </div>
 
@@ -812,6 +463,7 @@ export function AdminDashboardPage() {
         table={selectedTable}
         onClose={() => setSelectedTable(null)}
       />
+      <SoldOutDialog open={showSoldOut} onClose={() => setShowSoldOut(false)} />
       <WalkInDialog open={showWalkIn} onClose={() => setShowWalkIn(false)} />
     </div>
   )

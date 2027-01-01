@@ -12,12 +12,12 @@ export const fmtDate = (d?: string | null, opts: Intl.DateTimeFormatOptions = { 
   d ? new Date(d).toLocaleDateString("en-IN", opts) : "—"
 
 export const FEATURE_LABELS: Record<string, string> = {
-  QR_ORDERING: "QR table ordering & UPI payments",
-  KDS: "Live kitchen display",
-  INVENTORY: "Inventory & recipes",
-  ANALYTICS: "Sales analytics",
-  MULTI_OUTLET: "Multi-outlet management",
-  ADVANCED_REPORTS: "Advanced reports",
+  QR_ORDERING: "QR ordering and UPI",
+  KDS: "Kitchen screen",
+  INVENTORY: "Stock and recipes",
+  ANALYTICS: "Reports",
+  MULTI_OUTLET: "More than one outlet",
+  ADVANCED_REPORTS: "Detailed reports",
 }
 /** The API stores entitlements as codes (QR_ORDERING); show people words. */
 export const featureLabel = (code: string) =>
@@ -30,23 +30,14 @@ export const SUPPORT_WHATSAPP = (msg: string) => supportLink(msg)
 type Tone = "good" | "warn" | "bad" | "muted"
 
 export const STATUS_META: Record<SubscriptionStatus, { label: string; tone: Tone; note: string }> = {
-  TRIAL: { label: "Free trial", tone: "warn", note: "Full access, no card required." },
-  ACTIVE: { label: "Active", tone: "good", note: "Automated GST invoicing and priority support." },
-  PAST_DUE: { label: "Payment due", tone: "bad", note: "Your last payment did not go through. Update your payment method." },
-  GRACE_PERIOD: { label: "Grace period", tone: "warn", note: "Payment retry in progress. Everything keeps working during the 7-day grace window." },
-  HALTED: { label: "Suspended", tone: "bad", note: "Suspended after repeated payment failures. Your data and exports stay accessible." },
-  CANCELLED: { label: "Cancelled", tone: "muted", note: "Cancelled. Your history and tax invoices are preserved." },
-  EXPIRED: { label: "Expired", tone: "bad", note: "Renew to resume dine-in and kitchen ordering. Your history is preserved." },
+  TRIAL: { label: "Free trial", tone: "warn", note: "Everything is open. No card needed." },
+  ACTIVE: { label: "Active", tone: "good", note: "All is paid. A GST invoice comes with every payment." },
+  PAST_DUE: { label: "Payment failed", tone: "bad", note: "Your last payment did not go through. Nothing has stopped yet." },
+  GRACE_PERIOD: { label: "Payment failed", tone: "warn", note: "Your last payment did not go through. Everything works for 7 days while we try again." },
+  HALTED: { label: "On hold", tone: "bad", note: "Guests cannot order until you pay. You can still see all your records." },
+  CANCELLED: { label: "Cancelled", tone: "muted", note: "Your records and invoices are safe." },
+  EXPIRED: { label: "Ended", tone: "bad", note: "Guests cannot order until you renew. Your records are safe." },
 }
-
-export const TONE_CLASS: Record<Tone, string> = {
-  good: "border-emerald-400/25 bg-emerald-400/10 text-emerald-300",
-  warn: "border-amber-300/25 bg-amber-300/10 text-amber-200",
-  bad: "border-rose-400/25 bg-rose-400/10 text-rose-300",
-  muted: "border-white/10 bg-white/[0.04] text-zinc-400",
-}
-
-export const INVOICE_TONE: Record<SubscriptionInvoice["status"], Tone> = { PAID: "good", DRAFT: "muted", FAILED: "bad", REFUNDED: "warn" }
 
 // Several parts of the shell (sidebar chip, notifications, modal) read billing at once: share one fetch.
 interface BillingSnapshot {

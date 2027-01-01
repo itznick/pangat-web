@@ -6,7 +6,6 @@ import { usePolling } from "@/hooks/usePolling"
 import { merchant } from "@/features/super-admin/api"
 import { useAdminStore } from "@/stores/useAdminStore"
 import { useAuthStore } from "@/stores/useAuthStore"
-import { useConsoleUi } from "@/components/console/useConsoleUi"
 import type { Notice } from "@/components/console/NotificationsMenu"
 import { STATUS_META, useBilling } from "@/features/subscriptions/billing"
 import type { CustomerFeedbackSummary, InventoryAlerts } from "@/types/domain"
@@ -16,7 +15,6 @@ export function useAdminNotices(navigate: (to: string) => void) {
   const outlet = useAuthStore((s) => s.currentOutlet)
   const role = useAuthStore((s) => s.user?.role)
   const activeOrders = useAdminStore((s) => s.activeOrders)
-  const setBilling = useConsoleUi((s) => s.setBilling)
   const billing = useBilling()
 
   const [loadedAlerts, setAlerts] = React.useState<InventoryAlerts | null>(null)
@@ -90,7 +88,7 @@ export function useAdminNotices(navigate: (to: string) => void) {
         icon: PackageX,
         title: `${empty.length} ingredient${empty.length > 1 ? "s" : ""} out of stock`,
         body: empty.slice(0, 3).map((i) => i.name).join(", "),
-        actionLabel: "Open inventory",
+        actionLabel: "Open stock",
         action: () => navigate("/admin/inventory"),
       })
     const low = alerts?.lowStock ?? []
@@ -101,7 +99,7 @@ export function useAdminNotices(navigate: (to: string) => void) {
         icon: AlertTriangle,
         title: `${low.length} ingredient${low.length > 1 ? "s" : ""} running low`,
         body: low.slice(0, 3).map((i) => i.name).join(", "),
-        actionLabel: "Open inventory",
+        actionLabel: "Open stock",
         action: () => navigate("/admin/inventory"),
       })
 
@@ -128,7 +126,7 @@ export function useAdminNotices(navigate: (to: string) => void) {
           title: billing.daysLeft === 0 ? "Your free trial ends today" : `Your free trial ends in ${billing.daysLeft} day${billing.daysLeft > 1 ? "s" : ""}`,
           body: "Choose a plan to keep taking orders without interruption.",
           actionLabel: "Review plan",
-          action: () => setBilling(true),
+          action: () => navigate("/admin/subscription"),
         })
       else if (meta.tone === "bad" || billing.status === "GRACE_PERIOD")
         out.push({
@@ -138,11 +136,11 @@ export function useAdminNotices(navigate: (to: string) => void) {
           title: `Subscription: ${meta.label.toLowerCase()}`,
           body: meta.note,
           actionLabel: "Open billing",
-          action: () => setBilling(true),
+          action: () => navigate("/admin/subscription"),
         })
     }
     return out
-  }, [inbox, activeOrders, alerts, feedback, billing.loading, billing.failed, billing.status, billing.daysLeft, navigate, setBilling])
+  }, [inbox, activeOrders, alerts, feedback, billing.loading, billing.failed, billing.status, billing.daysLeft, navigate])
 
   return { items, loading: !alerts && !feedback && billing.loading, failed: failing.length > 0 }
 }

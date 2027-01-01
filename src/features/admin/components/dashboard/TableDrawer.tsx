@@ -1,14 +1,15 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// TableDrawer – Slide-in right panel for a selected table's live order detail
-// Shows items, payment status, and Settle / Clear actions.
-// ─────────────────────────────────────────────────────────────────────────────
-
 import { useState } from "react"
 import { createPortal } from "react-dom"
 import { useModal } from "@/hooks/useModal"
 import { toast } from "@/components/ui/toast"
 import { TimeAgo } from "@/components/TimeAgo"
-import { X, CheckCircle2, Trash2, IndianRupee, Clock, Hash } from "lucide-react"
+import { Armchair, Check } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { CloseButton } from "@/components/ui/close-button"
+import { EmptyState } from "@/components/ui/empty"
+import { KnownStatus, ORDER_STATUS, PAYMENT_STATUS, TABLE_STATUS } from "@/components/ui/status"
+import { inr } from "@/lib/money"
+import { nameOf } from "@/lib/tableName"
 import { cn, isSameTableNumber } from "@/lib/utils"
 import { useAdminStore } from "@/stores/useAdminStore"
 import { useAuthStore } from "@/stores/useAuthStore"
@@ -91,7 +92,7 @@ export function TableDrawer({ table, onClose }: TableDrawerProps) {
       {/* Backdrop */}
       <div
         className={cn(
-          "fixed inset-0 z-40 bg-black/60 backdrop-blur-sm transition-opacity duration-300",
+          "fixed inset-0 z-40 bg-black/60 transition-opacity duration-300",
           isOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
         )}
         onClick={onClose}
@@ -106,202 +107,63 @@ export function TableDrawer({ table, onClose }: TableDrawerProps) {
         aria-hidden={!isOpen}
         inert={!isOpen}
         className={cn(
-          "fixed top-0 right-0 bottom-0 z-50 w-full sm:w-[420px] max-w-full flex flex-col bg-white dark:bg-zinc-900 border-l border-zinc-200 dark:border-zinc-800 shadow-2xl transition-transform duration-300 ease-out text-zinc-900 dark:text-zinc-100",
+          "fixed inset-y-0 right-0 z-50 flex w-full max-w-full flex-col bg-surface-low text-ink shadow-[var(--float)] transition-transform duration-300 ease-out sm:w-[440px] sm:rounded-l-[28px]",
           isOpen ? "translate-x-0" : "translate-x-full"
         )}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex-shrink-0">
-          <div className="flex items-center gap-3">
-            <div
-              className={cn(
-                "w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm border",
-                table?.status === "OCCUPIED"
-                  ? "bg-rose-500/20 border-rose-500/50 text-rose-600 dark:text-rose-300"
-                  : table?.status === "PREPPING"
-                  ? "bg-amber-500/20 border-amber-500/50 text-amber-600 dark:text-amber-300"
-                  : table?.status === "SERVED"
-                  ? "bg-emerald-500/20 border-emerald-500/50 text-emerald-600 dark:text-emerald-300"
-                  : "bg-zinc-100 dark:bg-zinc-800 border-zinc-300 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400"
-              )}
-            >
-              {table?.tableNumber ?? "–"}
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
-                Table {table?.tableNumber} – Live View
-              </h3>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 capitalize">
-                Status:{" "}
-                <span className="font-semibold text-zinc-800 dark:text-zinc-300">
-                  {table?.status?.toLowerCase() ?? "–"}
-                </span>
-              </p>
-            </div>
+        <div className="flex shrink-0 items-start justify-between gap-3 px-6 pb-3 pt-5">
+          <div>
+            <h2 className="font-heading text-[28px] font-semibold leading-9">{table ? nameOf(table.tableNumber) : "–"}</h2>
+            {table && <KnownStatus of={TABLE_STATUS} status={table.status} className="mt-1" />}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close table details"
-            className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <CloseButton onClick={onClose} aria-label="Close table details" />
         </div>
 
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+        <div className="flex-1 space-y-6 overflow-y-auto px-6 py-2">
           {tableOrders.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-20 text-center">
-              <div className="w-14 h-14 rounded-2xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 flex items-center justify-center mb-3">
-                <Hash className="h-6 w-6 text-zinc-500" />
-              </div>
-              <p className="text-sm font-semibold text-zinc-600 dark:text-zinc-400">No active orders</p>
-              <p className="text-xs text-zinc-500 mt-1">
-                This table has no open kitchen tickets.
-              </p>
-            </div>
+            <EmptyState icon={Armchair} title="No open orders">This table has nothing in the kitchen and no bill to pay.</EmptyState>
           ) : (
             tableOrders.map((order) => {
               const isPending = order.paymentStatus === "PENDING"
               return (
-                <div
-                  key={order.id}
-                  className="bg-zinc-50 dark:bg-zinc-800/50 rounded-2xl border border-zinc-200 dark:border-zinc-700/80 overflow-hidden"
-                >
-                  {/* Order header */}
-                  <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-200 dark:border-zinc-700/60 bg-zinc-100/60 dark:bg-zinc-800/40">
-                    <div className="flex items-center gap-2">
-                      <Hash className="h-3.5 w-3.5 text-zinc-500" />
-                      <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200">
-                        Order #{order.id.slice(-3).toUpperCase()}
-                      </span>
-                      <span
-                        className={cn(
-                          "px-2 py-0.5 rounded-full text-[10px] font-bold border",
-                          order.orderStatus === "READY"
-                            ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-700 dark:text-emerald-300"
-                            : order.orderStatus === "PREPARING"
-                            ? "bg-amber-500/20 border-amber-500/40 text-amber-700 dark:text-amber-300"
-                            : "bg-blue-500/20 border-blue-500/40 text-blue-700 dark:text-blue-300"
-                        )}
-                      >
-                        {order.orderStatus}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-xs text-zinc-500">
-                      <Clock className="h-3 w-3" />
-                      <TimeAgo value={order.createdAt} />
-                    </div>
+                <section key={order.id} className="border-b border-line pb-6 last:border-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <KnownStatus of={ORDER_STATUS} status={order.orderStatus} />
+                    <KnownStatus of={PAYMENT_STATUS} status={order.paymentStatus} label={isPending && order.paymentMethod === "PAY_AT_COUNTER" ? "Pays at the counter" : undefined} />
+                    <span className="ml-auto text-sm leading-5 text-ink-2 tabular-nums">#{order.id.slice(-3).toUpperCase()}. <TimeAgo value={order.createdAt} /></span>
                   </div>
-
-                  {/* Items */}
-                  <div className="px-4 py-3 space-y-2">
+                  <ul className="mt-3 space-y-2 text-base leading-6">
                     {order.items.map((item, idx) => (
-                      <div key={idx} className="flex items-start justify-between gap-2">
-                        <div className="flex items-start gap-2 flex-1 min-w-0">
-                          <div className="mt-0.5 flex-shrink-0">
-                            <IndianRupee className="h-3 w-3 text-zinc-500" />
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200 leading-snug">
-                              {item.quantity}× {item.name}
-                            </p>
-                            {item.selectedModifiers.length > 0 && (
-                              <p className="text-[11px] text-zinc-500 mt-0.5">
-                                {item.selectedModifiers.map((m) => m.name).join(", ")}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                        <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 flex-shrink-0">
-                          ₹
-                          {(
-                            (Number(item.price || 0) +
-                              item.selectedModifiers.reduce((s, m) => s + Number(m.price || 0), 0)) *
-                            item.quantity
-                          ).toFixed(2)}
+                      <li key={idx} className="flex items-baseline justify-between gap-3">
+                        <span className="min-w-0 break-words"><span className="tabular-nums">{item.quantity} ×</span> {item.name}
+                          {item.selectedModifiers.length > 0 && <span className="block text-sm leading-5 text-ink-2">{item.selectedModifiers.map((m) => m.name).join(", ")}</span>}
                         </span>
-                      </div>
+                        <span className="shrink-0 tabular-nums">{inr((Number(item.price || 0) + item.selectedModifiers.reduce((s, m) => s + Number(m.price || 0), 0)) * item.quantity)}</span>
+                      </li>
                     ))}
-                  </div>
-
+                  </ul>
                   {/* Charges, so the lines add up to the total */}
-                  {(Number(order.serviceChargeAmount || 0) > 0 || Number(order.gstAmount || 0) > 0 || Number(order.deliveryFee || 0) > 0) && (
-                    <div className="px-4 pb-2 space-y-0.5 text-xs text-zinc-500 tabular-nums">
-                      {Number(order.serviceChargeAmount || 0) > 0 && <div className="flex justify-between"><span>Service charge (optional)</span><span>₹{Number(order.serviceChargeAmount).toFixed(2)}</span></div>}
-                      {Number(order.deliveryFee || 0) > 0 && <div className="flex justify-between"><span>Delivery fee</span><span>₹{Number(order.deliveryFee).toFixed(2)}</span></div>}
-                      {Number(order.gstAmount || 0) > 0 && <div className="flex justify-between"><span>GST</span><span>₹{Number(order.gstAmount).toFixed(2)}</span></div>}
-                    </div>
-                  )}
-
-                  {/* Order footer */}
-                  <div className="flex items-center justify-between px-4 py-3 border-t border-zinc-200 dark:border-zinc-700/60 bg-zinc-100/40 dark:bg-zinc-900/40">
-                    <div>
-                      <p className="text-xs text-zinc-500">Total</p>
-                      <p className="text-base font-black text-zinc-900 dark:text-zinc-100">
-                        ₹{Number(order.totalAmount || 0).toFixed(2)}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {isPending ? (
-                        <>
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 border border-amber-500/30 text-amber-700 dark:text-amber-300">
-                            {order.paymentMethod === "PAY_AT_COUNTER"
-                              ? "Pay at Counter"
-                              : "Unpaid"}
-                          </span>
-                          {canSettle ? (
-                          <button
-                            type="button"
-                            onClick={() => handleSettle(order.id)}
-                            disabled={settlingId === order.id}
-                            className="flex min-h-10 items-center gap-1.5 px-3.5 rounded-lg disabled:opacity-60 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors shadow-lg shadow-emerald-900/40"
-                          >
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            Settle
-                          </button>
-                          ) : (
-                            <span className="text-[10px] text-zinc-500">Cashier settles</span>
-                          )}
-                        </>
-                      ) : (
-                        <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/20 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                          Settled
-                        </span>
-                      )}
-                    </div>
+                  <dl className="mt-2 space-y-1 text-[15px] leading-5 text-ink-2 tabular-nums">
+                    {([["Service charge (optional)", order.serviceChargeAmount], ["Delivery", order.deliveryFee], ["GST", order.gstAmount]] as const).filter(([, v]) => Number(v || 0) > 0).map(([k, v]) => (
+                      <div key={k} className="flex justify-between gap-3"><dt>{k}</dt><dd>{inr(Number(v))}</dd></div>
+                    ))}
+                  </dl>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                    <p className="font-heading text-[22px] font-semibold leading-7 tabular-nums">{inr(Number(order.totalAmount || 0))}</p>
+                    {isPending && (canSettle
+                      ? <Button variant="secondary" onClick={() => handleSettle(order.id)} disabled={settlingId === order.id}><Check className="h-[18px] w-[18px]" /> Mark paid</Button>
+                      : <span className="text-[15px] text-ink-2">The cashier takes this payment</span>)}
                   </div>
-                </div>
+                </section>
               )
             })
           )}
         </div>
 
-        {/* Footer Actions */}
         {tableOrders.length > 0 && (
-          <div className="flex-shrink-0 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-slate-200 dark:border-zinc-800 space-y-2.5 bg-zinc-50 dark:bg-zinc-950/50">
-            {totalUnbilled > 0 && (
-              <div className="flex items-center justify-between p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-500/30">
-                <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">
-                  Unbilled Balance
-                </span>
-                <span className="text-base font-black text-amber-700 dark:text-amber-400">
-                  ₹{Number(totalUnbilled || 0).toFixed(2)}
-                </span>
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={handleClearTable}
-              disabled={clearing}
-              title={totalUnbilled > 0 ? "Settle the unpaid bills first" : undefined}
-              className="w-full flex items-center justify-center gap-2 h-11 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-700 dark:text-rose-300 font-semibold text-sm transition-colors disabled:opacity-60"
-            >
-              <Trash2 className="h-4 w-4" />
-              Clear Table & Mark Vacant
-            </button>
+          <div className="shrink-0 space-y-3 px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">
+            {totalUnbilled > 0 && <p className="flex items-baseline justify-between gap-3 rounded-[20px] bg-haldi-soft px-4 py-3 text-[15px] font-semibold text-on-haldi-soft"><span>Still to collect</span><span className="font-heading text-[22px] leading-7 tabular-nums">{inr(totalUnbilled)}</span></p>}
+            <Button size="lg" className="w-full" onClick={handleClearTable} disabled={clearing} variant={totalUnbilled > 0 ? "secondary" : "default"} title={totalUnbilled > 0 ? "Settle the unpaid bills first" : undefined}>Free this table</Button>
           </div>
         )}
       </div>

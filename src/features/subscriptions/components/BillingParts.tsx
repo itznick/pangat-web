@@ -1,55 +1,46 @@
+import { StatusBadge, type StatusTone } from "@/components/ui/status"
 import { cn } from "@/lib/utils"
-import { INVOICE_TONE, STATUS_META, TONE_CLASS } from "../billing"
+import { STATUS_META } from "../billing"
 import type { SubscriptionInvoice, SubscriptionStatus } from "@/types/domain"
 
-export function StatusPill({ status, className }: { status: SubscriptionStatus; className?: string }) {
+const AS: Record<"good" | "warn" | "bad" | "muted", StatusTone> = { good: "good", warn: "care", bad: "stop", muted: "quiet" }
+
+export function StatusPill({ status }: { status: SubscriptionStatus }) {
   const m = STATUS_META[status]
-  return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium", TONE_CLASS[m.tone], className)}>
-      <span className="h-1.5 w-1.5 rounded-full bg-current" />
-      {m.label}
-    </span>
-  )
+  return <StatusBadge tone={status === "TRIAL" ? "hand" : AS[m.tone]}>{m.label}</StatusBadge>
 }
+
+const INVOICE: Record<SubscriptionInvoice["status"], [StatusTone, string]> = { PAID: ["good", "Paid"], DRAFT: ["quiet", "Not sent yet"], FAILED: ["stop", "Payment failed"], REFUNDED: ["quiet", "Money returned"] }
 
 export function InvoicePill({ status }: { status: SubscriptionInvoice["status"] }) {
-  return (
-    <span className={cn("inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize", TONE_CLASS[INVOICE_TONE[status]])}>
-      {status.toLowerCase()}
-    </span>
-  )
+  const [tone, label] = INVOICE[status]
+  return <StatusBadge tone={tone}>{label}</StatusBadge>
 }
 
-/** Usage bar: green → amber from 80% (and at the limit) → rose only when over it. A limit of 0 means "unknown". */
-export function UsageMeter({ label, used, limit, unit = "" }: { label: string; used: number; limit: number; unit?: string }) {
-  const unlimited = limit < 0
+/** Usage bar: green, then yellow from 80% and at the limit, red only when over it. A limit of 0 means "unknown". */
+export function UsageMeter({ label, used, limit }: { label: string; used: number; limit: number }) {
   const known = limit > 0
   const pct = known ? Math.min(100, Math.round((used / limit) * 100)) : 0
-  const tone = known && used > limit ? "bg-rose-400" : pct >= 80 ? "bg-amber-300" : "bg-emerald-400"
   return (
     <div>
-      <div className="mb-1.5 flex items-baseline justify-between text-[13px]">
-        <span className="text-zinc-300">{label}</span>
-        <span className="tabular-nums text-zinc-400">
-          <span className="text-white">{used}</span>
-          {known ? ` / ${limit}` : unlimited ? " · Unlimited" : ""} {unit}
-        </span>
+      <div className="mb-2 flex items-baseline justify-between gap-3 text-base">
+        <span>{label}</span>
+        <span className="font-semibold tabular-nums">{used}{known ? ` of ${limit}` : limit < 0 ? ", no limit" : ""}</span>
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.07]" role="progressbar" aria-valuenow={used} aria-valuemax={limit || undefined} aria-label={label}>
-        <div className={cn("h-full rounded-full transition-all duration-700", tone)} style={{ width: `${known ? Math.max(pct, used > 0 ? 4 : 0) : 0}%` }} />
-      </div>
+      {known && (
+        <div className="h-3 overflow-hidden rounded-full bg-surface-high" role="progressbar" aria-valuenow={used} aria-valuemax={limit} aria-label={label}>
+          <div className={cn("h-full rounded-full", used > limit ? "bg-kokum" : pct >= 80 ? "bg-haldi" : "bg-leaf")} style={{ width: `${Math.max(pct, used > 0 ? 4 : 0)}%` }} />
+        </div>
+      )}
     </div>
   )
 }
 
-export function Row({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
+export function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-6 border-b border-white/[0.06] py-3.5 last:border-0">
-      <div className="min-w-0">
-        <p className="text-[14px] text-zinc-400">{label}</p>
-        {hint && <p className="mt-0.5 text-xs text-zinc-500">{hint}</p>}
-      </div>
-      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 text-right text-[14px] font-medium text-white">{children}</div>
+    <div className="flex min-h-12 items-center justify-between gap-4 py-2">
+      <p className="text-base text-ink-2">{label}</p>
+      <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 text-right text-base font-semibold">{children}</div>
     </div>
   )
 }

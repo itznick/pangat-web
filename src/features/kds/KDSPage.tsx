@@ -3,7 +3,10 @@ import { useOnChange } from "@/hooks/useOnChange"
 import { playKitchenChime } from "@/lib/sound"
 import { ScrollRow } from "@/components/ui/ScrollRow"
 import { useParams } from "react-router"
-import { AlertTriangle, LayoutGrid, BellRing, VolumeX, WifiOff } from "lucide-react"
+import { BellRing, VolumeX, WifiOff } from "lucide-react"
+import { Banner, ORDER_STATUS, ToneShape } from "@/components/ui/status"
+import { cn } from "@/lib/utils"
+import type { Order } from "@/types/domain"
 import { KDSTopBar } from "./components/KDSTopBar"
 import { KDSTicketCard } from "./components/KDSTicketCard"
 import { OutOfStockDrawer } from "./components/OutOfStockDrawer"
@@ -22,10 +25,9 @@ export function KDSPage() {
   const [mobileStage, setMobileStage] = useState<"NEW" | "PREP" | "READY">("NEW")
 
   const tickets = useKdsStore((s) => s.tickets)
-  // an empty board is "All clear" only once the order list has really been read: until then it says it is loading, or that it failed
+  // an empty board says "Nothing here right now" only once the order list has really been read: until then it says it is loading, or that it failed
   const loading = useKdsStore((s) => s.isLoading)
   const unread = !useKdsStore((s) => s.boardRead) && tickets.length === 0
-  const emptyLabel = !unread ? "All clear" : loading ? "Loading…" : "Not loaded"
   const emptyText = (none: string) => (!unread ? none : loading ? "Loading tickets…" : "Orders could not be loaded. Trying again…")
   const advanceTicket = useKdsStore((s) => s.advanceTicket)
   const sendBackTicket = useKdsStore((s) => s.sendBackTicket)
@@ -115,176 +117,98 @@ export function KDSPage() {
   )
 
   const columns = useMemo(() => [
-    { id: "NEW" as const, label: "New Orders", short: "New", count: newTickets.length, tickets: newTickets, color: "text-blue-400", dotColor: "bg-blue-500" },
-    { id: "PREP" as const, label: "In Prep", short: "Cooking", count: inPrepTickets.length, tickets: inPrepTickets, color: "text-amber-400", dotColor: "bg-amber-500" },
-    { id: "READY" as const, label: "Ready & Dispatched", short: "Ready", count: readyTickets.length, tickets: readyTickets, color: "text-emerald-400", dotColor: "bg-emerald-500" },
+    { id: "NEW" as const, label: "New", status: "RECEIVED", count: newTickets.length, tickets: newTickets },
+    { id: "PREP" as const, label: "Cooking", status: "PREPARING", count: inPrepTickets.length, tickets: inPrepTickets },
+    { id: "READY" as const, label: "Ready", status: "READY", count: readyTickets.length, tickets: readyTickets },
   ], [newTickets, inPrepTickets, readyTickets])
 
   const activeMobileColumn = columns.find((c) => c.id === mobileStage) || columns[0]
 
   if (kdsLocked) {
     return (
-      <div className="h-dvh flex flex-col bg-zinc-950 overflow-hidden">
+      <div className="h-dvh flex flex-col overflow-hidden bg-surface">
         <KDSTopBar restaurantSlug={restaurantSlug} />
         <UpgradeNotice message="The kitchen display is not included in your current plan, or has been switched off for your account. Ask the restaurant owner to review the plan, or contact Pangat support." />
       </div>
     )
   }
 
+  const card = (ticket: Order) => <KDSTicketCard key={ticket.id} ticket={ticket} onAdvance={advanceTicket} onArchive={archiveTicket} onSendBack={sendBackTicket} />
+
   return (
-    <div className="h-dvh flex flex-col bg-zinc-950 overflow-hidden relative">
-      <KDSTopBar restaurantSlug={restaurantSlug} />
+    <div className="relative flex h-dvh flex-col overflow-hidden bg-surface text-ink">
+      <KDSTopBar restaurantSlug={restaurantSlug} onShowSoldOut={() => setShowOutOfStock(true)} />
 
-      {/* Not live: say so plainly, with how stale the list may be */}
-      {(connStatus === "offline" || connStatus === "reconnecting") && (
-        <div role="alert" data-testid="offline-banner" className="flex items-center gap-2 bg-amber-100 dark:bg-amber-500/15 border-b border-amber-300 dark:border-amber-500/30 px-4 py-2 text-xs sm:text-sm font-medium text-amber-900 dark:text-amber-200 shrink-0">
-          <WifiOff className="h-4 w-4 shrink-0" />
-          <span>
-            {connStatus === "offline" ? "No internet." : "Lost the live connection."} New orders may not appear. Do not rely on this screen
-            {lastSyncedAt ? ` (last updated ${new Date(lastSyncedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })})` : ""}. It refreshes by itself when the connection returns.
-          </span>
-        </div>
-      )}
+      <div className="shrink-0 space-y-2 px-3 empty:hidden sm:px-4">
+        {/* Not live: say so plainly, with how stale the list may be */}
+        {(connStatus === "offline" || connStatus === "reconnecting") && (
+          <Banner role="alert" data-testid="offline-banner" tone={connStatus === "offline" ? "stop" : "care"} icon={WifiOff} title={`${connStatus === "offline" ? "No internet." : "Lost the live connection."} New orders may not appear`}>
+            Do not rely on this screen{lastSyncedAt ? `. Last updated ${new Date(lastSyncedAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}` : ""}. It refreshes by itself when the connection returns.
+          </Banner>
+        )}
 
-      {/* Sound is locked until someone taps: never pretend it is on */}
-      {soundEnabled && alertNewOrders && !audioReady && (
-        <div role="alert" data-testid="enable-sound-banner" className="flex flex-wrap items-center gap-3 bg-rose-100 dark:bg-rose-500/15 border-b border-rose-300 dark:border-rose-500/30 px-4 py-2.5 shrink-0">
-          <VolumeX className="h-4 w-4 text-rose-600 dark:text-rose-300 shrink-0" />
-          <span className="text-xs sm:text-sm font-medium text-rose-900 dark:text-rose-100 flex-1 min-w-48">Kitchen sound is off. New orders will be silent until you turn it on.</span>
-          <Button size="sm" onClick={() => void enableAudio()} className="min-h-10 bg-rose-500 hover:bg-rose-400 text-white font-semibold" data-testid="enable-sound">
-            Turn on sound
-          </Button>
-        </div>
-      )}
+        {/* Sound is locked until someone taps: never pretend it is on */}
+        {soundEnabled && alertNewOrders && !audioReady && (
+          <Banner role="alert" data-testid="enable-sound-banner" tone="care" icon={VolumeX} title="Kitchen sound is off">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>New orders will be silent until you turn it on.</span>
+              <Button onClick={() => void enableAudio()} data-testid="enable-sound">Turn on sound</Button>
+            </div>
+          </Banner>
+        )}
+      </div>
 
-      {/* Audio alert chime visual indicator */}
+      {/* A new order has just come in */}
       {showChimeToast && (
-        <div role="status" className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 lg:left-auto lg:translate-x-0 lg:right-6 lg:top-20 lg:bottom-auto z-50 flex items-center gap-2.5 bg-emerald-500 text-zinc-950 px-4 py-2.5 rounded-xl font-semibold text-xs shadow-xl shadow-emerald-950/50 border border-emerald-400/50 animate-in fade-in slide-in-from-top-2 duration-200">
-          <BellRing className="h-4 w-4 animate-pulse" />
-          <span>New Order Received</span>
+        <div role="status" className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-full bg-night py-3 pl-3 pr-6 text-lg font-semibold text-on-night shadow-lg animate-in fade-in slide-in-from-bottom-2">
+          <ToneShape tone="turn" icon={BellRing} className="h-9 w-9" />
+          New order
         </div>
       )}
 
-      {/* Sub-header with column labels + out of stock button */}
-      <div className="flex items-center justify-between px-3 sm:px-6 py-2 sm:py-2.5 bg-zinc-900/60 border-b border-zinc-800/80 shrink-0 gap-2">
-        {/* Desktop column indicators */}
-        <div className="hidden lg:flex items-center gap-6">
-          {columns.map((col) => (
-            <div key={col.label} className="flex items-center gap-2">
-              <div className={`w-2 h-2 rounded-full ${col.dotColor}`} />
-              <span className={`text-xs font-semibold uppercase tracking-wider ${col.color}`}>
-                {col.label}
-              </span>
-              <span className="text-xs text-zinc-500 font-mono">({unread ? "–" : col.count})</span>
-            </div>
-          ))}
-        </div>
-
-        {/* Mobile stage-based switcher */}
-        <ScrollRow role="tablist" aria-label="Order stage" className="flex lg:hidden items-center gap-1 p-0.5 bg-zinc-900 rounded-xl border border-zinc-800 flex-1">
-          {columns.map((col) => (
-            <button
-              key={col.id}
-              type="button"
-              role="tab"
-              aria-selected={mobileStage === col.id}
-              onClick={() => setMobileStage(col.id)}
-              className={`flex-1 min-w-0 min-h-11 py-1.5 px-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 whitespace-nowrap ${
-                mobileStage === col.id
-                  ? "bg-zinc-800 text-white shadow-xs"
-                  : "text-zinc-500 hover:text-zinc-300"
-              }`}
-            >
-              <div className={`w-1.5 h-1.5 rounded-full ${col.dotColor}`} />
-              <span>{col.short}</span>
-              <span className="text-[11px] font-mono opacity-80">({unread ? "–" : col.count})</span>
-            </button>
-          ))}
-        </ScrollRow>
-
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => setShowOutOfStock(true)}
-          className="gap-1.5 border-amber-500/30 text-amber-400 hover:bg-amber-500/10 hover:border-amber-500/50 text-xs font-medium shadow-xs shrink-0 h-11"
-        >
-          <AlertTriangle className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Out of Stock Items</span>
-          <span className="inline sm:hidden">Stock</span>
-        </Button>
-      </div>
-
-      {/* Ticket board: Desktop 3-column grid */}
-      <div className="hidden lg:grid flex-1 overflow-hidden grid-cols-3 gap-4 p-4">
+      {/* Phone and tablet: one stage at a time */}
+      <ScrollRow role="tablist" aria-label="Order stage" className="flex shrink-0 items-center gap-1 px-3 pt-2 sm:px-4 lg:hidden">
         {columns.map((col) => (
-          <div key={col.label} className="flex flex-col overflow-hidden rounded-2xl bg-zinc-900/30 border border-zinc-800/80">
-            {/* Column header */}
-            <div className="flex items-center gap-2 px-4 py-3 border-b border-zinc-800/80 shrink-0 bg-zinc-900/40">
-              <div className={`w-2 h-2 rounded-full ${col.dotColor}`} />
-              <h2 className={`text-sm font-semibold tracking-tight ${col.color}`}>{col.label}</h2>
-              <span className="ml-auto text-xs font-medium text-zinc-500">
-                {col.count === 0 ? emptyLabel : `${col.count} ticket${col.count > 1 ? "s" : ""}`}
-              </span>
-            </div>
-
-            {/* Tickets scroll area */}
-            <div className="flex-1 overflow-y-auto p-3 space-y-3">
-              {col.tickets.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-10 text-zinc-500">
-                  <LayoutGrid className="h-8 w-8 mb-2" />
-                  <p className="text-xs font-medium">{emptyText("No tickets")}</p>
-                </div>
-              ) : (
-                col.tickets.map((ticket) => (
-                  <KDSTicketCard
-                    key={ticket.id}
-                    ticket={ticket}
-                    onAdvance={advanceTicket}
-                    onArchive={archiveTicket}
-                    onSendBack={sendBackTicket}
-                  />
-                ))
-              )}
-            </div>
-          </div>
+          <button
+            key={col.id}
+            type="button"
+            role="tab"
+            aria-selected={mobileStage === col.id}
+            onClick={() => setMobileStage(col.id)}
+            className={cn("flex min-h-14 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap px-2 text-[17px] font-semibold transition-[border-radius,background-color] duration-200", mobileStage === col.id ? "rounded-full bg-mist text-on-mist" : "rounded-[14px] bg-surface-mid text-ink-2")}
+          >
+            {col.label}
+            <span className="tabular-nums">{unread ? "–" : col.count}</span>
+          </button>
         ))}
+      </ScrollRow>
+      <div className="flex-1 overflow-y-auto overscroll-contain p-3 space-y-3 sm:p-4 md:grid md:auto-rows-max md:grid-cols-2 md:content-start md:items-start md:gap-3 md:space-y-0 lg:hidden">
+        {activeMobileColumn.tickets.length === 0 ? <NoTickets text={emptyText("Nothing here right now")} className="md:col-span-2" /> : activeMobileColumn.tickets.map(card)}
       </div>
 
-      {/* Mobile single-column active stage view */}
-      <div className="flex lg:hidden flex-1 flex-col overflow-hidden p-3">
-        <div className="flex-1 flex flex-col overflow-hidden rounded-2xl bg-zinc-900/30 border border-zinc-800/80">
-          <div className="flex items-center gap-2 px-4 py-2.5 border-b border-zinc-800/80 shrink-0 bg-zinc-900/40">
-            <div className={`w-2 h-2 rounded-full ${activeMobileColumn.dotColor}`} />
-            <h2 className={`text-sm font-semibold tracking-tight ${activeMobileColumn.color}`}>{activeMobileColumn.label}</h2>
-            <span className="ml-auto text-xs font-medium text-zinc-500">
-              {activeMobileColumn.count === 0 ? emptyLabel : `${activeMobileColumn.count} ticket${activeMobileColumn.count > 1 ? "s" : ""}`}
-            </span>
-          </div>
-
-          <div className="flex-1 overflow-y-auto p-3 space-y-3 md:grid md:auto-rows-max md:grid-cols-2 md:content-start md:items-start md:gap-3 md:space-y-0">
-            {activeMobileColumn.tickets.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-16 text-zinc-500 md:col-span-2">
-                <LayoutGrid className="h-8 w-8 mb-2" />
-                <p className="text-xs font-medium">{emptyText("No tickets in this stage")}</p>
-              </div>
-            ) : (
-              activeMobileColumn.tickets.map((ticket) => (
-                <KDSTicketCard
-                  key={ticket.id}
-                  ticket={ticket}
-                  onAdvance={advanceTicket}
-                  onArchive={archiveTicket}
-                  onSendBack={sendBackTicket}
-                />
-              ))
-            )}
-          </div>
-        </div>
+      {/* Wide screen: the whole line, left to right */}
+      <div className="hidden flex-1 grid-cols-3 gap-3 overflow-hidden p-4 lg:grid">
+        {columns.map((col) => (
+          <section key={col.id} aria-label={col.label} className="flex flex-col overflow-hidden rounded-3xl bg-surface-mid">
+            <div className="flex shrink-0 items-center gap-3 px-4 py-3">
+              <ToneShape tone={ORDER_STATUS[col.status].tone} icon={ORDER_STATUS[col.status].icon} className="h-9 w-9" />
+              <h2 className="font-heading text-[22px] font-semibold leading-7">{col.label}</h2>
+              <span className="ml-auto font-heading text-[22px] font-semibold tabular-nums">{unread ? (loading ? "Loading…" : "Not loaded") : col.count}</span>
+            </div>
+            <div className="flex-1 space-y-3 overflow-y-auto px-3 pb-3">
+              {col.tickets.length === 0 ? <NoTickets text={emptyText("Nothing here right now")} /> : col.tickets.map(card)}
+            </div>
+          </section>
+        ))}
       </div>
 
       <OutOfStockDrawer open={showOutOfStock} onClose={() => setShowOutOfStock(false)} />
     </div>
   )
+}
+
+function NoTickets({ text, className }: { text: string; className?: string }) {
+  return <p className={cn("px-4 py-12 text-center text-[17px] text-ink-2", className)}>{text}</p>
 }
 
 export { KDSPage as default }

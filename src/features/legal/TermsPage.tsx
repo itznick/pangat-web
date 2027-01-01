@@ -5,9 +5,9 @@ import { useCompliance } from './usePlatformConfig'
 export function TermsPage() {
   const c = useCompliance()
   return (
-    <LegalLayout title="Terms of Service" updated={new Date(c.policyVersion).toLocaleDateString('en-IN', { dateStyle: 'long' })}>
+    <LegalLayout title="Terms of service" updated={new Date(c.policyVersion).toLocaleDateString('en-IN', { dateStyle: 'long' })}>
       <p>
-        These terms are the agreement between <strong className="text-white">{c.legalName}</strong>{c.registeredAddress ? ` (${c.registeredAddress})` : ''} (&ldquo;Pangat&rdquo;, &ldquo;we&rdquo;) and the restaurant or person using Pangat (&ldquo;you&rdquo;). By creating an account or using Pangat you agree to them. If you do not agree, please do not use the service.
+        These terms are the agreement between <strong className="font-semibold">{c.legalName}</strong>{c.registeredAddress ? ` (${c.registeredAddress})` : ''} (&ldquo;Pangat&rdquo;, &ldquo;we&rdquo;) and the restaurant or person using Pangat (&ldquo;you&rdquo;). By creating an account or using Pangat you agree to them. If you do not agree, please do not use the service.
       </p>
 
       <Section title="What Pangat is">
@@ -32,7 +32,7 @@ export function TermsPage() {
       </Section>
 
       <Section title="Your data, and ours as your processor">
-        <p>Your restaurant data (menu, orders, guests, staff) belongs to you. We process it only to run Pangat for you and to keep it safe, under these terms and our <Link to="/privacy" className="text-emerald-300 hover:underline">Privacy Policy</Link>. In data-protection terms you are the data fiduciary for your guests&rsquo; details and Pangat is your processor. In particular we will:</p>
+        <p>Your restaurant data (menu, orders, guests, staff) belongs to you. We process it only to run Pangat for you and to keep it safe, under these terms and our <Link to="/privacy" className="font-semibold text-leaf underline underline-offset-2">Privacy Policy</Link>. In data-protection terms you are the data fiduciary for your guests&rsquo; details and Pangat is your processor. In particular we will:</p>
         <ul className={ul}>
           <li>use guest personal data only on your behalf and not for our own purposes;</li>
           <li>protect it with the safeguards described in the Privacy Policy, and tell you without undue delay if we learn of a breach affecting it;</li>
@@ -40,7 +40,7 @@ export function TermsPage() {
           <li>give you a copy of your data on request, and delete it when you leave, except what the law requires us to keep.</li>
         </ul>
         <p>You must tell your guests how you use their details and collect their agreement. Pangat shows a privacy notice at checkout for this purpose.</p>
-        <p>Our staff may open your restaurant&rsquo;s data to give support or fix problems. Each time they do, it is recorded and you can see it in Settings → Activity.</p>
+        <p>Our staff may open your restaurant&rsquo;s data to give support or fix problems. Each time they do, it is recorded and you can see it in Settings, under Activity.</p>
       </Section>
 
       <Section title="Payments and subscriptions">
@@ -73,7 +73,7 @@ export function TermsPage() {
       </Section>
 
       <Section title="Contact">
-        <p>Questions about these terms: write to {c.grievanceOfficer.email ? <a className="text-emerald-300 hover:underline" href={`mailto:${c.grievanceOfficer.email}`}>{c.grievanceOfficer.email}</a> : 'us through the privacy request form'}. For data questions, our grievance officer is {c.grievanceOfficer.name}; see the <Link to="/privacy#officer" className="text-emerald-300 hover:underline">Privacy Policy</Link>.</p>
+        <p>Questions about these terms: write to {c.grievanceOfficer.email ? <a className="font-semibold text-leaf underline underline-offset-2" href={`mailto:${c.grievanceOfficer.email}`}>{c.grievanceOfficer.email}</a> : 'us through the privacy request form'}. For data questions, our grievance officer is {c.grievanceOfficer.name}; see the <Link to="/privacy#officer" className="font-semibold text-leaf underline underline-offset-2">Privacy Policy</Link>.</p>
       </Section>
     </LegalLayout>
   )

@@ -35,35 +35,35 @@ export function UserMenu({ name, email, roleLabel, entries, collapsed }: UserMen
   const initial = (name || "U").trim().charAt(0).toUpperCase()
 
   return (
-    <div ref={ref} className="df relative">
+    <div ref={ref} className="relative">
       {open && (
         <div
           role="menu"
           className={cn(
-            "absolute bottom-full z-50 mb-2 overflow-hidden rounded-2xl border border-white/10 bg-[#0e0e12] p-1.5 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)] animate-in fade-in slide-in-from-bottom-1 zoom-in-95 duration-150",
+            "absolute bottom-full z-50 mb-2 overflow-hidden rounded-[20px] bg-surface-low shadow-[var(--float)] p-2 animate-in fade-in slide-in-from-bottom-1 zoom-in-95 duration-150",
             collapsed ? "left-0 w-64" : "inset-x-0"
           )}
         >
           <div className="px-3 pb-2 pt-2.5">
-            <p className="truncate text-[13px] font-medium text-white">{name}</p>
-            {email && <p className="truncate text-xs text-zinc-500">{email}</p>}
+            <p className="truncate text-[15px] font-semibold text-ink">{name}</p>
+            {email && <p className="truncate text-sm text-ink-2">{email}</p>}
           </div>
           {entries.map((e) => {
             const Icon = e.icon
             const cls = cn(
-              "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13.5px] transition-colors",
-              e.danger ? "text-rose-300 hover:bg-rose-500/10" : "text-zinc-200 hover:bg-white/[0.07] hover:text-white"
+              "flex w-full items-center gap-3 min-h-11 rounded-full px-3 py-2 text-left text-[15px]",
+              e.danger ? "text-kokum hover:bg-kokum-soft hover:text-on-kokum-soft" : "text-ink hover:bg-surface-mid"
             )
             const inner = (
               <>
-                <Icon className="h-4 w-4 shrink-0 opacity-70" />
+                <Icon className="h-5 w-5 shrink-0 text-ink-2" />
                 <span className="flex-1">{e.label}</span>
-                {e.shortcut && <span className="text-[11px] text-zinc-500">{e.shortcut}</span>}
+                {e.shortcut && <span className="text-[13px] text-ink-2">{e.shortcut}</span>}
               </>
             )
             return (
               <React.Fragment key={e.label}>
-                {e.divider && <div className="mx-2 my-1.5 h-px bg-white/[0.07]" />}
+                {e.divider && <div className="mx-2 my-1.5 h-px bg-line" />}
                 {e.href ? (
                   <a role="menuitem" href={e.href} target="_blank" rel="noreferrer" onClick={() => setOpen(false)} className={cls}>
                     {inner}
@@ -94,21 +94,21 @@ export function UserMenu({ name, email, roleLabel, entries, collapsed }: UserMen
         aria-haspopup="menu"
         aria-expanded={open}
         className={cn(
-          "flex w-full items-center gap-2.5 rounded-xl p-2 text-left transition-colors hover:bg-white/[0.06]",
-          open && "bg-white/[0.06]",
+          "flex w-full items-center gap-2.5 rounded-full p-2 text-left hover:bg-surface-high",
+          open && "bg-surface-high",
           collapsed && "justify-center"
         )}
       >
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 text-[13px] font-semibold text-zinc-950">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-haldi-soft font-heading text-lg font-semibold text-on-haldi-soft">
           {initial}
         </span>
         {!collapsed && (
           <>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-medium text-white">{name}</span>
-              <span className="block truncate text-[11px] text-zinc-500">{roleLabel}</span>
+              <span className="block truncate text-[15px] font-semibold text-ink">{name}</span>
+              <span className="block truncate text-sm text-ink-2">{roleLabel}</span>
             </span>
-            <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
+            <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-ink-2" />
           </>
         )}
       </button>

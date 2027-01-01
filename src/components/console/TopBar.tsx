@@ -1,3 +1,4 @@
+import { Keys } from "@/components/ui/kbd"
 import * as React from "react"
 import { Tooltip } from "@/components/ui/tooltip"
 import { ChevronRight, LifeBuoy, MessageSquareText, Search } from "lucide-react"
@@ -26,31 +27,30 @@ export function TopBar({ trail, mobileTitle, notices, noticesLoading, noticesFai
   const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform)
 
   return (
-    <header className="df sticky top-0 z-30 flex h-14 shrink-0 items-center gap-1.5 border-b border-white/[0.07] bg-[#050506]/75 px-2.5 backdrop-blur-xl sm:px-4">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-1.5 bg-surface px-2 sm:px-4">
       <SidebarTrigger />
 
       {/* Breadcrumb (desktop) / title (phone) */}
-      <nav aria-label="Breadcrumb" className="ml-1 hidden min-w-0 items-center gap-1.5 text-[14px] md:flex lg:shrink-0">
+      <nav aria-label="Breadcrumb" className="ml-1 hidden min-w-0 items-center gap-1.5 text-[15px] md:flex lg:shrink-0">
         {trail.map((t, i) => (
           <React.Fragment key={t + i}>
-            {i > 0 && <ChevronRight className="hidden h-3.5 w-3.5 shrink-0 text-zinc-500 xl:block" />}
-            <span className={i === trail.length - 1 ? "max-w-[16rem] truncate font-medium text-white" : "hidden max-w-[12rem] truncate text-zinc-500 xl:inline"}>{t}</span>
+            {i > 0 && <ChevronRight className="hidden h-3.5 w-3.5 shrink-0 text-ink-2 xl:block" />}
+            <span className={i === trail.length - 1 ? "max-w-[16rem] truncate font-semibold text-ink" : "hidden max-w-[12rem] truncate text-ink-2 xl:inline"}>{t}</span>
           </React.Fragment>
         ))}
       </nav>
-      <p className="ml-1 min-w-0 truncate text-[14px] font-medium text-white md:hidden">{mobileTitle || trail[trail.length - 1]}</p>
+      <p className="ml-1 min-w-0 truncate font-heading text-lg font-semibold text-ink md:hidden">{mobileTitle || trail[trail.length - 1]}</p>
 
       {/* Global search */}
       <button
         type="button"
         onClick={() => setPalette(true)}
-        className="group mx-auto hidden h-10 w-full min-w-0 max-w-[400px] items-center gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 text-[13px] text-zinc-500 transition-colors hover:border-white/15 hover:bg-white/[0.06] hover:text-zinc-300 lg:flex"
+        className="group mx-auto hidden h-11 w-full min-w-0 max-w-[420px] items-center gap-2.5 rounded-full bg-surface-mid px-4 text-[15px] text-ink-2 hover:bg-surface-high lg:flex"
       >
         <Search className="h-4 w-4 shrink-0" />
-        <span className="flex-1 truncate text-left">Search everything…</span>
+        <span className="flex-1 truncate text-left">Search pages and actions</span>
         <span className="flex gap-1">
-          <kbd className="rounded-md border border-white/10 px-1.5 py-0.5 text-[10px] text-zinc-500">{isMac ? "⌘" : "Ctrl"}</kbd>
-          <kbd className="rounded-md border border-white/10 px-1.5 py-0.5 text-[10px] text-zinc-500">K</kbd>
+          <Keys keys={isMac ? "⌘ K" : "Ctrl K"} />
         </span>
       </button>
 
@@ -60,25 +60,25 @@ export function TopBar({ trail, mobileTitle, notices, noticesLoading, noticesFai
             type="button"
             onClick={() => setPalette(true)}
             aria-label="Search"
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-zinc-400 transition-colors hover:bg-white/[0.07] hover:text-white lg:hidden"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-surface-high hover:text-ink lg:hidden"
           >
-            <Search className="h-[18px] w-[18px]" />
+            <Search className="h-5 w-5" />
           </button>
         </Tooltip>
         {actions}
         <a
           href={feedbackHref}
-          className="hidden h-9 items-center gap-2 rounded-xl border border-white/[0.08] px-3 text-[13px] text-zinc-300 transition-colors hover:bg-white/[0.06] hover:text-white xl:flex"
+          className="hidden h-11 items-center gap-2 rounded-full px-3.5 text-[15px] font-medium text-ink-2 hover:bg-surface-high hover:text-ink 2xl:flex"
         >
-          <MessageSquareText className="h-4 w-4 text-zinc-500" /> Feedback
+          <MessageSquareText className="h-5 w-5" /> Feedback
         </a>
         <a
           href={helpHref}
           target="_blank"
           rel="noreferrer"
-          className="hidden h-9 items-center gap-2 rounded-xl border border-white/[0.08] px-3 text-[13px] text-zinc-300 transition-colors hover:bg-white/[0.06] hover:text-white xl:flex"
+          className="hidden h-11 items-center gap-2 rounded-full px-3.5 text-[15px] font-medium text-ink-2 hover:bg-surface-high hover:text-ink xl:flex"
         >
-          <LifeBuoy className="h-4 w-4 text-zinc-500" /> Help
+          <LifeBuoy className="h-5 w-5" /> Help
         </a>
         <ThemeToggle />
         <NotificationsMenu items={notices} loading={noticesLoading} failed={noticesFailed} />

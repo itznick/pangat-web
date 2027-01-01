@@ -59,7 +59,7 @@ describe('Guest ordering', () => {
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 320)
     const box = await pill(p).boundingBox()
     assert.ok(box.y + box.height <= 568 && box.x + box.width <= 320, JSON.stringify(box))
-    assert.equal(await pill(p).getByText('Tap to review order').evaluate((e) => getComputedStyle(e).color), 'rgb(255, 255, 255)')
+    assert.equal(await pill(p).getByText('Tap to check your order').evaluate((e) => getComputedStyle(e).color), 'rgb(255, 255, 255)')
     await ctx.close()
   })
 
@@ -122,7 +122,7 @@ describe('Guest ordering', () => {
     const id = p.url().match(/order\/([^?]+)/)[1]
     await p.getByRole('button', { name: /Show UPI QR/ }).click()
     await p.waitForFunction(() => Boolean(document.activeElement?.closest('[role=dialog]')))
-    assert.equal(await p.getByRole('button', { name: 'Close', exact: true }).evaluate((e) => e.offsetWidth), 40)
+    assert.equal(await p.getByRole('button', { name: 'Close', exact: true }).evaluate((e) => e.offsetWidth), 44)
     await p.keyboard.press('Escape')
     const add = p.getByRole('button', { name: 'Add', exact: true })
     await add.waitFor()

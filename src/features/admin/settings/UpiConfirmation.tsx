@@ -1,5 +1,8 @@
 import * as React from "react"
-import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react"
+import { Loader2, Smartphone } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { ChoiceMark, choiceRow } from "@/components/ui/choice"
+import { Banner } from "@/components/ui/status"
 import { api, errMsg } from "@/lib/api"
 import { useAdminStore } from "@/stores/useAdminStore"
 import { toast } from "@/components/ui/toast"
@@ -30,30 +33,32 @@ export function UpiConfirmation({ savedVpa, typedVpa, confirmedAt, outletId, isO
     }
   }
 
-  if (state === "none") return <p className="mt-3 text-[13px] text-zinc-500">No UPI ID yet. Guests will not be offered UPI. Counter payment still works.</p>
-  if (state === "unsaved") return <p className="mt-3 text-[13px] text-amber-800 dark:text-amber-300">Save your changes, then confirm the new UPI ID. Until it is confirmed, guests are not offered UPI.</p>
+  if (state === "none") return <p className="text-[15px] leading-[22px] text-ink-2">No UPI ID yet, so guests are not offered UPI. They can still pay at the counter.</p>
+  if (state === "unsaved") return <Banner tone="care" title="Save first, then confirm the new UPI ID">Guests are not offered UPI until it is confirmed.</Banner>
   if (state === "confirmed") {
     return (
-      <p className="mt-3 flex items-start gap-2 text-[13px] text-emerald-800 dark:text-emerald-300"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /> Confirmed by the owner on {new Date(confirmedAt as string).toLocaleDateString("en-IN")}. Guests are offered this UPI ID when UPI is switched on under Order types &amp; payments. Payments are marked paid only when your cashier confirms the money arrived.</p>
+      <Banner tone="good" title={`Confirmed on ${new Date(confirmedAt as string).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}`}>
+        Guests see this ID when UPI is on under Order types and payments. A bill is marked paid only when your cashier has seen the money arrive.
+      </Banner>
     )
   }
   return (
-    <div className="mt-3 rounded-xl border border-amber-500/40 bg-amber-50 dark:border-amber-400/25 dark:bg-amber-400/[0.06] p-3.5" role="group" aria-label="Confirm UPI ID">
-      <p className="flex items-start gap-2 text-[13px] font-medium text-amber-900 dark:text-amber-200"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> UPI is off for guests until you confirm this ID.</p>
-      <p className="mt-1.5 text-[12.5px] leading-relaxed text-zinc-400">A correctly formatted ID is not proof that it exists or is yours. Before confirming, send ₹1 to it from your own phone and check that it reaches the account you expect.</p>
+    <div className="space-y-4" role="group" aria-label="Confirm UPI ID">
+      <Banner tone="care" icon={Smartphone} title="UPI is off for guests until you confirm this ID">
+        A correct-looking ID can belong to someone else. Send ₹1 to it from your own phone and check that it reaches you.
+      </Banner>
       {isOwner ? (
         <>
-          <label className="mt-3 flex cursor-pointer items-start gap-2.5 text-[13px] text-zinc-200">
-            <input type="checkbox" className="mt-0.5 h-4 w-4 accent-emerald-600" checked={ack} onChange={(e) => setAck(e.target.checked)} />
-            <span>I confirm that <span className="font-mono">{savedVpa}</span> belongs to my business and receives my payments.</span>
+          <label className={choiceRow(ack)}>
+            <input type="checkbox" className="sr-only" checked={ack} onChange={(e) => setAck(e.target.checked)} />
+            <ChoiceMark on={ack} many />
+            <span className="min-w-0 break-words text-base"><b className="font-semibold">{savedVpa}</b> is mine, and the ₹1 reached me</span>
           </label>
-          {err && <p role="alert" className="mt-2 text-[12.5px] text-rose-700 dark:text-rose-300">{err}</p>}
-          <button type="button" disabled={!ack || busy} onClick={() => void confirm()} className="mt-3 inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-600 px-4 text-[13px] font-medium text-white disabled:opacity-50">
-            {busy && <Loader2 className="h-4 w-4 animate-spin" />} Confirm UPI ID
-          </button>
+          {err && <Banner tone="stop">{err}</Banner>}
+          <Button type="button" disabled={!ack || busy} onClick={() => void confirm()}>{busy && <Loader2 className="h-5 w-5 animate-spin" />} Confirm UPI ID</Button>
         </>
       ) : (
-        <p className="mt-2 text-[12.5px] text-zinc-400">Only the owner can confirm the UPI ID.</p>
+        <p className="text-[15px] text-ink-2">Only the owner can confirm the UPI ID.</p>
       )}
     </div>
   )

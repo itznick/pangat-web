@@ -55,8 +55,8 @@ async function toCheckout(page) {
   const confirm = page.getByRole('button', { name: /add to (cart|order)|add item/i })
   if (await confirm.isVisible().catch(() => false)) await confirm.click()
   await page.getByRole('button', { name: /view order|view cart|checkout/i }).first().click()
-  await page.getByText('Checkout & Order').waitFor()
-  await page.getByRole('radio', { name: /Pay at Counter/ }).click()
+  await page.getByRole('dialog').filter({ hasText: /GST \(/ }).waitFor()
+  await page.getByRole('radio', { name: /Pay at counter/ }).click()
 }
 const place = (page) => page.getByRole('button', { name: /Place order/ }).click()
 
@@ -72,7 +72,7 @@ after(async () => { await browser?.close() })
 describe('Geofence: the owner sets it up', () => {
   it('from Settings on a phone, using the phone’s own location, and it survives a reload', async () => {
     const page = await open('/admin/settings', { at: { ...CAFE, accuracy: 9 }, signedIn: true })
-    await page.getByRole('tab', { name: /Ordering & hours/ }).click()
+    await page.getByRole('tab', { name: /Ordering and hours/ }).click()
     await page.getByRole('switch', { name: /Only accept orders at the restaurant/ }).click()
     // it cannot be saved without a point
     await page.getByRole('button', { name: /^Save/ }).first().click()
@@ -94,7 +94,7 @@ describe('Geofence: the owner sets it up', () => {
   it('the card reads well on a desktop and a tablet, light and dark', async () => {
     for (const [name, viewport, theme] of [['desktop-dark', { width: 1440, height: 900 }, 'dark'], ['desktop-light', { width: 1440, height: 900 }, 'light'], ['tablet-light', { width: 768, height: 1024 }, 'light']]) {
       const page = await open('/admin/settings', { viewport, theme, signedIn: true })
-      await page.getByRole('tab', { name: /Ordering & hours/ }).click()
+      await page.getByRole('tab', { name: /Ordering and hours/ }).click()
       await page.getByRole('heading', { name: 'Ordering area' }).scrollIntoViewIfNeeded()
       assert.ok(await overflow(page) <= 0); await shot(page, `owner-${name}`)
       await page.context().close()

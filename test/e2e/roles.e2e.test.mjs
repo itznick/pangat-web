@@ -66,10 +66,10 @@ before(async () => {
 after(async () => { await browser?.close() })
 
 const NAV = {
-  SUPER_OWNER: ['Dashboard', 'Floor & Tables', 'Orders & Settlements', 'Reports', 'Menu & Modifiers', 'Inventory & Recipes'],
-  STORE_MANAGER: ['Dashboard', 'Floor & Tables', 'Orders & Settlements', 'Reports', 'Menu & Modifiers', 'Inventory & Recipes'],
-  CASHIER: ['Floor & Tables', 'Orders & Settlements'],
-  STEWARD: ['Floor & Tables'],
+  SUPER_OWNER: ['Dashboard', 'Floor', 'Orders', 'Reports', 'Menu', 'Stock'],
+  STORE_MANAGER: ['Dashboard', 'Floor', 'Orders', 'Reports', 'Menu', 'Stock'],
+  CASHIER: ['Floor', 'Orders'],
+  STEWARD: ['Floor'],
 }
 const ALL = [...new Set(Object.values(NAV).flat())]
 
@@ -86,7 +86,7 @@ describe('What each role sees', () => {
       const forbidden = role === 'STEWARD' ? '/admin/orders' : role === 'CASHIER' ? '/admin/reports' : null
       if (forbidden) {
         await page.goto(WEB + forbidden, { waitUntil: 'networkidle' })
-        await page.getByText('Access Restricted').waitFor({ timeout: 10000 })
+        await page.getByText('You cannot open this page').waitFor({ timeout: 10000 })
       }
       assert.deepEqual(page.problems, [])
       await ctx.close()
@@ -134,7 +134,7 @@ describe('What each role sees', () => {
 describe('Walk-in order dialog', () => {
   let ownerPage; let ownerCtx
   const openDialog = async () => {
-    await ownerPage.getByRole('button', { name: /Walk-in Order/ }).click()
+    await ownerPage.getByRole('button', { name: /Walk-in order/ }).click()
     await ownerPage.getByRole('dialog').waitFor()
   }
   const fill = async () => {
@@ -142,7 +142,7 @@ describe('Walk-in order dialog', () => {
     await dlg.getByRole('button', { name: /^Table / }).first().click()
     await dlg.getByRole('button', { name: /^Add one / }).first().click()
   }
-  const fire = () => ownerPage.getByRole('dialog').getByRole('button', { name: /Fire to Kitchen/ })
+  const fire = () => ownerPage.getByRole('dialog').getByRole('button', { name: /Send to kitchen/ })
 
   before(async () => {
     ;({ page: ownerPage, ctx: ownerCtx } = await pageFor(owner, '/admin/dashboard'))

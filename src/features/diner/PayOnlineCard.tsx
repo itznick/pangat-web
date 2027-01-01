@@ -1,5 +1,7 @@
 import * as React from "react"
 import { Loader2, ShieldCheck } from "lucide-react"
+import { Banner } from "@/components/ui/status"
+import { Button } from "@/components/ui/button"
 import { api, errMsg } from "@/lib/api"
 import { payOrderWithRazorpay } from "@/features/subscriptions/razorpay"
 
@@ -55,22 +57,17 @@ export function PayOnlineCard({ orderId, token, total, onPaid }: { orderId: stri
 
   const busy = phase === "paying" || phase === "confirming"
   return (
-    <div className="bg-sky-950/20 border border-sky-500/40 rounded-2xl p-4 space-y-3 shadow-lg" role="group" aria-label="Pay online">
-      <div className="flex items-start justify-between gap-2">
-        <span className="text-xs font-bold text-sky-300 uppercase tracking-wider">Pay online</span>
-        <span className="text-xs font-bold text-sky-300 bg-sky-400/10 px-2.5 py-0.5 rounded-full border border-sky-400/20">₹{total.toFixed(2)}</span>
+    <div className="space-y-4 rounded-3xl bg-surface-low p-5" role="group" aria-label="Pay online">
+      <div>
+        <h2 className="font-heading text-xl font-semibold leading-[26px]">Pay ₹{total.toFixed(2)} now</h2>
+        <p className="mt-1 text-base leading-6 text-ink-2">UPI, card or netbanking. Your order is marked paid by itself.</p>
       </div>
-      <p className="text-xs text-zinc-400 leading-relaxed">Pay now with UPI, card or netbanking. Your order is marked paid as soon as the payment is confirmed.</p>
-      {phase === "waiting" && <p role="status" className="text-xs text-amber-200">Your payment is being confirmed. This page updates by itself, so you do not need to pay again.</p>}
-      {error && <p role="alert" className="text-xs text-rose-300">{error}</p>}
-      <button
-        onClick={() => void pay()}
-        disabled={busy || phase === "waiting"}
-        className="w-full h-11 rounded-xl bg-gradient-to-r from-sky-600 to-sky-500 hover:from-sky-500 hover:to-sky-400 disabled:opacity-60 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-sky-600/20 border border-sky-500/50 transition-all active:scale-[0.98]"
-      >
-        {busy ? <><Loader2 className="h-4 w-4 animate-spin" /> {phase === "paying" ? "Opening payment…" : "Confirming your payment…"}</> : <>Pay ₹{total.toFixed(2)} securely</>}
-      </button>
-      <p className="flex items-center justify-center gap-1.5 text-[11px] text-zinc-500"><ShieldCheck className="h-3.5 w-3.5" /> Secure payment by Razorpay. The restaurant never sees your card or UPI details.</p>
+      {phase === "waiting" && <Banner tone="hand" title="Confirming your payment">This page updates by itself. You do not need to pay again.</Banner>}
+      {error && <Banner tone="stop">{error}</Banner>}
+      <Button type="button" size="lg" onClick={() => void pay()} disabled={busy || phase === "waiting"} className="w-full">
+        {busy ? <><Loader2 className="h-5 w-5 animate-spin" /> {phase === "paying" ? "Opening payment…" : "Confirming your payment…"}</> : <>Pay ₹{total.toFixed(2)} online</>}
+      </Button>
+      <p className="flex items-start gap-2 text-sm leading-5 text-ink-2"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" /> Safe payment by Razorpay. The restaurant never sees your card or UPI details.</p>
     </div>
   )
 }

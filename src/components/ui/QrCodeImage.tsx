@@ -27,10 +27,10 @@ export function QrCodeImage({ value, size = 200, className = "" }: QrCodeImagePr
   if (!dataUrl) {
     return (
       <div
-        className={`bg-white/10 animate-pulse rounded-xl flex items-center justify-center ${className}`}
+        className={`animate-pulse rounded-xl bg-neutral-200 flex items-center justify-center ${className}`}
         style={{ width: size, height: size }}
       >
-        <span className="text-xs text-zinc-500 font-mono">Generating QR...</span>
+        <span className="text-sm text-neutral-700">Drawing…</span>
       </div>
     )
   }
@@ -39,7 +39,7 @@ export function QrCodeImage({ value, size = 200, className = "" }: QrCodeImagePr
     <img
       src={dataUrl}
       alt={`QR Code for ${value}`}
-      className={`rounded-xl shadow-lg border border-white/10 ${className}`}
+      className={`rounded-xl ${className}`}
       style={{ width: size, height: size }}
     />
   )

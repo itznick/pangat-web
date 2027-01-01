@@ -1,26 +1,6 @@
-import { useState, useEffect, useRef, useMemo } from "react"
+import { useState, useEffect, useRef } from "react"
 import { useNavigate } from "react-router"
-import {
-  ArrowLeft,
-  CheckCircle2,
-  ChefHat,
-  Plus,
-  Hash,
-  Zap,
-  Store,
-  Star,
-  Sparkles,
-  Heart,
-  Check,
-  Loader2,
-  XCircle,
-  Bike,
-  MapPin,
-  QrCode,
-  Copy,
-  ExternalLink,
-  X,
-} from "lucide-react"
+import { ArrowLeft, BellRing, Bike, Check, ClipboardCheck, CookingPot, Copy, ExternalLink, House, Loader2, Package, Plus, QrCode, SearchX, ShoppingBag, Star, Utensils } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { fromPaise, linePaise, rupees } from "@/lib/money"
 import { useOrderTrackingStore } from "@/stores/useCartStore"
@@ -29,7 +9,12 @@ import { api, errMsg } from "@/lib/api"
 import { toast } from "@/components/ui/toast"
 import { getSocket, joinOrderRoom } from "@/lib/socket"
 import type { Order, OrderStatus } from "@/types/domain"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { Banner, KnownStatus, PAYMENT_STATUS, ToneShape } from "@/components/ui/status"
+import { Button } from "@/components/ui/button"
+import { CloseButton } from "@/components/ui/close-button"
+import { EmptyState } from "@/components/ui/empty"
+import { Textarea } from "@/components/ui/textarea"
 import { buildUpiUri, payeeOf } from "../upi"
 import { PayOnlineCard } from "../PayOnlineCard"
 import { QrCodeImage } from "@/components/ui/QrCodeImage"
@@ -42,6 +27,8 @@ interface OrderTrackingViewProps {
   trackingToken?: string
 }
 
+const CARD = "rounded-3xl bg-surface-low p-5"
+const HEAD = "font-heading text-xl font-semibold leading-[26px]"
 const FEEDBACK_TAGS = [
   "Fast Service",
   "Piping Hot",
@@ -49,6 +36,16 @@ const FEEDBACK_TAGS = [
   "Authentic Taste",
   "Polite Staff",
 ]
+
+interface Step { key: OrderStatus; label: string; icon: React.ElementType; title: string; line: string }
+const RECEIVED: Step = { key: "RECEIVED", label: "Received", icon: ClipboardCheck, title: "Order received", line: "The kitchen has your order." }
+const COOKING: Step = { key: "PREPARING", label: "Cooking", icon: CookingPot, title: "Being cooked", line: "The kitchen is making your food now." }
+/** The plates an order passes, for each way of ordering */
+const STEPS: Record<"DINE_IN" | "TAKEAWAY" | "DELIVERY", Step[]> = {
+  DINE_IN: [RECEIVED, COOKING, { key: "READY", label: "Ready", icon: BellRing, title: "Your food is ready", line: "It is on its way to your table." }, { key: "COMPLETED", label: "Served", icon: Utensils, title: "Enjoy your meal", line: "Everything has been served." }],
+  TAKEAWAY: [RECEIVED, COOKING, { key: "READY", label: "Ready", icon: ShoppingBag, title: "Ready to collect", line: "Show your token at the counter." }, { key: "COMPLETED", label: "Collected", icon: Check, title: "Collected", line: "Enjoy your meal." }],
+  DELIVERY: [RECEIVED, COOKING, { key: "READY", label: "Packed", icon: Package, title: "Packed and ready", line: "It is waiting for the rider." }, { key: "DISPATCHED", label: "On its way", icon: Bike, title: "On its way", line: "The rider is coming to you." }, { key: "COMPLETED", label: "Delivered", icon: House, title: "Delivered", line: "Enjoy your meal." }],
+}
 
 export function OrderTrackingView({
   restaurantSlug,
@@ -61,11 +58,8 @@ export function OrderTrackingView({
   const navigate = useNavigate()
 
   // Local state for 1-tap feedback
-  const [selectedRating, setSelectedRating] = useState<number>(5)
-  const [selectedTags, setSelectedTags] = useState<string[]>([
-    "Fast Service",
-    "Piping Hot",
-  ])
+  const [selectedRating, setSelectedRating] = useState<number>(0)
+  const [selectedTags, setSelectedTags] = useState<string[]>([])
   const [feedbackComment, setFeedbackComment] = useState<string>("")
   const [feedbackSubmitted, setFeedbackSubmitted] = useState<boolean>(
     Boolean(order?.feedback)
@@ -235,118 +229,14 @@ export function OrderTrackingView({
 
   const currentStatus: OrderStatus = order?.orderStatus ?? "RECEIVED"
 
-  const trackingSteps = useMemo(() => {
-    if (order?.orderType === "DELIVERY") {
-      return [
-        {
-          key: "RECEIVED" as OrderStatus,
-          label: "Order Placed",
-          icon: CheckCircle2,
-          description: "Your order has been received by the kitchen",
-        },
-        {
-          key: "PREPARING" as OrderStatus,
-          label: "In Kitchen",
-          icon: ChefHat,
-          description: "Chef is actively preparing your dishes",
-        },
-        {
-          key: "READY" as OrderStatus,
-          label: "Packed & Ready",
-          icon: CheckCircle2,
-          description: "Order is packed and ready for dispatch",
-        },
-        {
-          key: "DISPATCHED" as OrderStatus,
-          label: "Out for Delivery",
-          icon: Bike,
-          description: "Rider is heading to your delivery address",
-        },
-      ]
-    }
-    if (order?.orderType === "TAKEAWAY") {
-      return [
-        {
-          key: "RECEIVED" as OrderStatus,
-          label: "Received",
-          icon: CheckCircle2,
-          description: "Your order has been received by the kitchen",
-        },
-        {
-          key: "PREPARING" as OrderStatus,
-          label: "In Kitchen",
-          icon: ChefHat,
-          description: "Chef is actively preparing your parcel",
-        },
-        {
-          key: "READY" as OrderStatus,
-          label: "Ready for Pickup!",
-          icon: CheckCircle2,
-          description: "Your parcel is ready at the counter",
-        },
-      ]
-    }
-    return [
-      {
-        key: "RECEIVED" as OrderStatus,
-        label: "Received",
-        icon: CheckCircle2,
-        description: "Your order has been received by the kitchen",
-      },
-      {
-        key: "PREPARING" as OrderStatus,
-        label: "In Kitchen",
-        icon: ChefHat,
-        description: "Chef is actively preparing your dishes",
-      },
-      {
-        key: "READY" as OrderStatus,
-        label: "Ready!",
-        icon: CheckCircle2,
-        description: "Your order is plated and ready to serve",
-      },
-    ]
-  }, [order?.orderType])
-
-  const getStepState = (idx: number) => {
-    if (currentStatus === "CANCELLED") return { isCompleted: false, isActive: false }
-    if (currentStatus === "COMPLETED") {
-      return { isCompleted: true, isActive: false }
-    }
-    if (order?.orderType === "DELIVERY") {
-      if (currentStatus === "DISPATCHED") {
-        if (idx <= 2) return { isCompleted: true, isActive: false }
-        if (idx === 3) return { isCompleted: false, isActive: true }
-        return { isCompleted: false, isActive: false }
-      }
-      if (currentStatus === "READY") {
-        if (idx <= 1) return { isCompleted: true, isActive: false }
-        if (idx === 2) return { isCompleted: false, isActive: true }
-        return { isCompleted: false, isActive: false }
-      }
-      if (currentStatus === "PREPARING") {
-        if (idx === 0) return { isCompleted: true, isActive: false }
-        if (idx === 1) return { isCompleted: false, isActive: true }
-        return { isCompleted: false, isActive: false }
-      }
-      if (idx === 0) return { isCompleted: false, isActive: true }
-      return { isCompleted: false, isActive: false }
-    } else {
-      if (currentStatus === "READY") {
-        return { isCompleted: true, isActive: false }
-      }
-      if (currentStatus === "PREPARING") {
-        if (idx === 0) return { isCompleted: true, isActive: false }
-        if (idx === 1) return { isCompleted: false, isActive: true }
-        return { isCompleted: false, isActive: false }
-      }
-      if (idx === 0) return { isCompleted: false, isActive: true }
-      return { isCompleted: false, isActive: false }
-    }
-  }
+  const kind = order?.orderType === "DELIVERY" || order?.orderType === "TAKEAWAY" ? order.orderType : "DINE_IN"
+  const steps = STEPS[kind]
+  const found = steps.findIndex((step) => step.key === currentStatus)
+  // a finished order (or one marked served) has reached the last plate
+  const at = found === -1 ? steps.length - 1 : found
+  const finished = at === steps.length - 1
 
   const tokenId = order ? order.id.slice(-3).toUpperCase() : "…"
-  const methodName = (m?: string) => (m === "PAY_AT_COUNTER" ? "Counter" : m === "COD" ? "Cash on Delivery" : m === "ONLINE" ? "Online" : "UPI")
   const menuPath = guestMenuPath(restaurantSlug, tableId, order?.tableKey)
   // a cancelled order is never asked for money
   const isLive = currentStatus !== "CANCELLED"
@@ -382,657 +272,264 @@ export function OrderTrackingView({
     }
   }
 
+  const total = `₹${Number(order?.totalAmount || 0).toFixed(2)}`
+  const canPayOnline = Boolean(order && order.paymentStatus === "PENDING" && order.orderStatus !== "CANCELLED" && order.onlinePayment?.available && (order.trackingToken || trackingToken))
+  // one green button per screen: when card and UPI through Razorpay is offered, the plain UPI code is the second choice
+  const upiButton = (label: string) =>
+    payee && (
+      <Button type="button" size="lg" variant={canPayOnline ? "secondary" : "default"} onClick={handlePayOnlineUpi} className="w-full">
+        <QrCode className="h-5 w-5" />
+        {label}
+      </Button>
+    )
+  const where = tableId ? `Table ${tableId}` : order?.tableNumber ? `Table ${order.tableNumber}` : kind === "DELIVERY" ? "Delivery" : "Takeaway"
+
   return (
-    <div className="min-h-dvh bg-zinc-950 flex flex-col pb-12">
-      {/* Top bar */}
-      <div className="sticky top-0 z-30 flex items-center gap-1 bg-zinc-950/95 backdrop-blur-md border-b border-zinc-800 px-2 py-2">
-        <button
-          type="button"
-          onClick={() => navigate(menuPath)}
-          aria-label="Back to menu"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-white"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </button>
-        <div className="min-w-0">
-          <h1 className="text-base font-bold text-zinc-100 leading-tight">Live Order Tracker</h1>
-          {(order || tableId) && <p className="text-xs text-zinc-400">{tableId ? `Table ${tableId}` : order?.orderType === "DELIVERY" ? "Delivery" : "Takeaway"}</p>}
+    <div className="min-h-dvh bg-surface pb-12 text-ink">
+      <header className="sticky top-0 z-30 rounded-b-[28px] bg-surface-mid">
+        <div className="mx-auto flex max-w-xl items-center gap-1 px-2 py-2.5">
+          <button type="button" onClick={() => navigate(menuPath)} aria-label="Back to menu" className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-leaf hover:bg-surface-high">
+            <ArrowLeft className="h-6 w-6" />
+          </button>
+          <div className="min-w-0 flex-1">
+            <h1 className="font-heading text-[22px] font-semibold leading-7">{!order ? "Your order" : isLive ? steps[at].title : "Order cancelled"}</h1>
+            {(order || tableId) && <p className="text-[15px] leading-5 text-ink-2">{where}</p>}
+          </div>
+          {order && (
+            <p className="shrink-0 pr-3 text-right">
+              <span className="block text-sm leading-4 text-ink-2">Token</span>
+              <span className="font-heading text-[32px] font-bold leading-8 tabular-nums">{tokenId}</span>
+            </p>
+          )}
         </div>
-      </div>
+      </header>
 
       {!order ? (
-        <div className="flex-1 px-4 py-16 max-w-md mx-auto w-full text-center" role={loadFailed ? "alert" : "status"}>
-          {loadFailed ? (
-            <>
-              <XCircle className="mx-auto h-9 w-9 text-rose-400" />
-              <p className="mt-3 text-sm font-semibold text-zinc-100">We couldn’t find this order</p>
-              <p className="mt-1 text-xs text-zinc-400">Check your connection, or open the link from your order confirmation again.</p>
-              <button
-                type="button"
-                onClick={() => { setLoadFailed(false); setRetryKey((k) => k + 1) }}
-                className="mt-4 min-h-11 rounded-xl bg-emerald-600 px-5 text-sm font-semibold text-white hover:bg-emerald-500"
-              >
-                Try again
-              </button>
-            </>
-          ) : (
-            <>
-              <Loader2 className="mx-auto h-8 w-8 animate-spin text-emerald-400" />
-              <p className="mt-3 text-xs text-zinc-400">Loading your order…</p>
-            </>
-          )}
-        </div>
+        loadFailed ? (
+          <EmptyState role="alert" tone="stop" icon={SearchX} title="We couldn’t find this order" className="py-20" action={<Button type="button" size="lg" onClick={() => { setLoadFailed(false); setRetryKey((k) => k + 1) }}>Try again</Button>}>
+            Check your connection, or open the link from your order confirmation again.
+          </EmptyState>
+        ) : (
+          <div role="status" className="flex flex-col items-center gap-4 py-24 text-base text-ink-2">
+            <Loader2 className="h-9 w-9 animate-spin text-leaf" />
+            Loading your order…
+          </div>
+        )
       ) : (
-      <div className="flex-1 px-4 py-5 space-y-5 max-w-md mx-auto w-full">
-        {/* Order Cancelled Banner */}
-        {currentStatus === "CANCELLED" && (
-          <div className="bg-rose-950/40 border border-rose-500/40 rounded-2xl p-5 text-center space-y-2">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/20 border border-rose-500/30 text-rose-400 text-xs font-bold uppercase">
-              <XCircle className="h-3.5 w-3.5" />
-              Order Cancelled
-            </div>
-            <p className="text-sm font-semibold text-rose-200">
-              This order has been cancelled by the restaurant.
-            </p>
-            {order?.cancellationReason && (
-              <p className="text-xs text-rose-300/80 bg-rose-900/30 rounded-lg p-2 border border-rose-800/40 font-mono">
-                Reason: {order.cancellationReason}
-              </p>
-            )}
-            {order?.paymentStatus === "REFUND_PENDING" && (
-              <p className="text-xs text-amber-300 font-medium">
-                A refund request of ₹{Number(order.totalAmount || 0).toFixed(2)} is pending settlement.
-              </p>
-            )}
-            {order?.paymentStatus === "REFUNDED" && (
-              <p className="text-xs text-emerald-300 font-medium">
-                Refund of ₹{Number(order.refundAmount || order.totalAmount || 0).toFixed(2)} has been settled.
-              </p>
-            )}
-          </div>
-        )}
-
-        {/* Token Card */}
-        <div className="text-center py-5 bg-zinc-900 rounded-2xl border border-zinc-800 shadow-lg">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-600/20 border border-emerald-600/30 mb-2">
-            <Hash className="h-3.5 w-3.5 text-emerald-400" />
-            <span className="text-emerald-400 font-bold text-xs uppercase tracking-wide">
-              {order?.orderType === "TAKEAWAY"
-                ? "Takeaway Token"
-                : order?.orderType === "DELIVERY"
-                ? "Delivery Token"
-                : "Table Order Token"}
-            </span>
-          </div>
-          <div className="text-5xl font-black text-zinc-100 tracking-tight">#{tokenId}</div>
-          <p className="text-xs text-zinc-400 mt-1.5">
-            {currentStatus === "CANCELLED"
-              ? "This order will not be prepared"
-              : currentStatus === "COMPLETED"
-              ? "This order is complete"
-              : order?.orderType === "TAKEAWAY"
-              ? "Show this at counter for pickup"
-              : order?.orderType === "DELIVERY"
-              ? "Tracking reference for your delivery"
-              : "Show this to your server"}
-          </p>
-        </div>
-
-        {/* Delivery Destination card if delivery order */}
-        {order?.orderType === "DELIVERY" && order?.deliveryAddress && (
-          <div className="bg-purple-950/20 border border-purple-500/30 rounded-2xl p-4 space-y-1.5">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-purple-300">
-              <MapPin className="h-3.5 w-3.5 text-purple-400" />
-              Delivery Address
-            </div>
-            <p className="text-xs text-zinc-200 font-medium leading-relaxed">
-              {order.deliveryAddress}
-            </p>
-            {order.deliveryInstructions && (
-              <p className="text-[11px] text-purple-300/80 italic">
-                Note: {order.deliveryInstructions}
-              </p>
-            )}
-          </div>
-        )}
-
-        {/* Step Progress Tracker (a cancelled order has no progress to show) */}
-        {isLive && <div className="bg-zinc-900 rounded-2xl border border-zinc-800 p-5 shadow-lg">
-          <div className="mb-5">
-            <h3 className="text-sm font-bold text-zinc-200">Live Order Progress</h3>
-            <p className="text-xs text-zinc-500 mt-0.5">Real-time kitchen status</p>
-          </div>
-
-          {/* Stepper with explicit segment connectors - zero overflow */}
-          <div className="space-y-0">
-            {trackingSteps.map((step, idx) => {
-              const { isCompleted, isActive } = getStepState(idx)
-              const StepIcon = step.icon
-              const isLast = idx === trackingSteps.length - 1
-
-              // Connector segment state
-              const nextStepState = !isLast ? getStepState(idx + 1) : null
-              const isConnectorActive =
-                isCompleted ||
-                (isActive && idx === 0 && currentStatus !== "RECEIVED") ||
-                Boolean(nextStepState?.isCompleted || nextStepState?.isActive)
-
-              return (
-                <div key={step.key} className="relative">
-                  <div className="flex items-start gap-3.5">
-                    {/* Circle Node */}
-                    <div
-                      className={cn(
-                        "w-10 h-10 rounded-full flex items-center justify-center border-2 flex-shrink-0 transition-all duration-300 z-10",
-                        isCompleted
-                          ? "border-emerald-500 bg-emerald-600 text-white shadow-md shadow-emerald-950"
-                          : isActive
-                          ? "border-emerald-400 bg-emerald-500/20 text-emerald-400 animate-pulse shadow-lg shadow-emerald-500/30"
-                          : "border-zinc-700 bg-zinc-800/80 text-zinc-500"
-                      )}
-                    >
-                      <StepIcon className="h-4 w-4" />
-                    </div>
-
-                    {/* Step details */}
-                    <div className="pt-1.5 flex-1 min-w-0">
-                      <div className="flex items-center justify-between">
-                        <p
-                          className={cn(
-                            "text-sm font-bold transition-colors",
-                            isCompleted || isActive ? "text-zinc-100" : "text-zinc-500"
-                          )}
-                        >
-                          {step.label}
-                        </p>
-                        {isCompleted && (
-                          <span className="text-[11px] font-semibold text-emerald-400">
-                            Completed ✓
-                          </span>
-                        )}
-                        {isActive && (
-                          <span className="text-[11px] font-semibold text-emerald-400 flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                            In Progress
-                          </span>
-                        )}
-                      </div>
-                      <p
-                        className={cn(
-                          "text-xs mt-0.5 transition-colors",
-                          isActive ? "text-emerald-400/90 font-medium" : "text-zinc-400"
-                        )}
-                      >
-                        {step.description}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Discrete vertical connector line strictly between this node and next */}
-                  {!isLast && (
-                    <div className="ml-5 my-1.5 pl-[1px]">
-                      <div
-                        className={cn(
-                          "w-0.5 h-7 rounded-full transition-colors duration-500",
-                          isConnectorActive ? "bg-emerald-500" : "bg-zinc-800"
-                        )}
-                      />
-                    </div>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-
-          {/* Served Celebration Banner */}
-          {currentStatus === "COMPLETED" && (
-            <div className="mt-5 p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/40 flex items-center gap-2.5">
-              <Sparkles className="h-5 w-5 text-emerald-400 flex-shrink-0" />
-              <div>
-                <p className="text-xs font-bold text-emerald-300">Order Placed & Served!</p>
-                <p className="text-[11px] text-zinc-300">
-                  {tableId ? `All items have been served to Table ${tableId}. Enjoy your meal!` : "Your order is complete. Enjoy your meal!"}
-                </p>
-              </div>
-            </div>
+        <div className="mx-auto w-full max-w-xl space-y-3 px-4 pt-4">
+          {!isLive && (
+            <Banner tone="stop" title="The restaurant cancelled this order">
+              <p>This order will not be prepared{order.cancellationReason ? `. Reason: ${order.cancellationReason}` : "."}</p>
+              {order.paymentStatus === "REFUND_PENDING" && <p className="mt-1">Your refund of {total} is on its way.</p>}
+              {order.paymentStatus === "REFUNDED" && <p className="mt-1">₹{Number(order.refundAmount || order.totalAmount || 0).toFixed(2)} has been refunded.</p>}
+            </Banner>
           )}
-        </div>}
 
-        {/* 1-Tap Experience Feedback Component (Triggered when order is Served / COMPLETED or Paid) */}
-        {isLive && (currentStatus === "COMPLETED" || showFeedbackSheet || order?.paymentStatus === "PAID") && (
-          <div
-            ref={feedbackRef}
-            className="bg-gradient-to-b from-zinc-900 to-zinc-900/90 rounded-2xl border border-amber-500/30 p-5 shadow-xl space-y-4 animate-in fade-in duration-300"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Star className="h-4 w-4 text-amber-400 fill-amber-400" />
-                <h3 className="text-sm font-bold text-zinc-100">Rate Your Experience</h3>
-              </div>
-              <span className="text-[11px] font-medium text-amber-400/90 bg-amber-400/10 px-2 py-0.5 rounded-full border border-amber-400/20">
-                1-Tap Feedback
-              </span>
-            </div>
+          {/* The row of plates: where this order is in the line */}
+          {isLive && (
+            <section aria-label="Order progress" className={CARD}>
+              <ol className="flex">
+                {steps.map((step, i) => {
+                  const done = i < at || (finished && i === at)
+                  const now = i === at && !finished
+                  return (
+                    <li key={step.key} aria-current={i === at ? "step" : undefined} className="relative flex flex-1 flex-col items-center gap-2">
+                      {i > 0 && <span aria-hidden className={cn("absolute right-1/2 top-[22px] h-1 w-full", i <= at ? "bg-leaf" : "bg-surface-high")} />}
+                      <span className={cn("relative z-10 grid h-12 w-12 place-items-center", now && "motion-safe:animate-[plate-turn_2.4s_ease-in-out_infinite]")}>
+                        <ToneShape tone={done ? "good" : now ? "hand" : "quiet"} icon={done && i < at ? Check : step.icon} className={cn("h-12 w-12", !done && !now && "fill-surface-high text-ink-2")} />
+                      </span>
+                      <span className={cn("text-center text-[15px] leading-5", i === at ? "font-semibold" : "text-ink-2")}>{step.label}</span>
+                    </li>
+                  )
+                })}
+              </ol>
+              <p role="status" className="mt-4 text-center text-base leading-6">{steps[at].line}</p>
+            </section>
+          )}
 
-            {!feedbackSubmitted ? (
-              <>
-                {/* 5-star rating selector */}
-                <div className="flex items-center justify-center gap-2 py-1">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      aria-label={`${star} ${star === 1 ? "star" : "stars"}`}
-                      aria-pressed={selectedRating >= star}
-                      onClick={() => setSelectedRating(star)}
-                      className="p-2 rounded-lg transition-transform active:scale-90 hover:scale-110"
-                    >
-                      <Star
-                        className={cn(
-                          "h-7 w-7 transition-colors",
-                          star <= selectedRating
-                            ? "text-amber-400 fill-amber-400"
-                            : "text-zinc-700"
-                        )}
-                      />
-                    </button>
-                  ))}
-                </div>
-
-                {/* Quick tag pills */}
-                <div>
-                  <p className="text-xs text-zinc-400 mb-2 font-medium">What stood out?</p>
-                  <div className="flex flex-wrap gap-2">
-                    {FEEDBACK_TAGS.map((tag) => {
-                      const isSelected = selectedTags.includes(tag)
-                      return (
-                        <button
-                          type="button"
-                          key={tag}
-                          aria-pressed={isSelected}
-                          onClick={() => toggleTag(tag)}
-                          className={cn(
-                            "min-h-10 px-3.5 rounded-full text-xs font-semibold border transition-all duration-200",
-                            isSelected
-                              ? "bg-amber-400/20 border-amber-400 text-amber-300"
-                              : "bg-zinc-800/80 border-zinc-700 text-zinc-400 hover:text-zinc-200"
-                          )}
-                        >
-                          {isSelected ? "✓ " : "+ "}
-                          {tag}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-
-                {/* Custom feedback comment input (strictly max 250 characters) */}
-                <div className="space-y-1.5 pt-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <label htmlFor="feedback-note" className="text-zinc-400 font-medium">
-                      Add a quick note / compliment
-                    </label>
-                    <span className="text-[10px] text-zinc-500 font-mono">
-                      {feedbackComment.length}/250
-                    </span>
-                  </div>
-                  <textarea
-                    id="feedback-note"
-                    value={feedbackComment}
-                    onChange={(e) => setFeedbackComment(e.target.value.slice(0, 250))}
-                    maxLength={250}
-                    placeholder="e.g. Piping hot misal, quick service! (max 250 chars)"
-                    rows={2}
-                    className="w-full text-xs bg-zinc-950/80 border border-zinc-800 focus:border-amber-400/60 rounded-xl p-2.5 text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-amber-400/40 resize-none transition-all shadow-inner"
-                  />
-                </div>
-
-                {/* Submit Feedback */}
-                <button
-                  onClick={handleFeedbackSubmit}
-                  className="w-full h-11 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-amber-500/20 transition-all active:scale-[0.98] cursor-pointer"
-                >
-                  <Heart className="h-3.5 w-3.5 fill-current" />
-                  Submit Feedback
-                </button>
-              </>
-            ) : (
-              <div className="text-center py-3 bg-zinc-950/60 rounded-xl border border-zinc-800 space-y-1.5">
-                <div className="flex items-center justify-center gap-1 text-emerald-400">
-                  <Check className="h-4 w-4" />
-                  <span className="text-xs font-bold">Feedback Recorded</span>
-                </div>
-                <p className="text-xs text-zinc-300 font-medium">
-                  Thank you for dining with us! ❤️
-                </p>
-                <div className="flex items-center justify-center gap-1 text-amber-400 text-xs">
-                  {Array.from({ length: selectedRating }).map((_, i) => (
-                    <Star key={i} className="h-3 w-3 fill-current" />
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Payment Settled Verified Badge */}
-        {order?.paymentStatus === "PAID" && (
-          <div className="bg-emerald-950/30 border border-emerald-500/50 rounded-2xl p-4 flex items-center justify-between shadow-lg animate-in fade-in duration-300">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shrink-0">
-                <CheckCircle2 className="h-5 w-5" />
-              </div>
+          {/* What is left to pay, and how */}
+          {(isPayAtCounterPending || isCodPending || isUpiPending) && (
+            <section aria-label="Payment" className={cn(CARD, "space-y-4")}>
               <div>
-                <span className="text-xs font-bold text-emerald-300 block">
-                  {order.paymentMethod === "PAY_AT_COUNTER"
-                    ? "Paid at Counter • Thank You!"
-                    : order.paymentMethod === "COD"
-                    ? "Paid on Delivery • Thank You!"
-                    : order.paymentMethod === "ONLINE"
-                    ? "Paid online • Thank You!"
-                    : "Paid via UPI • Thank You!"}
-                </span>
-                <span className="text-[11px] text-zinc-400">
-                  {order.paymentMethod === "PAY_AT_COUNTER"
-                    ? "Receipt closed by steward"
-                    : "Payment confirmed by the restaurant"} · Total ₹{Number(order.totalAmount || 0).toFixed(2)}
-                </span>
+                <h2 className={HEAD}>{isUpiPending ? `Pay ${total} by UPI` : isCodPending ? `Pay ${total} on delivery` : `Pay ${total} at the counter`}</h2>
+                <p className="mt-1 text-base leading-6 text-ink-2">
+                  {isPayAtCounterPending
+                    ? `Show token ${tokenId}. Cash, card or QR, any time before you leave.`
+                    : isCodPending
+                      ? "Keep cash ready, or scan the rider’s UPI code."
+                      : payee
+                        ? `You are paying ${payee.name}. Show the cashier when it is done: your order is marked paid once the restaurant sees the money.`
+                        : order.payee === undefined
+                          ? "Loading the payment details…"
+                          : "UPI payment is not available right now. Please pay at the counter."}
+                </p>
               </div>
-            </div>
-            <span className="text-[11px] font-bold text-emerald-400 bg-emerald-400/10 px-2.5 py-1 rounded-full border border-emerald-500/30">
-              Confirmed ✓
-            </span>
-          </div>
-        )}
+              {upiButton(isUpiPending ? "Show UPI QR" : "Pay now by UPI")}
+            </section>
+          )}
 
-        {/* Pay at Counter Outstanding Action Card */}
-        {isPayAtCounterPending && (
-          <div className="bg-amber-950/20 border border-amber-500/40 rounded-2xl p-4 space-y-3.5 shadow-lg">
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Store className="h-4 w-4 text-amber-400" />
-                <span className="text-xs font-bold text-amber-300 uppercase tracking-wider">
-                  Pay at Billing Counter
-                </span>
-              </div>
-              <span className="shrink-0 text-xs font-bold text-amber-400 bg-amber-400/10 px-2.5 py-0.5 rounded-full border border-amber-400/20">
-                ₹{Number(order.totalAmount || 0).toFixed(2)}
-              </span>
-            </div>
+          {/* Online payment into the restaurant's own Razorpay account: offered while the order is open and unpaid */}
+          {order && order.paymentStatus === "PENDING" && order.orderStatus !== "CANCELLED" && order.onlinePayment?.available && (order.trackingToken || trackingToken) && (
+            <PayOnlineCard
+              orderId={order.id}
+              token={(order.trackingToken || trackingToken) as string}
+              total={Number(order.totalAmount || 0)}
+              onPaid={() => useOrderTrackingStore.setState((s) => (s.order ? { order: { ...s.order, paymentStatus: "PAID", paymentMethod: "ONLINE", onlinePayment: { available: false } } } : s))}
+            />
+          )}
 
-            <div className="p-3 rounded-xl bg-zinc-900/80 border border-zinc-800 space-y-1.5 text-xs">
-              <div className="flex items-center justify-between text-zinc-300">
-                <span className="text-zinc-400">Order Token:</span>
-                <span className="font-mono font-bold text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded">
-                  #{tokenId}
-                </span>
-              </div>
-              {order.tableNumber && (
-                <div className="flex items-center justify-between text-zinc-300">
-                  <span className="text-zinc-400">Serving Table:</span>
-                  <span className="font-semibold text-zinc-200">Table {order.tableNumber}</span>
+          {order.paymentStatus === "PAID" && (
+            <Banner tone="good" title={`${total} paid. Thank you!`}>
+              {order.paymentMethod === "PAY_AT_COUNTER" ? "Paid at the counter." : order.paymentMethod === "COD" ? "Paid on delivery." : order.paymentMethod === "ONLINE" ? "Paid online." : "Paid by UPI."}
+            </Banner>
+          )}
+
+          {/* How was it? Shown once the food is served or the bill is paid */}
+          {isLive && (currentStatus === "COMPLETED" || showFeedbackSheet || order.paymentStatus === "PAID") && (
+            <section ref={feedbackRef} aria-label="Feedback" className={cn(CARD, "space-y-4")}>
+              {!feedbackSubmitted ? (
+                <>
+                  <div>
+                    <h2 className={HEAD}>How was it?</h2>
+                    <p className="text-base text-ink-2">Only the restaurant sees this.</p>
+                  </div>
+                  <div className="flex justify-between gap-1 sm:justify-start sm:gap-3">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button key={star} type="button" aria-label={`${star} ${star === 1 ? "star" : "stars"}`} aria-pressed={selectedRating >= star} onClick={() => setSelectedRating(star)} className="grid h-14 w-14 place-items-center rounded-full hover:bg-surface-mid">
+                        <Star className={cn("h-9 w-9", star <= selectedRating ? "fill-haldi text-haldi" : "text-edge")} />
+                      </button>
+                    ))}
+                  </div>
+                  {selectedRating > 0 && (
+                    <>
+                      <div className="flex flex-wrap gap-2">
+                        {FEEDBACK_TAGS.map((tag) => {
+                          const on = selectedTags.includes(tag)
+                          return (
+                            <button type="button" key={tag} aria-pressed={on} onClick={() => toggleTag(tag)} className={cn("inline-flex min-h-11 items-center gap-1.5 px-4 text-[15px] font-semibold transition-[border-radius,background-color] duration-200", on ? "rounded-full bg-mist text-on-mist" : "rounded-xl ring-1 ring-inset ring-line")}>
+                              {on && <Check className="h-4 w-4" />}
+                              {tag}
+                            </button>
+                          )
+                        })}
+                      </div>
+                      <div>
+                        <div className="mb-1.5 flex items-baseline justify-between">
+                          <label htmlFor="feedback-note" className="text-[15px] font-semibold">Anything to add? <span className="font-normal text-ink-2">(optional)</span></label>
+                          <span className="text-sm tabular-nums text-ink-2">{feedbackComment.length} of 250</span>
+                        </div>
+                        <Textarea id="feedback-note" value={feedbackComment} onChange={(e) => setFeedbackComment(e.target.value.slice(0, 250))} maxLength={250} rows={2} />
+                      </div>
+                      <Button type="button" variant="secondary" size="lg" onClick={handleFeedbackSubmit} className="w-full">Send feedback</Button>
+                    </>
+                  )}
+                </>
+              ) : (
+                <div role="status" className="flex items-center gap-3.5">
+                  <ToneShape tone="good" className="h-11 w-11" />
+                  <div>
+                    <h2 className={HEAD}>Thank you</h2>
+                    <p className="text-base text-ink-2">{selectedRating ? `You gave ${selectedRating} ${selectedRating === 1 ? "star" : "stars"}. ` : ""}The restaurant has your feedback.</p>
+                  </div>
                 </div>
               )}
-              <div className="flex items-center justify-between text-zinc-300">
-                <span className="text-zinc-400">Payment Mode:</span>
-                <span className="text-amber-300 font-medium">Cash / Card / Counter POS</span>
-              </div>
+            </section>
+          )}
+
+          {kind === "DELIVERY" && order.deliveryAddress && (
+            <section className={CARD}>
+              <h2 className={HEAD}>Going to</h2>
+              <p className="mt-1 break-words text-base leading-6">{order.deliveryAddress}</p>
+              {order.deliveryInstructions && <p className="break-words text-[15px] text-ink-2">{order.deliveryInstructions}</p>}
+            </section>
+          )}
+
+          {/* The food and the bill */}
+          <section aria-label="Your food" className={CARD}>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className={HEAD}>Your food</h2>
+              <KnownStatus of={PAYMENT_STATUS} status={!isLive && order.paymentStatus === "PENDING" ? "CANCELLED" : order.paymentStatus} />
             </div>
-
-            <p className="text-xs text-zinc-400 leading-relaxed">
-              Your order is sent to the kitchen. Please present your token to the cashier when settling your bill before leaving, or clear it right now from your table:
-            </p>
-
-            {payee && (
-            <button
-              onClick={handlePayOnlineUpi}
-              className="w-full h-11 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-600/20 border border-emerald-500/50 transition-all active:scale-[0.98]"
-            >
-              <QrCode className="h-4 w-4" />
-              Pay Online via UPI QR (₹{Number(order.totalAmount || 0).toFixed(2)})
-            </button>
-            )}
-          </div>
-        )}
-
-        {/* Online payment into the restaurant's own Razorpay account: offered while the order is open and unpaid */}
-        {order && order.paymentStatus === "PENDING" && order.orderStatus !== "CANCELLED" && order.onlinePayment?.available && (order.trackingToken || trackingToken) && (
-          <PayOnlineCard
-            orderId={order.id}
-            token={(order.trackingToken || trackingToken) as string}
-            total={Number(order.totalAmount || 0)}
-            onPaid={() => useOrderTrackingStore.setState((s) => (s.order ? { order: { ...s.order, paymentStatus: "PAID", paymentMethod: "ONLINE", onlinePayment: { available: false } } } : s))}
-          />
-        )}
-
-        {/* Cash on Delivery Outstanding Action Card */}
-        {isCodPending && (
-          <div className="bg-purple-950/20 border border-purple-500/40 rounded-2xl p-4 space-y-3.5 shadow-lg">
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Bike className="h-4 w-4 text-purple-400" />
-                <span className="text-xs font-bold text-purple-300 uppercase tracking-wider">
-                  Cash on Delivery (Pending)
-                </span>
-              </div>
-              <span className="shrink-0 text-xs font-bold text-purple-400 bg-purple-400/10 px-2.5 py-0.5 rounded-full border border-purple-400/20">
-                ₹{Number(order.totalAmount || 0).toFixed(2)}
-              </span>
-            </div>
-            <p className="text-xs text-zinc-400 leading-relaxed">
-              Your delivery order is being prepared. Please keep cash ready or scan the delivery partner's UPI QR upon arrival. You can also pay online now:
-            </p>
-            {payee && (
-            <button
-              onClick={handlePayOnlineUpi}
-              className="w-full h-11 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-600/20 border border-emerald-500/50 transition-all active:scale-[0.98]"
-            >
-              <QrCode className="h-4 w-4" />
-              Pay Online via UPI QR (₹{Number(order.totalAmount || 0).toFixed(2)})
-            </button>
-            )}
-          </div>
-        )}
-
-        {/* UPI Instant Outstanding Action Card */}
-        {isUpiPending && (
-          <div className="bg-emerald-950/20 border border-emerald-500/40 rounded-2xl p-4 space-y-3.5 shadow-lg">
-            <div className="flex items-start justify-between">
-              <div className="flex items-center gap-2">
-                <Zap className="h-4 w-4 text-emerald-400" />
-                <span className="text-xs font-bold text-emerald-300 uppercase tracking-wider">
-                  UPI Payment Pending
-                </span>
-              </div>
-              <span className="text-xs font-bold text-emerald-400 bg-emerald-400/10 px-2.5 py-0.5 rounded-full border border-emerald-400/20">
-                ₹{Number(order.totalAmount || 0).toFixed(2)}
-              </span>
-            </div>
-            <p className="text-xs text-zinc-400 leading-relaxed">
-              {payee
-                ? `Your order is sent to the kitchen. You can pay ${payee.name} by UPI below, then show the cashier. Your order is marked paid only when the restaurant confirms the money has arrived.`
-                : order.payee === undefined
-                ? "Your order is sent to the kitchen. Loading the payment details…"
-                : "Your order is sent to the kitchen. UPI payment is not available right now: please pay at the counter."}
-            </p>
-            {payee && (
-            <button
-              onClick={handlePayOnlineUpi}
-              className="w-full h-11 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-600/20 border border-emerald-500/50 transition-all active:scale-[0.98]"
-            >
-              <QrCode className="h-4 w-4" />
-              Show UPI QR / Open App (₹{Number(order.totalAmount || 0).toFixed(2)})
-            </button>
-            )}
-          </div>
-        )}
-
-        {/* Order Summary & Items List */}
-        {order && (
-          <div className="bg-zinc-900 rounded-2xl border border-zinc-800 p-4 shadow-lg space-y-3">
-            <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2.5">
-              <h3 className="text-xs font-bold text-zinc-400 uppercase tracking-wider">
-                Order Summary
-              </h3>
-              <div className="flex items-center gap-1.5">
-                {order.paymentStatus === "PAID" ? (
-                  <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                    Paid via {order.paymentMethod === "COD" ? "COD" : methodName(order.paymentMethod)}
-                  </span>
-                ) : !isLive ? (
-                  <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/30">
-                    {order.paymentStatus === "REFUNDED" ? "Refunded" : order.paymentStatus === "REFUND_PENDING" ? "Refund Pending" : "Cancelled"}
-                  </span>
-                ) : (
-                  <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                    {order.paymentMethod === "PAY_AT_COUNTER"
-                      ? "Pay at Counter Pending"
-                      : order.paymentMethod === "COD"
-                      ? "Cash on Delivery Pending"
-                      : order.paymentMethod === "ONLINE"
-                      ? "Online Payment Pending"
-                      : "UPI Payment Pending"}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {order.items.map((item, idx) => (
-                <div key={idx} className="flex justify-between gap-3 text-sm">
+                <div key={idx} className="flex justify-between gap-3 text-base leading-[22px]">
                   <div className="min-w-0 break-words">
-                    <span className="text-zinc-200 font-medium">
-                      {item.quantity}× {item.name}
-                    </span>
-                    {item.selectedModifiers.length > 0 && (
-                      <p className="text-[11px] text-zinc-500">
-                        {item.selectedModifiers.map((m) => m.name).join(", ")}
-                      </p>
-                    )}
+                    {item.quantity} × {item.name}
+                    {item.selectedModifiers.length > 0 && <p className="text-[15px] leading-5 text-ink-2">{item.selectedModifiers.map((m) => m.name).join(", ")}</p>}
                   </div>
-                  <span className="shrink-0 text-zinc-300 font-semibold tabular-nums">
-                    ₹{rupees(fromPaise(linePaise(item.price, item.selectedModifiers.map((m) => m.price), item.quantity)))}
-                  </span>
+                  <span className="shrink-0 tabular-nums">₹{rupees(fromPaise(linePaise(item.price, item.selectedModifiers.map((m) => m.price), item.quantity)))}</span>
                 </div>
               ))}
             </div>
-
-            <div className="border-t border-zinc-800 pt-2.5 space-y-1 text-xs text-zinc-400">
-              {Number(order.subtotal || 0) > 0 && <div className="flex justify-between"><span>Subtotal</span><span>₹{Number(order.subtotal).toFixed(2)}</span></div>}
+            <div className="mt-4 space-y-1.5 border-t border-line pt-3 text-base text-ink-2">
+              {Number(order.subtotal || 0) > 0 && <div className="flex justify-between"><span>Food</span><span className="tabular-nums">₹{Number(order.subtotal).toFixed(2)}</span></div>}
               {/* GST is charged on food + service charge + delivery fee, so the charges come before it, as on the printed bill */}
               <ServiceChargeLine order={order} token={(order.trackingToken || trackingToken) as string | undefined} />
-              {Number(order.deliveryFee || 0) > 0 && <div className="flex justify-between"><span>Delivery fee</span><span>₹{Number(order.deliveryFee).toFixed(2)}</span></div>}
-              {Number(order.gstAmount || 0) > 0 && <div className="flex justify-between"><span>Taxes &amp; GST</span><span>₹{Number(order.gstAmount).toFixed(2)}</span></div>}
+              {Number(order.deliveryFee || 0) > 0 && <div className="flex justify-between"><span>Delivery</span><span className="tabular-nums">₹{Number(order.deliveryFee).toFixed(2)}</span></div>}
+              {Number(order.gstAmount || 0) > 0 && <div className="flex justify-between"><span>GST</span><span className="tabular-nums">₹{Number(order.gstAmount).toFixed(2)}</span></div>}
             </div>
-
-            <div className="border-t border-zinc-800 pt-2.5 flex justify-between items-center">
-              <span className="text-xs text-zinc-400">Total Amount</span>
-              <span className="text-base font-bold text-emerald-400">
-                ₹{Number(order.totalAmount || 0).toFixed(2)}
-              </span>
+            <div className="mt-3 flex items-baseline justify-between border-t border-line pt-3 font-heading text-xl font-semibold">
+              <span>Total</span>
+              <span className="tabular-nums">{total}</span>
             </div>
-          </div>
-        )}
+          </section>
 
-        {/* Add More Items CTA (Requirement 3: High-contrast Dark Styled Button) */}
-        <button
-          onClick={() => navigate(menuPath)}
-          className="w-full h-12 rounded-xl bg-zinc-900 hover:bg-zinc-850 active:scale-[0.99] border border-zinc-700/80 hover:border-emerald-500/50 text-zinc-100 font-bold text-sm flex items-center justify-center gap-2 shadow-lg transition-all duration-200"
-        >
-          <Plus className="h-4 w-4 text-emerald-400" />
-          {tableId ? `Add More Items to Table ${tableId}` : "Order Something Else"}
-        </button>
+          <Button type="button" variant="secondary" size="lg" onClick={() => navigate(menuPath)} className="w-full">
+            <Plus className="h-5 w-5" />
+            {tableId && isLive ? "Add more food" : "Order something else"}
+          </Button>
 
-        {/* Dynamic Scannable UPI Payment Modal */}
-        <Dialog open={showUpiModal} onOpenChange={setShowUpiModal}>
-          <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-sm p-4 sm:p-5 space-y-4 text-center max-h-[90dvh] overflow-y-auto">
-            <DialogHeader className="mb-1 text-left flex flex-row items-center justify-between">
-              <div>
-                <DialogTitle className="text-base font-bold text-zinc-100 flex items-center gap-2">
-                  <Zap className="h-4 w-4 text-emerald-400" />
-                  Scan to Pay via UPI
-                </DialogTitle>
-                <p className="text-xs text-zinc-400 mt-0.5">Pay {payee?.name}. The restaurant confirms receipt.</p>
+          <Dialog open={showUpiModal} onOpenChange={setShowUpiModal}>
+            <DialogContent className="max-h-[92dvh] space-y-4 overflow-y-auto sm:max-w-md">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <DialogTitle>Pay {total} by UPI</DialogTitle>
+                  <p className="text-[15px] leading-5 text-ink-2">Scan with any UPI app, or open the one on this phone.</p>
+                </div>
+                <CloseButton onClick={() => setShowUpiModal(false)} />
               </div>
-              <button
+
+              <div className="mx-auto w-fit rounded-3xl p-4" style={{ background: "#fff" }}>
+                <QrCodeImage value={upiUri} size={200} />
+              </div>
+
+              {payee && (
+                <Banner tone="care" title={`Check that your app says “${payee.name}”`}>
+                  Paying does not mark your order paid. The restaurant does that once the money arrives.
+                </Banner>
+              )}
+
+              <div className="flex items-center justify-between gap-2 rounded-[14px] bg-surface-high py-1.5 pl-4 pr-1.5">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm text-ink-2">UPI ID</p>
+                  <p className="break-all text-base font-semibold">{vpa}</p>
+                </div>
+                <Button type="button" variant="ghost" onClick={handleCopyVpa} className="shrink-0 px-4">
+                  {copiedVpa ? <Check className="h-[18px] w-[18px]" /> : <Copy className="h-[18px] w-[18px]" />}
+                  {copiedVpa ? "Copied" : "Copy"}
+                </Button>
+              </div>
+
+              <Button
                 type="button"
-                aria-label="Close"
-                onClick={() => setShowUpiModal(false)}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition-colors"
+                size="lg"
+                className="w-full"
+                onClick={() => {
+                  try {
+                    const a = document.createElement("a")
+                    a.href = upiUri
+                    a.click()
+                  } catch (e) {
+                    console.warn("Could not launch app directly:", e)
+                  }
+                }}
               >
-                <X className="h-4 w-4" />
-              </button>
-            </DialogHeader>
-
-            {/* Amount Badge */}
-            <div className="py-2.5 px-3.5 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between">
-              <span className="text-xs text-zinc-400">Total Payable:</span>
-              <span className="text-lg font-black text-emerald-400">
-                ₹{Number(order?.totalAmount || 0).toFixed(2)}
-              </span>
-            </div>
-
-            {payee && (
-              <div className="rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-left">
-                <p className="text-[10px] text-zinc-500 uppercase tracking-wider font-semibold">You are paying</p>
-                <p className="text-sm font-bold text-zinc-100">{payee.name}</p>
-                <p className="mt-1 text-[11px] leading-snug text-zinc-400">Before you confirm, check that your UPI app shows this name. Paying does not mark your order paid: the restaurant does that once the money arrives.</p>
-              </div>
-            )}
-
-            {/* Dynamic Scannable QR Code */}
-            <div className="flex justify-center p-3 bg-white rounded-2xl shadow-inner mx-auto w-fit">
-              <QrCodeImage value={upiUri} size={180} />
-            </div>
-
-            <p className="text-[11px] text-zinc-400 leading-snug">
-              Scan using any UPI app (Google Pay, PhonePe, Paytm, CRED or BHIM)
-            </p>
-
-            {/* Copyable UPI VPA ID */}
-            <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs">
-              <div className="min-w-0 flex-1 text-left">
-                <p className="text-[10px] text-zinc-500 uppercase tracking-wider font-semibold">UPI ID / VPA</p>
-                <p className="font-mono font-bold text-zinc-200 break-all">{vpa}</p>
-              </div>
-              <button
-                type="button"
-                onClick={handleCopyVpa}
-                className="flex shrink-0 min-h-10 items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 font-medium transition-colors"
-              >
-                {copiedVpa ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-emerald-400" />
-                    <span className="text-emerald-400">Copied</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" />
-                    <span>Copy</span>
-                  </>
-                )}
-              </button>
-            </div>
-
-            {/* Mobile Launch App Button */}
-            <button
-              onClick={() => {
-                try {
-                  const a = document.createElement("a")
-                  a.href = upiUri
-                  a.click()
-                } catch (e) {
-                  console.warn("Could not launch app directly:", e)
-                }
-              }}
-              className="w-full h-11 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-600/20 transition-all active:scale-[0.98]"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              Open in UPI App (GPay / PhonePe)
-            </button>
-          </DialogContent>
-        </Dialog>
-      </div>
+                Open my UPI app
+                <ExternalLink className="h-5 w-5" />
+              </Button>
+            </DialogContent>
+          </Dialog>
+        </div>
       )}
     </div>
   )
@@ -1087,15 +584,15 @@ function ServiceChargeLine({ order, token }: { order: Order; token?: string }) {
               type="button"
               disabled={busy}
               onClick={() => change(!included)}
-              className="inline-flex min-h-11 min-w-16 justify-center items-center rounded-lg border border-zinc-700 px-2.5 text-[11px] font-semibold text-zinc-200 hover:border-emerald-500/60 disabled:opacity-50"
+              className="inline-flex min-h-11 min-w-16 items-center justify-center rounded-full px-3 text-[15px] font-semibold text-leaf hover:bg-surface-mid disabled:opacity-50"
             >
-              {busy ? <Loader2 className="h-3 w-3 animate-spin" aria-label="Updating" /> : included ? "Remove" : "Add"}
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-label="Updating" /> : included ? "Remove" : "Add"}
             </button>
           )}
           <span className="tabular-nums">{included ? `₹${amount.toFixed(2)}` : "Not added"}</span>
         </span>
       </div>
-      {error && <p role="alert" className="text-[11px] text-rose-300">{error}</p>}
+      {error && <p role="alert" className="text-sm font-semibold text-kokum">{error}</p>}
     </div>
   )
 }

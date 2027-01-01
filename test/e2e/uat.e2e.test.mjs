@@ -90,9 +90,9 @@ describe('UAT · first-time visitor on a phone (landing page)', () => {
     assert.equal(await page.getByRole('button', { name: 'Open menu' }).isVisible(), true)
   })
 
-  it('"Book a free trial" opens the trial dialog that closes with Esc and with a backdrop tap, and returns focus to the opener', async () => {
+  it('"Start 14 days free" opens the trial dialog that closes with Esc and with a backdrop tap, and returns focus to the opener', async () => {
     const page = await openPage(PHONE, '/')
-    const opener = page.getByRole('button', { name: 'Book a free trial', exact: true }).first()
+    const opener = page.getByRole('button', { name: 'Start 14 days free', exact: true }).first()
     await opener.click()
     const dialog = page.getByRole('dialog')
     await dialog.waitFor()
@@ -100,7 +100,7 @@ describe('UAT · first-time visitor on a phone (landing page)', () => {
     await page.keyboard.press('Escape')
     await dialog.waitFor({ state: 'detached' })
     assert.equal(await bodyLocked(page), false)
-    assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim().startsWith('Book a free trial')), true, 'focus returned to opener')
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim().startsWith('Start 14 days free')), true, 'focus returned to opener')
 
     await opener.click()
     await dialog.waitFor()
@@ -130,8 +130,8 @@ describe('UAT · owner signs in', () => {
 
   it('kitchen PIN field only accepts digits', async () => {
     const page = await openPage(PHONE, '/login?tab=pin')
-    await page.getByLabel('Station PIN').fill('12ab34')
-    assert.equal(await page.getByLabel('Station PIN').inputValue(), '1234')
+    await page.getByLabel('Kitchen PIN').fill('12ab34')
+    assert.equal(await page.getByLabel('Kitchen PIN').inputValue(), '1234')
   })
 
   it('signs in to the dashboard, and /login then sends an already-signed-in owner straight back to work', async () => {
@@ -149,7 +149,7 @@ describe('UAT · owner on a phone: navigation', () => {
   it('sidebar opens as a drawer, nav items are real links, choosing one navigates and closes the drawer', async () => {
     const page = await openPage(PHONE, '/admin/dashboard', { signedIn: true })
     await page.getByRole('button', { name: 'Open sidebar' }).click()
-    const link = page.getByRole('link', { name: 'Menu & Modifiers' })
+    const link = page.getByRole('complementary', { name: 'Navigation' }).getByRole('link', { name: 'Menu', exact: true })
     assert.equal(await link.getAttribute('href'), '/admin/menu')
     assert.equal(await bodyLocked(page), true)
     await link.click()
@@ -172,14 +172,14 @@ describe('UAT · owner on a phone: navigation', () => {
 
   it('notifications popover closes on outside tap and on Escape', async () => {
     const page = await openPage(PHONE, '/admin/dashboard', { signedIn: true })
-    const bell = page.getByRole('button', { name: /^Notifications/ })
+    const bell = page.getByRole('button', { name: /^Notices/ })
     await bell.click()
-    await page.getByRole('dialog', { name: 'Notifications' }).waitFor()
+    await page.getByRole('dialog', { name: 'Notices' }).waitFor()
     await page.touchscreen.tap(60, 500)
-    await page.getByRole('dialog', { name: 'Notifications' }).waitFor({ state: 'detached' })
+    await page.getByRole('dialog', { name: 'Notices' }).waitFor({ state: 'detached' })
     await bell.click()
     await page.keyboard.press('Escape')
-    await page.getByRole('dialog', { name: 'Notifications' }).waitFor({ state: 'detached' })
+    await page.getByRole('dialog', { name: 'Notices' }).waitFor({ state: 'detached' })
   })
 
   for (const path of ['dashboard', 'tables', 'menu', 'orders', 'inventory', 'feedback', 'settings', 'subscription']) {
@@ -196,7 +196,7 @@ describe('UAT · owner on a laptop: keyboard-driven console', () => {
   it('Ctrl+K palette finds "orders" and Enter opens it; Escape closes the palette', async () => {
     const page = await openPage(DESKTOP, '/admin/dashboard', { signedIn: true })
     await page.keyboard.press('Control+k')
-    const palette = page.getByRole('dialog', { name: 'Command palette' })
+    const palette = page.getByRole('dialog', { name: 'Search', exact: true })
     await palette.waitFor()
     await page.keyboard.type('orders')
     await page.keyboard.press('Enter')
@@ -207,36 +207,34 @@ describe('UAT · owner on a laptop: keyboard-driven console', () => {
     await palette.waitFor({ state: 'detached' })
   })
 
-  it('Escape only closes the top-most layer (palette over settings), and scroll lock survives until the last one closes', async () => {
-    const page = await openPage(DESKTOP, '/admin/dashboard', { signedIn: true })
-    await page.keyboard.press('g')
-    await page.keyboard.press('s')
-    const settings = page.getByRole('dialog', { name: 'Settings' })
-    await settings.waitFor()
+  it('Escape only closes the top-most layer (search over a dialog), and scroll lock survives until the last one closes', async () => {
+    const page = await openPage(DESKTOP, '/admin/settings?section=team', { signedIn: true })
+    await page.getByRole('button', { name: 'Add team member' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Add a team member' })
+    await dialog.waitFor()
     await page.keyboard.press('Control+k')
-    const palette = page.getByRole('dialog', { name: 'Command palette' })
+    const palette = page.getByRole('dialog', { name: 'Search', exact: true })
     await palette.waitFor()
     await page.keyboard.press('Escape')
     await palette.waitFor({ state: 'detached' })
-    assert.equal(await settings.isVisible(), true, 'settings must stay open')
-    assert.equal(await bodyLocked(page), true, 'scroll must stay locked while settings is open')
+    assert.equal(await dialog.isVisible(), true, 'the dialog below must stay open')
+    assert.equal(await bodyLocked(page), true, 'scroll must stay locked while a dialog is open')
     await page.keyboard.press('Escape')
-    await settings.waitFor({ state: 'detached' })
+    await dialog.waitFor({ state: 'detached' })
     assert.equal(await bodyLocked(page), false)
   })
 
   it('keeps keyboard focus inside an open dialog (Tab wraps) and hands focus back on close', async () => {
-    const page = await openPage(DESKTOP, '/admin/dashboard', { signedIn: true })
-    await page.keyboard.press('g')
-    await page.keyboard.press('s')
-    const settings = page.getByRole('dialog', { name: 'Settings' })
-    await settings.waitFor()
+    const page = await openPage(DESKTOP, '/admin/settings?section=team', { signedIn: true })
+    await page.getByRole('button', { name: 'Add team member' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Add a team member' })
+    await dialog.waitFor()
     for (let i = 0; i < 40; i++) {
       await page.keyboard.press('Tab')
-      assert.equal(await page.evaluate(() => !!document.activeElement?.closest('[role=dialog][aria-label=Settings]')), true, `focus escaped the dialog on Tab #${i + 1}`)
+      assert.equal(await page.evaluate(() => !!document.activeElement?.closest('[role=dialog]')), true, `focus escaped the dialog on Tab #${i + 1}`)
     }
     await page.keyboard.press('Escape')
-    await settings.waitFor({ state: 'detached' })
+    await dialog.waitFor({ state: 'detached' })
   })
 
   it('outlet switcher closes on Escape and outside click', async () => {
@@ -279,7 +277,7 @@ describe('UAT · owner on a laptop: collapsed sidebar rail', () => {
     await page.locator('aside a[href="/admin/tables"]').hover()
     const tip = page.getByRole('tooltip')
     await tip.waitFor()
-    assert.match(await tip.textContent(), /Floor & Tables/)
+    assert.match(await tip.textContent(), /Floor/)
     await page.keyboard.press('Escape')
     await tip.waitFor({ state: 'detached' })
   })
@@ -294,7 +292,7 @@ describe('UAT · owner on a tablet', () => {
   })
   it('floor table cards do not truncate their buttons or status dropdown text', async () => {
     const page = await openPage(TABLET, '/admin/tables', { signedIn: true })
-    await page.locator('select').first().waitFor()
+    await page.getByRole('button', { name: /^T01/ }).first().waitFor()
     const clipped = await page.evaluate(() =>
       [...document.querySelectorAll('main select, select, button')].filter((el) => el.closest('[class*=grid-cols]') && el.scrollWidth > el.clientWidth + 1).map((el) => (el.textContent || el.value || '').trim().slice(0, 30)))
     assert.deepEqual(clipped, [])
@@ -329,11 +327,11 @@ describe('UAT · guest scans a table QR on a phone', () => {
     await page.getByRole('button', { name: /^Add .* to order$/ }).first().click()
     const pill = page.getByRole('button', { name: /^Review order/ })
     await pill.waitFor()
-    const pillTotal = (await pill.textContent()).match(/₹\s*([\d.,]+)\s*$/)[1]
+    const pillTotal = (await pill.textContent()).match(/₹\s*([\d,]+\.\d{2})/)[1]
     await pill.click()
-    const drawer = page.getByRole('dialog').filter({ hasText: /Taxes & GST/ })
+    const drawer = page.getByRole('dialog').filter({ hasText: /GST \(/ })
     await drawer.waitFor()
-    assert.match(await drawer.textContent(), /Taxes & GST \(12%\)/)
+    assert.match(await drawer.textContent(), /GST \(12%\)/)
     assert.ok((await drawer.textContent()).includes(pillTotal), `checkout does not show pill total ₹${pillTotal}`)
     assert.equal(await bodyLocked(page), true)
     await page.keyboard.press('Escape')
@@ -347,7 +345,7 @@ describe('UAT · guest places an order and tracks it', () => {
     const page = await openPage(PHONE, qr.path('T1'))
     await page.getByRole('button', { name: /^Add .* to order$/ }).first().click()
     await page.getByRole('button', { name: /^Review order/ }).click()
-    await page.getByRole('button', { name: /Proceed to/ }).click()
+    await page.getByRole('button', { name: /^Place order/ }).click()
     await page.waitForURL(/\/order\//)
     await page.getByRole('button', { name: 'Back to menu' }).click()
     await page.waitForURL(new RegExp(`/r/${SLUG}/t/`))
@@ -377,9 +375,9 @@ describe('UAT · owner runs the team (settings → team)', () => {
     await page.getByRole('button', { name: 'Add team member' }).click()
     await page.getByLabel('Full name').fill('Chitra Cashier')
     await page.getByLabel('Email (their login)').fill(staffEmail)
-    await page.locator('form').getByLabel('Role').selectOption('CASHIER')
+    await page.getByRole('radio', { name: /Cashier/ }).check({ force: true })
     await page.getByLabel('Starting password').fill('Lotus-Bell-Pune-77') // a starting password is temporary and must not contain the person's name
-    await page.getByRole('button', { name: 'Add member' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Add team member' }).click()
     await page.getByText(staffEmail).waitFor()
 
     // a starting password is temporary: the cashier must choose their own before anything else works (here via the API, as the change-password screen does)
@@ -394,16 +392,17 @@ describe('UAT · owner runs the team (settings → team)', () => {
     await cp.getByLabel('Password', { exact: true }).fill('Mango-Tree-Kothrud-31')
     await cp.getByRole('button', { name: /^Sign in/ }).click()
     await cp.waitForURL('**/admin/**')
-    assert.equal(await cp.getByRole('link', { name: /^Floor & Tables/ }).isVisible(), true)
+    assert.equal(await cp.getByRole('link', { name: /^Floor/ }).isVisible(), true)
     assert.equal(await cp.getByRole('link', { name: 'Reports' }).count(), 0, 'cashier must not see Reports')
     assert.match(cp.url(), /\/admin\/orders/, 'a cashier lands on the orders screen, not an owner dashboard')
     await cp.goto(WEB + '/admin/reports')
-    await cp.getByText('Access Restricted').waitFor()
-    assert.equal(await cp.getByRole('link', { name: 'Menu & Modifiers' }).count(), 0, 'cashier must not see Menu')
+    await cp.getByText('You cannot open this page').waitFor()
+    assert.equal(await cp.getByRole('link', { name: 'Menu', exact: true }).count(), 0, 'cashier must not see Menu')
 
     // owner deactivates; the cashier's open session ends on the next request
-    await page.getByRole('button', { name: 'Deactivate' }).last().click()
-    await page.getByText('Deactivated', { exact: true }).first().waitFor()
+    await page.locator('li', { hasText: staffEmail }).getByRole('button', { name: 'Switch off' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Switch off' }).click()
+    await page.getByText('Switched off', { exact: true }).first().waitFor()
     await cp.reload()
     await cp.waitForURL('**/login')
   })
@@ -412,7 +411,7 @@ describe('UAT · owner runs the team (settings → team)', () => {
 describe('UAT · owner reads the numbers and tunes tax', () => {
   it('reports page renders KPIs for the chosen period', async () => {
     const page = await openPage(DESKTOP, '/admin/reports', { signedIn: true })
-    await page.getByText('Net sales').waitFor()
+    await page.getByText('Paid orders', { exact: true }).waitFor()
     await page.getByRole('button', { name: '30 days' }).click()
     await page.getByText('Best sellers').waitFor()
     assert.deepEqual(page.problems, [])
@@ -426,7 +425,7 @@ describe('UAT · owner reads the numbers and tunes tax', () => {
       const page = await openPage(PHONE, qr.path('T1'))
       await page.getByRole('button', { name: /^Add .* to order$/ }).first().click()
       await page.getByRole('button', { name: /^Review order/ }).click()
-      const drawer = page.getByRole('dialog').filter({ hasText: /Taxes & GST/ })
+      const drawer = page.getByRole('dialog').filter({ hasText: /GST \(/ })
       await drawer.waitFor()
       const charge = drawer.getByRole('checkbox', { name: /Add 10% service charge/ })
       assert.equal(await charge.isChecked(), false)
@@ -446,7 +445,7 @@ describe('UAT · account, passwords & the kitchen', () => {
     const page = await openPage(PHONE, '/login')
     await page.getByRole('button', { name: 'Forgot your password?' }).click()
     await page.getByLabel('Email', { exact: true }).fill(`nobody-${uniq}@example.com`)
-    await page.getByRole('button', { name: 'Send reset link' }).click()
+    await page.getByRole('button', { name: 'Email me a link' }).click()
     await page.getByRole('status').filter({ hasText: /reset link/i }).waitFor()
   })
 
@@ -459,17 +458,17 @@ describe('UAT · account, passwords & the kitchen', () => {
 
     const k = await openPage(PHONE, '/login?tab=pin')
     await k.getByLabel('Outlet ID').fill(SLUG)
-    await k.getByLabel('Station PIN').fill('5821')
-    await k.getByRole('button', { name: 'Open kitchen display' }).click()
+    await k.getByLabel('Kitchen PIN').fill('5821')
+    await k.getByRole('button', { name: 'Open kitchen screen' }).click()
     await k.waitForURL(`**/kds/${SLUG}`)
   })
 
   it('PIN sign-in refuses a missing slug and a wrong PIN with a readable message', async () => {
     const k = await openPage(PHONE, '/login?tab=pin')
-    await k.getByLabel('Station PIN').fill('0000')
-    assert.equal(await k.getByRole('button', { name: 'Open kitchen display' }).isDisabled(), true, 'needs the slug first')
+    await k.getByLabel('Kitchen PIN').fill('0000')
+    assert.equal(await k.getByRole('button', { name: 'Open kitchen screen' }).isDisabled(), true, 'needs the slug first')
     await k.getByLabel('Outlet ID').fill(SLUG)
-    await k.getByRole('button', { name: 'Open kitchen display' }).click()
+    await k.getByRole('button', { name: 'Open kitchen screen' }).click()
     await k.getByRole('alert').waitFor()
   })
 
@@ -512,13 +511,13 @@ describe('UAT · menu & subscription self-service', () => {
     const dish = (await as('POST', '/menu/items', { name: `Dish ${uniq}`, price: 99, categoryId: cat.id, restaurantId: outlet.id })).json.data
 
     const page = await openPage(DESKTOP, '/admin/menu', { signedIn: true })
-    await page.getByRole('table').getByText(`Dish ${uniq}`).waitFor()
-    await page.getByRole('row', { name: new RegExp(`Dish ${uniq}`) }).getByRole('button').last().click()
+    await page.getByText(`Dish ${uniq}`).waitFor()
+    await page.getByRole('button', { name: `Edit Dish ${uniq}` }).click()
     await page.getByRole('button', { name: 'Delete dish' }).click()
     await page.getByRole('button', { name: 'Yes, delete' }).click()
-    await page.getByRole('table').getByText(`Dish ${uniq}`).waitFor({ state: 'detached' })
+    await page.getByRole('button', { name: `Edit Dish ${uniq}` }).waitFor({ state: 'detached' })
 
-    await page.getByRole('button', { name: /^Category$/ }).click()
+    await page.getByRole('button', { name: 'Categories' }).click()
     await page.locator('li', { hasText: `Temp ${uniq}` }).getByRole('button', { name: 'Rename' }).click()
     await page.getByLabel(`Rename Temp ${uniq}`).fill(`Renamed ${uniq}`)
     await page.getByRole('button', { name: 'Save', exact: true }).click()
@@ -544,8 +543,8 @@ describe('UAT · one order, three screens, in real time', () => {
     // Kitchen tablet, signed in the real way (slug + PIN), watching its board
     const kitchen = await openPage(DESKTOP, '/login?tab=pin')
     await kitchen.getByLabel('Outlet ID').fill(SLUG)
-    await kitchen.getByLabel('Station PIN').fill('5821')
-    await kitchen.getByRole('button', { name: 'Open kitchen display' }).click()
+    await kitchen.getByLabel('Kitchen PIN').fill('5821')
+    await kitchen.getByRole('button', { name: 'Open kitchen screen' }).click()
     await kitchen.waitForURL(`**/kds/${SLUG}`)
     await kitchen.waitForTimeout(1200) // socket joined
 
@@ -556,24 +555,24 @@ describe('UAT · one order, three screens, in real time', () => {
     const guest = await openPage(PHONE, qr.path('T2'))
     await guest.getByRole('button', { name: /^Add .* to order$/ }).first().click()
     await guest.getByRole('button', { name: /^Review order/ }).click()
-    await guest.getByRole('button', { name: /Proceed to/ }).click()
+    await guest.getByRole('button', { name: /^Place order/ }).click()
     await guest.waitForURL(/\/order\//)
     const orderId = guest.url().split('/order/')[1].split('?')[0]
     const tag = orderId.slice(-3).toUpperCase()
 
     // Kitchen: the ticket shows up without any reload
-    await kitchen.getByText(`#${tag}`).first().waitFor({ timeout: 8000 })
-    // Owner: the same order appears live as well
-    await owner.getByText(new RegExp(orderId.slice(-6), 'i')).filter({ visible: true }).first().waitFor({ timeout: 8000 })
+    await kitchen.getByText(`#${tag}`).filter({ visible: true }).first().waitFor({ timeout: 8000 })
+    // Owner: the same order appears live as well, under the same number
+    await owner.locator(`article[data-order-id="${orderId}"]`).getByText(`#${tag}`).filter({ visible: true }).first().waitFor({ timeout: 8000 })
 
     // Kitchen starts cooking → guest's tracker moves to "In Kitchen"
-    await kitchen.getByRole('button', { name: /Start Prep/ }).first().click()
-    await guest.getByText(/Chef is actively preparing/).waitFor({ timeout: 8000 })
+    await kitchen.getByRole('article').filter({ hasText: `#${tag}`, visible: true }).getByRole('button', { name: /Start cooking/ }).click()
+    await guest.getByText('The kitchen is making your food now.').first().waitFor({ timeout: 8000 })
 
     // Cashier settles the bill at the counter → guest sees payment confirmed, owner sees it paid
     await owner.reload()
-    const row = owner.locator('div, tr').filter({ hasText: new RegExp(orderId.slice(-6), 'i') }).filter({ has: owner.getByRole('button', { name: /Mark Paid/ }) }).last()
-    await row.getByRole('button', { name: /Mark Paid/ }).first().click()
+    const row = owner.locator(`article[data-order-id="${orderId}"]`)
+    await row.getByRole('button', { name: /Mark paid/ }).first().click()
     await guest.getByText(/paid|payment (received|confirmed)|thank/i).first().waitFor({ timeout: 10000 })
 
     assert.deepEqual(kitchen.problems, [])

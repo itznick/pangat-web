@@ -37,7 +37,7 @@ before(async () => {
 })
 after(async () => { await ctx?.close(); await browser?.close() })
 
-const open = async () => { await page.getByRole('button', { name: /Import CSV/ }).click(); await page.getByRole('dialog').waitFor() }
+const open = async () => { await page.getByRole('button', { name: /Import from a sheet/ }).click(); await page.getByRole('dialog').waitFor() }
 const dlg = () => page.getByRole('dialog')
 
 describe('Menu import dialog', () => {
@@ -51,7 +51,7 @@ describe('Menu import dialog', () => {
     const list = await dlg().getByRole('list', { name: 'Problems' }).innerText()
     assert.match(list, /Line 4/)
     assert.equal(await dlg().getByRole('button', { name: 'Fix the file to import' }).isDisabled(), true)
-    await dlg().getByRole('button', { name: 'Cancel' }).click()
+    await dlg().getByRole('button', { name: 'Not now' }).click()
   })
 
   it('a good file: check, import, and the dishes appear on the menu', async () => {

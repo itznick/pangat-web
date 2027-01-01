@@ -1,16 +1,16 @@
 import { lazy, Suspense } from "react"
-import { createBrowserRouter, Navigate, useLocation, useParams } from "react-router"
+import { createBrowserRouter, Navigate, useLocation, useNavigate, useParams } from "react-router"
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary"
 import { RoleGuard } from "@/components/RoleGuard"
+import { Loader2, MapPinOff } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { EmptyState } from "@/components/ui/empty"
 import { useAuthStore } from "@/stores/useAuthStore"
 import type { UserRole } from "@/types/domain"
 
 const PageLoadingFallback = () => (
-  <div role="status" className="min-h-dvh bg-[#f8fafc] dark:bg-zinc-950 flex items-center justify-center">
-    <div className="flex flex-col items-center gap-3">
-      <div className="w-8 h-8 rounded-full border-2 border-emerald-500 border-t-transparent animate-spin" />
-      <span className="text-xs text-zinc-500">Loading…</span>
-    </div>
+  <div role="status" className="grid min-h-dvh place-items-center bg-surface text-ink-2">
+    <p className="flex items-center gap-3 text-base"><Loader2 className="h-6 w-6 animate-spin text-leaf" /> Loading…</p>
   </div>
 )
 
@@ -101,12 +101,12 @@ const AdminInventoryPage = lazy(() => import("@/features/inventory").then((m) =>
 const AdminSupportPage = lazy(() => import("@/features/support").then((m) => ({ default: m.AdminSupportPage })))
 const AdminSubscriptionPage = lazy(() => import("@/features/subscriptions").then((m) => ({ default: m.AdminSubscriptionPage })))
 
-function AdminNotFound() {
+/** An address that leads nowhere: says so, with one way on */
+function NotFound({ to, label }: { to: string; label: string }) {
+  const navigate = useNavigate()
   return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 p-6 text-center">
-      <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">This page does not exist</h1>
-      <p className="text-sm text-zinc-500">The address may be old or mistyped.</p>
-      <a href="/admin" className="inline-flex min-h-10 items-center text-sm font-semibold text-emerald-600 hover:underline underline-offset-4">Go to your console</a>
+    <div className="flex min-h-[70dvh] items-center justify-center bg-surface text-ink">
+      <EmptyState tone="quiet" icon={MapPinOff} title="This page does not exist" action={<Button onClick={() => navigate(to)}>{label}</Button>}>The address may be old or mistyped.</EmptyState>
     </div>
   )
 }
@@ -264,13 +264,13 @@ export const router = createBrowserRouter([
         errorElement: <RouteErrorBoundary />,
       },
       // T-070: an unknown console address stays inside the console instead of dropping a signed-in owner on the marketing page
-      { path: "*", element: <AdminNotFound /> },
+      { path: "*", element: <NotFound to="/admin" label="Go to your dashboard" /> },
     ],
   },
 
   // ─── Fallback ─────────────────────────────────────────────────────────────
   {
     path: "*",
-    element: <Navigate to="/" replace />,
+    element: <NotFound to="/" label="Go home" />,
   },
 ])

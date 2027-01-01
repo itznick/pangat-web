@@ -85,16 +85,16 @@ const lowContrast = (page) => page.evaluate(() => {
 
 /** [screen, path, signed in, buttons that open a dialog there] */
 const SCREENS = () => [
-  ['landing', '/', false, ['Try the live demo', /Book your free/]],
+  ['landing', '/', false, ['Try it as a guest', 'Start 14 days free']],
   ['menu', qr.path('T01'), false, []],
   ['tracker', `/r/${SLUG}/order/${order.id}?token=${order.trackingToken}`, false, []],
   ['sign in', '/login', false, []],
-  ['kitchen', `/kds/${SLUG}`, true, ['Out of Stock Items']],
-  ['dashboard', '/admin/dashboard', true, ['Walk-in Order', 'Stock Status']],
+  ['kitchen', `/kds/${SLUG}`, true, ['Sold out']],
+  ['dashboard', '/admin/dashboard', true, ['Walk-in order', 'Sold-out list']],
   ['orders', '/admin/orders', true, ['Cancel']],
-  ['tables', '/admin/tables', true, ['Add Table', /QR code/]],
-  ['dishes', '/admin/menu', true, ['Add Dish', 'Category', 'Import CSV', /^Edit/]],
-  ['inventory', '/admin/inventory', true, [/Add Ingredient/, /Receive/, /Adjust/]],
+  ['tables', '/admin/tables', true, ['Add table', /^T01/, /^T02/]],
+  ['dishes', '/admin/menu', true, ['Add dish', 'Categories', 'Import from a sheet', /^Edit/]],
+  ['inventory', '/admin/inventory', true, [/Add ingredient/, /Receive/, /^Correct/]],
   ['reports', '/admin/reports', true, []],
   ['feedback', '/admin/feedback', true, []],
   ['subscription', '/admin/subscription', true, []],

@@ -36,9 +36,9 @@ describe('Service charge is optional', () => {
   })
   it('GST is listed after the charges it is worked out on', () => {
     const co = src('features/diner/components/CheckoutDrawer.tsx')
-    assert.ok(co.indexOf('Taxes & GST') > co.indexOf('Add {serviceChargePercentage}% service charge'))
+    assert.ok(co.indexOf('<BillLine label={`GST (') > co.indexOf('Add {serviceChargePercentage}% service charge'))
     const tv = src('features/diner/components/OrderTrackingView.tsx')
-    assert.ok(tv.indexOf('Taxes &amp; GST</span>') > tv.indexOf('<ServiceChargeLine order'))
+    assert.ok(tv.indexOf('<span>GST</span>') > tv.indexOf('<ServiceChargeLine order'))
   })
 })
 

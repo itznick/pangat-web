@@ -8,21 +8,24 @@ export const inr = (n: number | null | undefined, opts: { compact?: boolean; dec
   return `₹${v.toLocaleString('en-IN', { minimumFractionDigits: opts.decimals ?? 0, maximumFractionDigits: opts.decimals ?? 0 })}`
 }
 export const num = (n: number | null | undefined) => Number(n ?? 0).toLocaleString('en-IN')
-export const pct = (n: number | null | undefined, d = 1) => (n === null || n === undefined ? '—' : `${n.toFixed(d)}%`)
+export const pct = (n: number | null | undefined, d = 1) => (n === null || n === undefined ? '–' : `${n.toFixed(d)}%`)
 
 export const dateTime = (v?: string | Date | null) =>
-  v ? new Date(v).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'
-export const dateOnly = (v?: string | Date | null) => (v ? new Date(v).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—')
+  v ? new Date(v).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '–'
+export const dateOnly = (v?: string | Date | null) => (v ? new Date(v).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '–')
 
 export function ago(v?: string | Date | null): string {
-  if (!v) return 'never'
+  if (!v) return 'Never'
   const s = Math.round((Date.now() - new Date(v).getTime()) / 1000)
   const abs = Math.abs(s)
-  const unit = abs < 60 ? `${abs}s` : abs < 3600 ? `${Math.floor(abs / 60)}m` : abs < 86400 ? `${Math.floor(abs / 3600)}h` : `${Math.floor(abs / 86400)}d`
+  const unit = abs < 60 ? `${abs} s` : abs < 3600 ? `${Math.floor(abs / 60)} min` : abs < 86400 ? `${Math.floor(abs / 3600)} h` : Math.floor(abs / 86400) === 1 ? '1 day' : `${Math.floor(abs / 86400)} days`
   return s >= 0 ? `${unit} ago` : `in ${unit}`
 }
 
-export const titleCase = (s?: string | null) => (s ? s.toLowerCase().replace(/_/g, ' ').replace(/^\w|\s\w/g, (c) => c.toUpperCase()) : '—')
+/** Words that read better than the stored code */
+const WORDS: Record<string, string> = { SUPER_OWNER: 'Owner', STORE_MANAGER: 'Manager', PLATFORM_SUPER_ADMIN: 'Platform owner', UPI: 'UPI', NETBANKING: 'Net banking', DINE_IN: 'Dine in', UNVERIFIED: 'Not checked', VERIFIED: 'Checked', REJECTED: 'Refused', GATEWAY: 'Razorpay', MANUAL: 'Given by Pangat' }
+/** IN_PROGRESS → In progress */
+export const titleCase = (s?: string | null) => (s ? WORDS[s.toUpperCase()] ?? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase().replace(/_/g, ' ') : '–')
 
 /** The calendar day in the browser's own time zone (IST for the team): toISOString gave yesterday between midnight and 5:30 */
 export const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`

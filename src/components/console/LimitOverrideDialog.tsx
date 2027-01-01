@@ -1,6 +1,7 @@
 import * as React from "react"
 import { useOnChange } from "@/hooks/useOnChange"
-import { AlertTriangle, Loader2, ShieldAlert } from "lucide-react"
+import { Loader2 } from "lucide-react"
+import { Banner } from "@/components/ui/status"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { ApiError, errMsg } from "@/lib/api"
@@ -60,38 +61,35 @@ export function LimitOverrideDialog({ open, onClose, what, onConfirm }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o && !busy) onClose() }}>
-      <DialogContent className="bg-white dark:bg-zinc-900 border-amber-300/40">
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-zinc-900 dark:text-white"><ShieldAlert className="h-4 w-4 text-amber-500" /> Exceed the plan limit?</DialogTitle>
-          <DialogDescription className="text-xs text-zinc-500 dark:text-zinc-400">{what}</DialogDescription>
+          <DialogTitle>Go over the plan limit?</DialogTitle>
+          <DialogDescription>{what}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={submit} className="space-y-3 pt-1" aria-label="Plan limit override">
-          <div className="flex items-start gap-2 rounded-xl border border-amber-300/40 bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>This is an exception to what the restaurant pays for. It is recorded in the audit log with your name, your reason, the limit, the current usage and the amount requested.</span>
-          </div>
-          <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+        <form onSubmit={submit} className="space-y-4" aria-label="Plan limit override">
+          <Banner tone="care">This is more than they pay for. Your name, your reason, the limit, what they use now and what you asked for are saved in the audit log.</Banner>
+          <label className="block text-[15px] font-semibold text-ink">
             Reason (at least {OVERRIDE_REASON_MIN} characters)
             <textarea
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               maxLength={500}
               rows={3}
-              placeholder="Why is this exception justified? e.g. Festival week, approved by the founder"
-              className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-zinc-50 p-2.5 text-sm font-normal text-zinc-900 outline-none focus:border-amber-400 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white"
+              placeholder="Wedding season, agreed with the founder"
+              className="mt-1.5 w-full text-base font-normal"
               data-testid="override-reason"
             />
           </label>
-          <p className={`text-[11px] ${reason.trim().length >= OVERRIDE_REASON_MIN ? "text-emerald-600" : "text-zinc-500"}`}>{reason.trim().length} / {OVERRIDE_REASON_MIN} minimum</p>
-          <label className="flex cursor-pointer items-start gap-2 text-xs text-zinc-700 dark:text-zinc-300">
-            <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} className="mt-0.5 h-4 w-4 accent-amber-600" data-testid="override-ack" />
-            I understand this goes beyond the restaurant's plan and will be audited.
+          <p className={`text-sm ${reason.trim().length >= OVERRIDE_REASON_MIN ? "text-leaf" : "text-ink-2"}`}>{reason.trim().length} of {OVERRIDE_REASON_MIN} letters</p>
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-ink">
+            <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} className="h-5 w-5 shrink-0 accent-leaf" data-testid="override-ack" />
+            I know this goes over their plan.
           </label>
-          {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-950/40 dark:text-rose-300">{error}</div>}
-          <DialogFooter className="gap-2 pt-1 sm:gap-0">
-            <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={busy}>Cancel</Button>
-            <Button type="submit" size="sm" disabled={!valid || busy} className="bg-amber-600 font-semibold text-white hover:bg-amber-500">
-              {busy ? <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> Applying…</> : "Apply exception"}
+          {error && <div role="alert"><Banner tone="stop">{error}</Banner></div>}
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>Not now</Button>
+            <Button type="submit" disabled={!valid || busy}>
+              {busy ? <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> Saving…</> : "Allow it"}
             </Button>
           </DialogFooter>
         </form>

@@ -100,9 +100,8 @@ describe('Only what the product does is advertised', () => {
     })
   }
   it('mock product screens are labelled as sample data', () => {
-    const admin = read('src/features/landing/components/AdminScreens.tsx')
-    assert.match(admin, /Sample data/)
-    assert.match(read('src/features/landing/components/ProductScreens.tsx'), /sample data/i)
+    assert.match(read('src/features/landing/components/Hero.tsx'), /Sample data/)
+    assert.match(read('src/features/landing/components/LiveDemoModal.tsx'), /Nothing real is sent/)
   })
   it('the page states 14-day trial, not 7', () => {
     const all = text.map((t) => t.s).join('\n')

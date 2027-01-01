@@ -1,312 +1,74 @@
 import * as React from "react"
-import { useModal } from "@/hooks/useModal"
-import { PangatLogo } from "@/components/ui/PangatLogo"
+import { BellRing, CookingPot, Volume2 } from "lucide-react"
+import { DishPlate } from "@/components/food/DishPlate"
+import { Button } from "@/components/ui/button"
+import { CloseButton } from "@/components/ui/close-button"
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { KnownStatus, ORDER_STATUS, ToneShape } from "@/components/ui/status"
+import { Stepper } from "@/components/ui/stepper"
+import { inr } from "@/lib/money"
 import { playKitchenChime } from "@/lib/sound"
-import {
-  X,
-  Volume2,
-  BellRing,
-  CheckCircle2,
-  Clock,
-  Smartphone,
-  Tablet,
-  ShieldCheck,
-  RotateCcw
-} from "lucide-react"
 
-interface LiveDemoModalProps {
-  isOpen: boolean
-  onClose: () => void
-  onClaimPilot: () => void
-}
+const DISHES = [["Misal Pav", "Sprouts, farsan, two pavs", 120], ["Masala Chai", "Ginger and cardamom", 30], ["Kanda Poha", "Peanuts and lemon", 60]] as const
+const NEXT = { RECEIVED: ["PREPARING", "Start cooking"], PREPARING: ["READY", "Mark ready"], READY: [null, ""] } as const
 
-export function LiveDemoModal({ isOpen, onClose, onClaimPilot }: LiveDemoModalProps) {
-  // Demo interactive states
-  const [selectedMilk, setSelectedMilk] = React.useState<"oat" | "almond" | "dairy">("oat")
-  const [paid, setPaid] = React.useState(false)
-  const [chimeActive, setChimeActive] = React.useState(false)
-  const [kdsStatus, setKdsStatus] = React.useState<"new" | "preparing" | "ready">("new")
-
-  const modalRef = useModal(isOpen, onClose)
-
-  if (!isOpen) return null
-
-  const handlePay = () => {
-    playKitchenChime()
-    setPaid(true)
-    setChimeActive(true)
-    setKdsStatus("new")
-    setTimeout(() => {
-      setChimeActive(false)
-    }, 2500)
-  }
-
-  const handleManualChimeTest = () => {
-    playKitchenChime()
-    setChimeActive(true)
-    setTimeout(() => {
-      setChimeActive(false)
-    }, 2500)
-  }
-
-  const handleReset = () => {
-    setPaid(false)
-    setChimeActive(false)
-    setKdsStatus("new")
-    setSelectedMilk("oat")
-  }
-
-  const price = 240 + (selectedMilk === "oat" ? 40 : selectedMilk === "almond" ? 50 : 0)
+/** Order as a guest on one side and watch it reach the kitchen on the other. Nothing leaves the page. */
+export function LiveDemoModal({ isOpen, onClose, onClaimPilot }: { isOpen: boolean; onClose: () => void; onClaimPilot: () => void }) {
+  const [cart, setCart] = React.useState<number[]>([1, 0, 0])
+  const [ticket, setTicket] = React.useState<{ items: number[]; status: keyof typeof NEXT } | null>(null)
+  const total = cart.reduce((sum, n, i) => sum + n * DISHES[i][2], 0) * 1.05
+  const change = (i: number, by: number) => setCart(cart.map((n, k) => (k === i ? n + by : n)))
+  const send = () => { playKitchenChime(); setTicket({ items: cart, status: "RECEIVED" }) }
+  const [next, nextLabel] = ticket ? NEXT[ticket.status] : [null, ""]
 
   return (
-    <div ref={modalRef} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }} role="dialog" aria-modal="true" aria-label="Live demo" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xl animate-in fade-in duration-200">
-      <div className="relative w-full max-w-4xl rounded-3xl border border-white/[0.08] bg-zinc-950 text-white p-6 sm:p-9 shadow-2xl max-h-[92dvh] overflow-y-auto space-y-6 ring-1 ring-white/[0.04]">
-        {/* Header Bar */}
-        <div className="flex items-center justify-between pb-4 border-b border-white/[0.08]">
-          <div className="flex items-center gap-3">
-            <PangatLogo size="sm" />
-            <div>
-              <h3 className="text-lg font-semibold text-white font-heading">
-                Interactive Sandbox
-              </h3>
-              <p className="text-xs text-zinc-400">
-                Simulate Diner Table Order → Live Kitchen KDS Chime
-              </p>
+    <Dialog wide open={isOpen} onOpenChange={(o) => { if (!o) onClose() }}>
+      <DialogContent>
+        <div className="flex items-start justify-between gap-3"><DialogTitle>Try it as a guest</DialogTitle><CloseButton onClick={onClose} /></div>
+        <DialogDescription>Place an order and watch it reach the kitchen. Nothing real is sent.</DialogDescription>
+        <div className="mt-5 grid grid-cols-1 gap-3.5 md:grid-cols-2">
+          <section aria-label="Guest" className="flex flex-col rounded-[20px] bg-surface-mid p-4">
+            <h3 className="font-heading text-xl font-semibold leading-[26px]">Your phone</h3>
+            <ul className="mt-1 flex-1 divide-y divide-line">
+              {DISHES.map(([name, what, price], i) => (
+                <li key={name} className="flex flex-wrap items-center gap-3 py-3">
+                  <DishPlate name={name} className="h-14 w-14" />
+                  <div className="min-w-[7rem] flex-1"><p className="font-semibold">{name}</p><p className="text-sm leading-5 text-ink-2">{what}</p><p className="text-[15px] font-semibold tabular-nums">{inr(price)}</p></div>
+                  {cart[i] ? <Stepper value={cart[i]} onLess={() => change(i, -1)} onMore={() => change(i, 1)} moreDisabled={cart[i] > 8} lessLabel={`One less ${name}`} moreLabel={`One more ${name}`} /> : <Button variant="secondary" aria-label={`Add ${name}`} onClick={() => change(i, 1)}>Add</Button>}
+                </li>
+              ))}
+            </ul>
+            <Button size="lg" className="mt-2 w-full" disabled={!total} onClick={send}>{total ? <>Send {inr(total)} to the kitchen</> : "Add a dish first"}</Button>
+          </section>
+
+          <section aria-label="Kitchen" aria-live="polite" className="flex flex-col rounded-[20px] bg-surface-mid p-4">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-heading text-xl font-semibold leading-[26px]">Kitchen</h3>
+              <Button variant="ghost" className="-mr-3 px-3" onClick={() => playKitchenChime()}><Volume2 className="h-5 w-5" /> Play the chime</Button>
             </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handleReset}
-              className="px-3 py-1.5 rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors text-xs flex items-center gap-1.5 cursor-pointer"
-              title="Reset Sandbox"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Reset</span>
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex h-10 w-10 items-center justify-center rounded-full text-zinc-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
-              aria-label="Close modal"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* Instructions banner */}
-        <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] text-xs text-zinc-300 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <span>
-            Select a milk variant on the left, then click <strong>&quot;Simulate placing an order&quot;</strong> to hear the actual kitchen chime and see the live ticket appear.
-          </span>
-          <span className="px-2.5 py-1 rounded-full bg-white/[0.06] text-zinc-300 text-[11px] shrink-0">
-            Interactive Test
-          </span>
-        </div>
-
-        {/* Dual Simulation View */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* LEFT: Diner Mobile Screen */}
-          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] dark:bg-black/40 p-5 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-white/[0.06] text-xs">
-              <span className="font-medium text-zinc-200 flex items-center gap-1.5">
-                <Smartphone className="w-3.5 h-3.5 text-zinc-400" />
-                Diner View: Table 04
-              </span>
-              <span className="text-zinc-500 font-mono text-[11px]">pangat.app/t/4</span>
-            </div>
-
-            {/* Menu item card */}
-            <div className="p-4 rounded-xl bg-zinc-900/40 border border-white/[0.06] space-y-3">
-              <div className="flex justify-between items-start">
-                <div>
-                  <h4 className="font-semibold text-white text-sm font-heading">
-                    Iced Sea Salt Vanilla Latte
-                  </h4>
-                  <p className="text-xs text-zinc-400 mt-0.5">
-                    Double shot espresso, Madagascar vanilla, cold foam
-                  </p>
-                </div>
-                <span className="font-semibold text-white text-sm tabular-nums">₹240</span>
-              </div>
-
-              {/* Modifiers */}
-              <div className="space-y-1.5 pt-2 border-t border-white/[0.06]">
-                <label className="text-[11px] font-medium text-zinc-400 uppercase tracking-wider block">
-                  Milk Variant:
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedMilk("oat")}
-                    className={`px-2.5 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${
-                      selectedMilk === "oat"
-                        ? "bg-white text-zinc-950 font-semibold shadow-xs"
-                        : "bg-white/[0.06] text-zinc-300 hover:bg-white/[0.1]"
-                    }`}
-                  >
-                    Oat (+₹40)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedMilk("almond")}
-                    className={`px-2.5 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${
-                      selectedMilk === "almond"
-                        ? "bg-white text-zinc-950 font-semibold shadow-xs"
-                        : "bg-white/[0.06] text-zinc-300 hover:bg-white/[0.1]"
-                    }`}
-                  >
-                    Almond (+₹50)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedMilk("dairy")}
-                    className={`px-2.5 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${
-                      selectedMilk === "dairy"
-                        ? "bg-white text-zinc-950 font-semibold shadow-xs"
-                        : "bg-white/[0.06] text-zinc-300 hover:bg-white/[0.1]"
-                    }`}
-                  >
-                    Whole Milk
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Order Action Button */}
-            {!paid ? (
-              <button
-                type="button"
-                onClick={handlePay}
-                className="w-full bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-sm py-3.5 rounded-full shadow-lg flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.98]"
-              >
-                <ShieldCheck className="w-4 h-4 text-zinc-950" />
-                <span>Simulate placing an order (₹{price})</span>
-              </button>
-            ) : (
-              <div className="p-4 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs space-y-1 text-center">
-                <div className="flex items-center justify-center gap-1.5 text-emerald-400 font-medium text-sm">
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Order placed · ₹{price}</span>
-                </div>
-                <p className="text-xs text-zinc-400">
-                  Transferred directly to merchant bank VPA. Sent to kitchen display.
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* RIGHT: Kitchen KDS Screen */}
-          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] dark:bg-black/40 p-5 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-white/[0.06] text-xs">
-              <span className="font-medium text-zinc-200 flex items-center gap-1.5">
-                <Tablet className="w-3.5 h-3.5 text-zinc-400" />
-                Kitchen Display (KDS)
-              </span>
-
-              <button
-                type="button"
-                onClick={handleManualChimeTest}
-                className={`flex items-center gap-1.5 text-xs px-3 py-1 rounded-full border transition-all cursor-pointer ${
-                  chimeActive
-                    ? "bg-amber-400/20 border-amber-400/50 text-amber-300"
-                    : "bg-white/[0.06] hover:bg-white/[0.1] border-white/10 text-zinc-300"
-                }`}
-                title="Click to hear the kitchen chime"
-              >
-                <Volume2 className="w-3.5 h-3.5" />
-                <span>{chimeActive ? "Chime Ringing..." : "Test Chime"}</span>
-              </button>
-            </div>
-
-            {/* KDS Order Ticket */}
-            {paid ? (
-              <div className="rounded-xl border border-white/[0.12] bg-zinc-900/60 p-4 space-y-3 animate-in slide-in-from-top duration-300">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded bg-white/[0.08] text-zinc-200 font-mono text-xs tabular-nums">
-                      #T-104
-                    </span>
-                    <span className="text-sm font-semibold text-white font-heading">Table 04</span>
-                  </div>
-                  <div className="flex items-center gap-1 text-xs text-zinc-400 font-mono">
-                    <Clock className="w-3 h-3 text-zinc-400" />
-                    <span>00:15</span>
-                  </div>
-                </div>
-
-                <div className="text-xs space-y-1.5">
-                  <div className="font-medium text-zinc-200 text-sm">
-                    1x Iced Sea Salt Vanilla Latte
-                  </div>
-                  <div className="flex gap-2">
-                    <span className="px-2 py-0.5 rounded text-xs bg-white/[0.06] border border-white/10 text-zinc-300 uppercase font-mono">
-                      {selectedMilk} milk
-                    </span>
-                    <span className="px-2 py-0.5 rounded text-xs bg-white/[0.06] text-zinc-300 font-medium">
-                      PAID ₹{price}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Workflow Buttons */}
-                <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between gap-2">
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setKdsStatus("preparing")}
-                      className={`px-3 py-1 rounded-full text-xs font-medium cursor-pointer transition-all ${
-                        kdsStatus === "preparing"
-                          ? "bg-white text-zinc-950 font-semibold"
-                          : "bg-white/[0.06] text-zinc-300 hover:bg-white/[0.1]"
-                      }`}
-                    >
-                      Preparing
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setKdsStatus("ready")}
-                      className={`px-3 py-1 rounded-full text-xs font-medium cursor-pointer transition-all ${
-                        kdsStatus === "ready"
-                          ? "bg-white text-zinc-950 font-semibold"
-                          : "bg-white/[0.06] text-zinc-300 hover:bg-white/[0.1]"
-                      }`}
-                    >
-                      Order Ready ✓
-                    </button>
-                  </div>
-                  <span className="text-xs text-zinc-400 capitalize font-normal">
-                    State: {kdsStatus}
-                  </span>
-                </div>
+            {ticket ? (
+              <div className="mt-3 rounded-[20px] bg-surface-low p-4">
+                <div className="flex items-center justify-between gap-2"><p className="font-heading text-2xl font-bold leading-[30px]">You</p><KnownStatus of={ORDER_STATUS} status={ticket.status} /></div>
+                <ul className="mt-3 space-y-1.5 text-lg font-semibold leading-6">{ticket.items.map((n, i) => n > 0 && <li key={i}><span className="tabular-nums">{n}</span> × {DISHES[i][0]}</li>)}</ul>
+                {next ? <Button variant="secondary" size="lg" className="mt-4 w-full" onClick={() => setTicket({ ...ticket, status: next })}>{nextLabel}</Button> : <p className="mt-4 text-[15px] leading-[22px] text-ink-2">The guest sees this on their phone at once.</p>}
               </div>
             ) : (
-              <div className="rounded-xl border border-dashed border-white/[0.08] p-8 text-center text-xs text-zinc-400 space-y-2">
-                <BellRing className="w-5 h-5 mx-auto text-zinc-500" />
-                <p className="font-medium text-zinc-300">Waiting for diner order...</p>
-                <p className="text-xs text-zinc-500">
-                  Click &quot;Simulate placing an order&quot; to test the live WebSocket alert
-                </p>
+              <div className="grid flex-1 place-content-center justify-items-center gap-2 py-10 text-center">
+                <ToneShape tone="quiet" icon={CookingPot} className="h-14 w-14" />
+                <p className="font-semibold">No orders yet</p>
+                <p className="text-[15px] leading-5 text-ink-2">Send one from the phone. Keep your sound on.</p>
               </div>
             )}
+          </section>
+        </div>
+        {ticket?.status === "READY" && (
+          <div className="mt-3.5 flex flex-wrap items-center gap-3 rounded-[20px] bg-mist p-4 text-on-mist">
+            <ToneShape tone="good" icon={BellRing} className="h-9 w-9" />
+            <p className="min-w-[12rem] flex-1 font-semibold">That is the whole flow. Try it with your own menu.</p>
+            <Button onClick={() => { onClose(); onClaimPilot() }}>Start 14 days free</Button>
           </div>
-        </div>
-
-        {/* Modal Bottom CTA */}
-        <div className="pt-4 border-t border-white/[0.08] flex items-center justify-end">
-          <button
-            type="button"
-            onClick={() => {
-              onClose()
-              onClaimPilot()
-            }}
-            className="w-full sm:w-auto px-6 py-3 rounded-full bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-semibold cursor-pointer transition-colors"
-          >
-            Schedule Free Demo for Your Restaurant
-          </button>
-        </div>
-      </div>
-    </div>
+        )}
+      </DialogContent>
+    </Dialog>
   )
 }

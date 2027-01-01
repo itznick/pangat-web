@@ -1,12 +1,17 @@
 import * as React from "react"
 import { useOnChange } from "@/hooks/useOnChange"
 import { ScrollRow } from "@/components/ui/ScrollRow"
-import { AlertCircle, Bell, Building2, CheckCircle2, Clock, History, Loader2, Lock, Receipt, Store, UserCircle, Users } from "lucide-react"
+import { CheckCircle2, CircleAlert, Loader2, Lock } from "lucide-react"
 import { useAdminStore } from "@/stores/useAdminStore"
 import { useAuthStore } from "@/stores/useAuthStore"
 import { api, errMsg } from "@/lib/api"
 import { cn } from "@/lib/utils"
 import type { DayKey, OutletOperations } from "@/types/domain"
+import { Button } from "@/components/ui/button"
+import { EmptyState } from "@/components/ui/empty"
+import { Input as BaseInput } from "@/components/ui/input"
+import { Banner } from "@/components/ui/status"
+import { Switch as Knob } from "@/components/ui/switch"
 import { DAY_ORDER, GEOFENCE_RADIUS, HHMM, changedOps, geofencePoint, resolveOps } from "../settings/operations"
 import { GeofenceCard } from "../settings/GeofenceCard"
 import { Card, DecimalInput, Field, Input, Switch } from "../settings/parts"
@@ -19,20 +24,18 @@ import { useSearchParams } from "react-router"
 import { toast } from "@/components/ui/toast"
 import { AccountSection } from "../settings/AccountSection"
 import { ActivitySection, PlatformAccessCard, SignInActivityCard } from "../settings/ActivitySection"
-import "@/features/landing/landing.css"
 
-type SectionId = "profile" | "ordering" | "channels" | "tax" | "kitchen" | "team" | "account" | "activity"
-
-const SECTIONS: { id: SectionId; group: string; label: string; hint: string; icon: React.ElementType }[] = [
-  { id: "profile", group: "Outlet", label: "Outlet profile", hint: "Name and contact", icon: Building2 },
-  { id: "ordering", group: "Outlet", label: "Ordering & hours", hint: "Pause, ordering area, open hours", icon: Clock },
-  { id: "channels", group: "Outlet", label: "Order types & payments", hint: "How guests order and pay", icon: Store },
-  { id: "tax", group: "Outlet", label: "Tax & receipts", hint: "GST, UPI and invoice text", icon: Receipt },
-  { id: "kitchen", group: "Outlet", label: "Kitchen & stock", hint: "Alerts, PIN and auto-deduction", icon: Bell },
-  { id: "team", group: "People", label: "Team", hint: "Staff and roles", icon: Users },
-  { id: "account", group: "People", label: "My account", hint: "Profile and password", icon: UserCircle },
-  { id: "activity", group: "People", label: "Activity log", hint: "Who did what", icon: History },
-]
+const SECTIONS = [
+  { id: "profile", label: "Outlet" },
+  { id: "ordering", label: "Ordering and hours" },
+  { id: "channels", label: "Order types and payments" },
+  { id: "tax", label: "Tax and bills" },
+  { id: "kitchen", label: "Kitchen and stock" },
+  { id: "team", label: "Team" },
+  { id: "account", label: "My account" },
+  { id: "activity", label: "Activity log" },
+] as const
+type SectionId = (typeof SECTIONS)[number]["id"]
 
 interface Form {
   name: string
@@ -80,25 +83,24 @@ function fromRestaurant(r: ReturnType<typeof useAdminStore.getState>["restaurant
  * The form is built only from settings that were really read, and rebuilt for another outlet. A form opened on blank values, or kept
  * across an outlet switch, would save blanks (or the other outlet's name and UPI ID) over the real settings.
  */
-export function AdminSettingsPage({ embedded = false }: { embedded?: boolean } = {}) {
+export function AdminSettingsPage() {
   const outletId = useAdminStore((s) => s.restaurant.id)
   const loading = useAdminStore((s) => s.isLoading)
-  if (outletId) return <SettingsForm key={outletId} embedded={embedded} />
+  if (outletId) return <SettingsForm key={outletId} />
   return (
-    <Shell embedded={embedded}>
-      {loading ? (
-        <p role="status" className="flex items-center gap-2 text-sm text-zinc-500"><Loader2 className="h-4 w-4 animate-spin" /> Loading settings…</p>
-      ) : (
-        <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-zinc-300">
-          <span>The settings could not be loaded. Nothing has been changed.</span>
-          <button type="button" onClick={() => void useAdminStore.getState().fetchDashboardData()} className="min-h-10 rounded-lg border border-white/15 px-3 text-white hover:bg-white/10">Try again</button>
-        </div>
-      )}
+    <Shell>
+      <section className="rounded-3xl bg-surface-low">
+        {loading ? (
+          <p role="status" className="flex items-center justify-center gap-2 p-16 text-ink-2"><Loader2 className="h-5 w-5 animate-spin" /> Loading settings…</p>
+        ) : (
+          <EmptyState tone="stop" title="Your settings could not be loaded" action={<Button onClick={() => void useAdminStore.getState().fetchDashboardData()}>Try again</Button>}>Nothing has been changed.</EmptyState>
+        )}
+      </section>
     </Shell>
   )
 }
 
-function SettingsForm({ embedded }: { embedded: boolean }) {
+function SettingsForm() {
   const restaurant = useAdminStore((s) => s.restaurant)
   const updateSettings = useAdminStore((s) => s.updateSettings)
   const user = useAuthStore((s) => s.user)
@@ -106,9 +108,10 @@ function SettingsForm({ embedded }: { embedded: boolean }) {
   const isOwner = !user?.role || user?.role === "SUPER_OWNER"
   const canManage = isOwner || user?.role === "STORE_MANAGER"
 
-  const [section, setSection] = React.useState<SectionId>("profile")
   // Razorpay sends the owner back here after connecting (?payments=connected | error&reason=...): show the result once, then tidy the URL
   const [params, setParams] = useSearchParams()
+  // ?section=tax opens that part, so other screens can send the owner straight to what needs changing
+  const [section, setSection] = React.useState<SectionId>(() => SECTIONS.find((x) => x.id === params.get("section"))?.id ?? "profile")
   const [paymentsTick, setPaymentsTick] = React.useState(0)
   const paymentsResult = params.get("payments")
   const paymentsReason = params.get("reason")
@@ -120,7 +123,7 @@ function SettingsForm({ embedded }: { embedded: boolean }) {
   }, { runOnMount: true })
   React.useEffect(() => {
     if (!paymentsResult) return
-    if (paymentsResult === "connected") toast.success("Razorpay connected. Switch on online payments for this outlet below.")
+    if (paymentsResult === "connected") toast.success("Razorpay connected. Now switch on online payments below.")
     else toast.error(connectErrorText(paymentsReason))
     setParams({}, { replace: true })
   }, [paymentsResult, paymentsReason, setParams])
@@ -146,8 +149,8 @@ function SettingsForm({ embedded }: { embedded: boolean }) {
   // Validation
   const problems = React.useMemo(() => {
     const p: Record<string, string> = {}
-    if (form.name.trim().length < 2) p.name = "Enter the outlet name"
-    if (form.gstin && !GSTIN_RE.test(form.gstin.trim().toUpperCase())) p.gstin = "GSTIN should be 15 characters, like 27AAAAA0000A1Z5"
+    if (form.name.trim().length < 2) p.name = "Enter the name of your outlet"
+    if (form.gstin && !GSTIN_RE.test(form.gstin.trim().toUpperCase())) p.gstin = "A GSTIN has 15 letters and numbers, like 27AAAAA0000A1Z5"
     if (form.fssaiLicense && !/^\d{14}$/.test(form.fssaiLicense.trim())) p.fssai = "The FSSAI licence number has 14 digits"
     if (form.gstPercentage < 0 || form.gstPercentage > 28) p.gst = "Enter a rate between 0 and 28"
     if (form.serviceChargePercentage < 0 || form.serviceChargePercentage > 20) p.service = "Service charge can be 0 to 20%"
@@ -165,7 +168,7 @@ function SettingsForm({ embedded }: { embedded: boolean }) {
     if (fence.enabled && !geofencePoint(fence)) p.geofence = "Ordering area: set the location of your restaurant"
     else if (fence.radiusMeters < GEOFENCE_RADIUS.min || fence.radiusMeters > GEOFENCE_RADIUS.max) p.geofence = `Ordering area: enter a distance from ${GEOFENCE_RADIUS.min} to ${GEOFENCE_RADIUS.max} metres`
     return p
-  }, [form])
+  }, [form, isOwner])
   const firstProblem = Object.values(problems)[0]
 
   const save = async () => {
@@ -218,54 +221,41 @@ function SettingsForm({ embedded }: { embedded: boolean }) {
   const ops = form.ops
 
   return (
-    <Shell embedded={embedded}>
-      {!embedded && (
-        <p className="mb-5 text-sm text-zinc-500">How {form.name || "your outlet"} runs: hours, ordering, payments, tax and the kitchen.</p>
-      )}
-
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-[224px_minmax(0,1fr)] md:gap-6">
-        {/* Section nav: a rounded panel on desktop, a scrolling tab strip on phones */}
-        <nav aria-label="Settings sections" className="md:sticky md:top-2 md:self-start md:rounded-2xl md:border md:border-white/[0.07] md:bg-white/[0.025] md:p-2.5">
-          <ScrollRow role="tablist" aria-label="Settings sections" className="-mx-1 flex gap-1 px-1 pb-1 md:mx-0 md:flex-col md:gap-0.5 md:overflow-visible md:px-0 md:pb-0">
-            {SECTIONS.filter((x) => (x.id === "team" || x.id === "activity" ? canManage : true)).map((s, i, arr) => {
-              const Icon = s.icon
-              const on = section === s.id
-              const startsGroup = i > 0 && s.group !== arr[i - 1].group
-              return (
-                <React.Fragment key={s.id}>
-                  {startsGroup && <span aria-hidden className="mx-2 my-1.5 hidden h-px bg-white/[0.07] md:block" />}
-                  {(i === 0 || startsGroup) && <span aria-hidden className="hidden px-3 pb-1 pt-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-zinc-500 md:block">{s.group}</span>}
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={on}
-                    onClick={() => setSection(s.id)}
-                    className={cn(
-                      "flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[13.5px] transition-colors md:w-full",
-                      on ? "bg-white/[0.09] font-medium text-white" : "text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-200"
-                    )}
-                  >
-                    <Icon className={cn("h-4 w-4 shrink-0", on ? "text-emerald-400" : "text-zinc-500")} />
-                    <span className="whitespace-nowrap">{s.label}</span>
-                  </button>
-                </React.Fragment>
-              )
-            })}
+    <Shell>
+      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-[232px_minmax(0,1fr)] md:gap-6">
+        {/* A list beside the page on a computer, a scrolling row on a phone */}
+        <nav aria-label="Settings sections" className="min-w-0 md:sticky md:top-4">
+          <ScrollRow role="tablist" aria-label="Settings sections" className="-mx-4 flex gap-2 px-4 pb-1 sm:-mx-6 sm:px-6 md:mx-0 md:flex-col md:gap-0.5 md:overflow-visible md:px-0 md:pb-0">
+            {SECTIONS.filter((x) => (x.id === "team" || x.id === "activity" ? canManage : true)).map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                role="tab"
+                aria-selected={section === s.id}
+                onClick={() => setSection(s.id)}
+                className={cn(
+                  "min-h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-left text-[15px] font-semibold md:min-h-12 md:w-full md:px-5",
+                  section === s.id ? "bg-mist text-on-mist" : "text-ink-2 hover:bg-surface-high hover:text-ink max-md:bg-surface-low",
+                )}
+              >
+                {s.label}
+              </button>
+            ))}
           </ScrollRow>
         </nav>
 
         {/* Panel */}
-        <div className="min-w-0 space-y-6">
+        <div className="min-w-0 max-w-3xl space-y-4">
           {section === "profile" && (
-            <Card title="Outlet profile" desc="What guests and your team see.">
-              <Field label="Outlet name" error={problems.name}>
+            <Card title="Outlet" desc="What guests and your team see.">
+              <Field label="Name" error={problems.name}>
                 <Input value={form.name} onChange={(v) => set("name", v)} />
               </Field>
-              <Field label="Area / branch" optional hint="Shown next to the name, e.g. Koregaon Park.">
+              <Field label="Area" optional hint="Shown next to the name.">
                 <Input value={form.branchArea} onChange={(v) => set("branchArea", v)} placeholder="Koregaon Park, Pune" />
               </Field>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label="Phone" optional><Input value={form.phone} onChange={(v) => set("phone", v)} inputMode="tel" /></Field>
+                <Field label="Phone" optional hint="Printed on bills."><Input value={form.phone} onChange={(v) => set("phone", v)} inputMode="tel" /></Field>
                 <Field label="Email" optional><Input value={form.email} onChange={(v) => set("email", v)} type="email" /></Field>
               </div>
             </Card>
@@ -273,133 +263,132 @@ function SettingsForm({ embedded }: { embedded: boolean }) {
 
           {section === "ordering" && (
             <>
-              <Card title="Accepting orders" desc="Pause ordering instantly, for example when the kitchen is overwhelmed or you are closing early.">
+              <Card title="Taking orders" desc="Switch this off when the kitchen is full or you are closing early.">
                 <Switch
                   checked={ops.acceptingOrders}
                   onChange={(v) => setOps({ acceptingOrders: v })}
                   label={ops.acceptingOrders === savedAccepting ? (ops.acceptingOrders ? "Taking orders" : "Ordering is paused") : ops.acceptingOrders ? "Orders open again when you save" : "Ordering pauses when you save"}
-                  desc={ops.acceptingOrders ? "Guests can place orders from their table." : "Guests see your message and cannot place new orders. Existing orders are not affected."}
+                  desc={ops.acceptingOrders ? "Guests can place orders from their table." : "Guests see your message and cannot order. Orders already placed carry on."}
                   tone={ops.acceptingOrders ? "good" : "warn"}
                 />
                 {!ops.acceptingOrders && (
-                  <Field label="Message to guests" optional hint="Shown on the menu while paused.">
+                  <Field label="Message to guests" optional hint="Shown on the menu while you are paused.">
                     <Input value={ops.pausedMessage} onChange={(v) => setOps({ pausedMessage: v })} placeholder="The kitchen is catching up. Please ask our staff to order." maxLength={200} />
                   </Field>
                 )}
-                <Field label="Typical prep time" error={problems.prep} hint="Shown to guests when they track their order.">
+                <Field label="Usual cooking time" error={problems.prep} hint="Guests see this while they wait.">
                   <div className="flex items-center gap-2">
-                    <Input value={String(ops.avgPrepMinutes)} onChange={(v) => setOps({ avgPrepMinutes: Number(v.replace(/\D/g, "")) || 0 })} inputMode="numeric" className="!w-24 text-center" />
-                    <span className="text-sm text-zinc-500">minutes</span>
+                    <Input value={String(ops.avgPrepMinutes)} onChange={(v) => setOps({ avgPrepMinutes: Number(v.replace(/\D/g, "")) || 0 })} inputMode="numeric" className="w-24 text-center" />
+                    <span className="text-[15px] text-ink-2">minutes</span>
                   </div>
                 </Field>
               </Card>
 
               <GeofenceCard value={ops.geofence} onChange={(patch) => setForm((f) => ({ ...f, ops: { ...f.ops, geofence: { ...f.ops.geofence, ...patch } } }))} delivery={ops.orderTypes.delivery} error={problems.geofence} />
 
-              <Card title="Opening hours" desc="Your weekly schedule. Times are in India Standard Time; a closing time earlier than opening means the shift runs past midnight.">
+              <Card title="Opening hours" desc="India time. If you close after midnight, just put the later time, like 1:00 am.">
                 <Switch
                   checked={ops.enforceHours}
                   onChange={(v) => setOps({ enforceHours: v })}
-                  label="Only accept orders during opening hours"
-                  desc={ops.enforceHours ? "Orders outside these hours are blocked automatically." : "Hours are shown for information only; guests can order any time."}
+                  label="Only take orders in these hours"
+                  desc={ops.enforceHours ? "Outside these hours, guests can look at the menu but not order." : "Guests see your hours, and can order at any time."}
                 />
-                <div className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.08]">
+                <ul className="divide-y divide-line">
                   {DAY_ORDER.map(({ key, label }) => {
                     const h = ops.hours[key]
-                    const bad = Boolean(problems[`hours-${key}`])
+                    const problem = problems[`hours-${key}`]
                     const upd = (patch: Partial<typeof h>) => setOps({ hours: { ...ops.hours, [key]: { ...h, ...patch } } as OutletOperations["hours"] })
                     return (
-                      <div key={key} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-                        <span className="w-24 text-[13.5px] text-zinc-300">{label}</span>
-                        <label className="flex items-center gap-2 text-xs text-zinc-500">
-                          <input type="checkbox" checked={!h.closed} onChange={(e) => upd({ closed: !e.target.checked })} className="h-4 w-4 accent-emerald-500" aria-label={`${label} open`} />
-                          {h.closed ? "Closed" : "Open"}
-                        </label>
-                        {!h.closed && (
-                          <div className="ml-auto flex items-center gap-2">
-                            <input type="time" value={h.open} onChange={(e) => upd({ open: e.target.value })} aria-label={`${label} opens`} className={cn("h-9 rounded-lg border bg-white/[0.04] px-2 text-sm text-white outline-none focus:border-emerald-400/50", bad ? "border-rose-400/50" : "border-white/10")} />
-                            <span className="text-zinc-500">to</span>
-                            <input type="time" value={h.close} onChange={(e) => upd({ close: e.target.value })} aria-label={`${label} closes`} className={cn("h-9 rounded-lg border bg-white/[0.04] px-2 text-sm text-white outline-none focus:border-emerald-400/50", bad ? "border-rose-400/50" : "border-white/10")} />
-                          </div>
+                      <li key={key} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5">
+                        <span className="w-24 text-base font-semibold">{label}</span>
+                        <Knob checked={!h.closed} onCheckedChange={(v) => upd({ closed: !v })} aria-label={`${label} open`} />
+                        {h.closed ? <span className="text-[15px] text-ink-2">Closed</span> : (
+                          <span className="ml-auto flex items-center gap-2 max-sm:ml-0 max-sm:w-full">
+                            <BaseInput type="time" value={h.open} onChange={(e) => upd({ open: e.target.value })} aria-label={`${label} opens`} aria-invalid={Boolean(problem)} className="h-11 w-auto min-w-0 px-3 dark:[color-scheme:dark] max-sm:flex-1" />
+                            <span className="text-[15px] text-ink-2">to</span>
+                            <BaseInput type="time" value={h.close} onChange={(e) => upd({ close: e.target.value })} aria-label={`${label} closes`} aria-invalid={Boolean(problem)} className="h-11 w-auto min-w-0 px-3 dark:[color-scheme:dark] max-sm:flex-1" />
+                          </span>
                         )}
-                      </div>
+                        {problem && <p role="alert" className="w-full text-sm font-semibold text-kokum">{problem}</p>}
+                      </li>
                     )
                   })}
-                </div>
-                <button
+                </ul>
+                <Button
                   type="button"
+                  variant="ghost"
+                  className="-ml-4"
                   onClick={() => {
                     const m = ops.hours.mon
                     setOps({ hours: Object.fromEntries(DAY_ORDER.map(({ key }) => [key, { ...m }])) as Record<DayKey, typeof m> })
                   }}
-                  className="text-[13px] text-emerald-300 underline-offset-4 hover:underline"
                 >
-                  Copy Monday’s hours to every day
-                </button>
+                  Use Monday’s hours for every day
+                </Button>
               </Card>
             </>
           )}
 
           {section === "channels" && (
             <>
-              <Card title="Order types" desc="Choose how guests can order from you." error={problems.types}>
-                <Switch checked={ops.orderTypes.dineIn} onChange={(v) => setOps({ orderTypes: { ...ops.orderTypes, dineIn: v } })} label="Dine-in" desc="Scan the table QR, order and pay from the seat." />
-                <Switch checked={ops.orderTypes.takeaway} onChange={(v) => setOps({ orderTypes: { ...ops.orderTypes, takeaway: v } })} label="Takeaway" desc="Guests order ahead and collect at the counter." />
-                <Switch checked={ops.orderTypes.delivery} onChange={(v) => setOps({ orderTypes: { ...ops.orderTypes, delivery: v } })} label="Delivery" desc="Orders delivered to an address you serve." />
+              <Card title="How guests can order" error={problems.types}>
+                <Switch checked={ops.orderTypes.dineIn} onChange={(v) => setOps({ orderTypes: { ...ops.orderTypes, dineIn: v } })} label="Dine-in" desc="Scan the table, order and pay from the seat." />
+                <Switch checked={ops.orderTypes.takeaway} onChange={(v) => setOps({ orderTypes: { ...ops.orderTypes, takeaway: v } })} label="Takeaway" desc="Order ahead, collect at the counter." />
+                <Switch checked={ops.orderTypes.delivery} onChange={(v) => setOps({ orderTypes: { ...ops.orderTypes, delivery: v } })} label="Delivery" desc="To an address you serve." />
                 {ops.orderTypes.delivery && (
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <Field label="Delivery fee (₹)" error={problems.deliveryFee} hint="Added to every delivery order. Use 0 for free delivery.">
-                      <DecimalInput value={ops.delivery.feeRupees} onValue={(n) => setOps({ delivery: { ...ops.delivery, feeRupees: n } })} className="!w-32" />
+                    <Field label="Delivery fee (₹)" error={problems.deliveryFee} hint="0 means free delivery.">
+                      <DecimalInput value={ops.delivery.feeRupees} onValue={(n) => setOps({ delivery: { ...ops.delivery, feeRupees: n } })} className="max-w-32" />
                     </Field>
-                    <Field label="Minimum order for delivery (₹)" error={problems.deliveryMin} hint="Food total before tax. Use 0 for no minimum.">
-                      <DecimalInput value={ops.delivery.minOrderRupees} onValue={(n) => setOps({ delivery: { ...ops.delivery, minOrderRupees: n } })} className="!w-32" />
+                    <Field label="Smallest delivery order (₹)" error={problems.deliveryMin} hint="Food total before tax. 0 means any amount.">
+                      <DecimalInput value={ops.delivery.minOrderRupees} onValue={(n) => setOps({ delivery: { ...ops.delivery, minOrderRupees: n } })} className="max-w-32" />
                     </Field>
                   </div>
                 )}
               </Card>
               <OnlinePaymentsCard isOwner={isOwner} canManage={canManage} online={ops.payments.online} onToggle={(v) => setOps({ payments: { ...ops.payments, online: v } })} refreshKey={paymentsTick} />
-              <Card title="Payment methods" desc="Guests only see the methods you leave on." error={problems.payments}>
-                <Switch checked={ops.payments.upi} onChange={(v) => setOps({ payments: { ...ops.payments, upi: v } })} label="UPI (pay now)" desc="Google Pay, PhonePe, Paytm and CRED, straight to your bank." />
-                <Switch checked={ops.payments.payAtCounter} onChange={(v) => setOps({ payments: { ...ops.payments, payAtCounter: v } })} label="Pay at counter" desc="For dine-in and takeaway guests who prefer to pay staff." />
-                <Switch checked={ops.payments.cod} onChange={(v) => setOps({ payments: { ...ops.payments, cod: v } })} label="Cash on delivery" desc="Collected by your rider on delivery orders." />
+              <Card title="How guests can pay" desc="Guests see only what you leave on." error={problems.payments}>
+                <Switch checked={ops.payments.upi} onChange={(v) => setOps({ payments: { ...ops.payments, upi: v } })} label="UPI" desc="Google Pay, PhonePe, Paytm and others, straight to your bank." />
+                <Switch checked={ops.payments.payAtCounter} onChange={(v) => setOps({ payments: { ...ops.payments, payAtCounter: v } })} label="Pay at counter" desc="Cash or card to your team, for dine-in and takeaway." />
+                <Switch checked={ops.payments.cod} onChange={(v) => setOps({ payments: { ...ops.payments, cod: v } })} label="Cash on delivery" desc="Your rider collects it." />
               </Card>
-              <Card title="Who can settle a bill" desc="Keeping order-taking and money handling with different people is the simplest protection against billing mistakes and theft.">
-                <Switch checked={ops.stewardCanSettle} onChange={(v) => setOps({ stewardCanSettle: v })} label="Let stewards mark bills as paid" desc="Off by default: only the cashier, manager or owner settles. Turn on only for a small team where stewards also take payment. Every change is recorded in the activity log." />
+              <Card title="Who can mark a bill paid">
+                <Switch checked={ops.stewardCanSettle} onChange={(v) => setOps({ stewardCanSettle: v })} label="Let stewards do it" desc="Off is safer: one person takes orders, another takes money. Every change is kept in the activity log." />
               </Card>
-              <Card title="Menu rules">
-                <Switch checked={form.isVegOnly} onChange={(v) => set("isVegOnly", v)} label="Pure vegetarian outlet" desc="Hides non-veg dishes from guests and from new menu items." />
+              <Card title="Your menu">
+                <Switch checked={form.isVegOnly} onChange={(v) => set("isVegOnly", v)} label="Pure vegetarian" desc="Hides non-veg dishes from guests, and from new dishes you add." />
               </Card>
             </>
           )}
 
           {section === "tax" && (
             <>
-              <Card title="GST" desc={isOwner ? "Applied to every guest bill and printed on receipts." : "Applied to every guest bill. Only the owner can change tax details."}>
+              {!isOwner && <Banner tone="quiet" icon={Lock} title="Only the owner can change tax and the UPI ID">You can look, and change the line at the bottom of the bill.</Banner>}
+              <Card title="GST" desc="Added to every bill and printed on it.">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_140px]">
-                  <Field label="GSTIN" optional error={problems.gstin}><Input value={form.gstin} onChange={(v) => set("gstin", v.toUpperCase())} disabled={!isOwner} className="font-mono uppercase" maxLength={15} placeholder="27AAAAA0000A1Z5" /></Field>
+                  <Field label="GSTIN" optional error={problems.gstin}><Input value={form.gstin} onChange={(v) => set("gstin", v.toUpperCase())} disabled={!isOwner} className="uppercase" maxLength={15} placeholder="27AAAAA0000A1Z5" /></Field>
                   <Field label="GST rate (%)" error={problems.gst}><DecimalInput value={form.gstPercentage} onValue={(n) => set("gstPercentage", n)} disabled={!isOwner} /></Field>
                 </div>
-                <Field label="HSN / SAC code" optional hint="9963 is the usual code for restaurant services."><Input value={form.hsnSac} onChange={(v) => set("hsnSac", v)} disabled={!isOwner} className="!w-40 font-mono" maxLength={10} /></Field>
-                <Field label="FSSAI licence number" optional error={problems.fssai} hint="14 digits. The law requires it on every bill; it is printed on yours automatically."><Input value={form.fssaiLicense} onChange={(v) => set("fssaiLicense", v.replace(/\D/g, "").slice(0, 14))} disabled={!isOwner} className="!w-56 font-mono" inputMode="numeric" maxLength={14} placeholder="12345678901234" /></Field>
+                <Field label="SAC code" optional hint="9963 is the usual code for restaurants."><Input value={form.hsnSac} onChange={(v) => set("hsnSac", v)} disabled={!isOwner} className="max-w-40" maxLength={10} /></Field>
+                <Field label="FSSAI number" optional error={problems.fssai} hint="14 digits. The law asks for it on bills, and we print it on yours."><Input value={form.fssaiLicense} onChange={(v) => set("fssaiLicense", v.replace(/\D/g, "").slice(0, 14))} disabled={!isOwner} className="max-w-56" inputMode="numeric" maxLength={14} placeholder="12345678901234" /></Field>
               </Card>
-              <Card title="Service charge" desc="Offered to guests as an optional line they can choose at checkout. By law it is never added to a bill by default, and a guest can remove it before paying. Set 0 to stop offering it.">
-                <Field label="Service charge (%)" error={problems.service} hint="When a guest chooses it, GST is charged on the food, the service charge and any delivery fee together.">
-                  <DecimalInput value={form.serviceChargePercentage} onValue={(n) => set("serviceChargePercentage", n)} disabled={!isOwner} className="!w-32" />
+              <Card title="Service charge" desc="Guests can choose it at checkout. By law it is never added by itself. Put 0 to stop offering it.">
+                <Field label="Percent" error={problems.service} hint="GST is charged on the service charge too.">
+                  <DecimalInput value={form.serviceChargePercentage} onValue={(n) => set("serviceChargePercentage", n)} disabled={!isOwner} className="max-w-32" />
                 </Field>
               </Card>
-              <Card title="Settlement" desc="Where guest payments land.">
-                <Field label="UPI ID" error={problems.upi} hint={isOwner ? "Guests pay this ID directly and Pangat takes no commission. Your cashier confirms each payment." : "Only the owner can change the settlement account."}>
+              <Card title="UPI ID" desc="Guests pay this ID directly. Pangat takes nothing.">
+                <Field label="UPI ID" error={problems.upi} hint={isOwner ? "Your cashier confirms each payment." : "Only the owner can change this."}>
                   <div className="relative">
-                    <Input value={form.upiVpa} onChange={(v) => set("upiVpa", v)} disabled={!isOwner} className="font-mono" autoCapitalize="none" />
-                    {!isOwner && <Lock className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />}
+                    <Input value={form.upiVpa} onChange={(v) => set("upiVpa", v)} disabled={!isOwner} autoCapitalize="none" />
+                    {!isOwner && <Lock className="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-2" />}
                   </div>
                 </Field>
                 <UpiConfirmation savedVpa={restaurant.upiVpa || ""} typedVpa={form.upiVpa} confirmedAt={restaurant.upiVpaConfirmedAt} outletId={restaurant.id} isOwner={isOwner} />
               </Card>
-              <Card title="Receipts" desc="Printed at the bottom of every customer receipt.">
-                <Field label="Footer message" optional hint="e.g. Thank you for dining with us. Follow us @yourcafe.">
-                  <textarea value={ops.receiptFooter} onChange={(e) => setOps({ receiptFooter: e.target.value })} maxLength={240} rows={3} className="w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-[15px] text-white outline-none placeholder:text-zinc-500 focus:border-emerald-400/50" placeholder="Thank you for dining with us!" />
-                  <p className="mt-1 text-right text-xs text-zinc-500">{ops.receiptFooter.length}/240</p>
+              <Card title="Bills">
+                <Field label="Last line on the bill" optional hint={`${ops.receiptFooter.length} of 240 letters`}>
+                  <textarea value={ops.receiptFooter} onChange={(e) => setOps({ receiptFooter: e.target.value })} maxLength={240} rows={3} className="w-full resize-none" placeholder="Thank you for eating with us!" />
                 </Field>
               </Card>
             </>
@@ -407,14 +396,14 @@ function SettingsForm({ embedded }: { embedded: boolean }) {
 
           {section === "kitchen" && (
             <>
-              <Card title="Kitchen alerts" desc="What the kitchen screen does when things happen.">
-                <Switch checked={form.kdsNewOrderAlert} onChange={(v) => set("kdsNewOrderAlert", v)} label="Chime on new orders" desc="Plays a sound on the kitchen display for every new order, paid or not." />
-                <Switch checked={form.orderReadyChime} onChange={(v) => set("orderReadyChime", v)} label="Chime when an order is ready" desc="Alerts front-of-house to collect a finished order." />
-                <Switch checked={form.outOfStockNotification} onChange={(v) => set("outOfStockNotification", v)} label="Out-of-stock alerts" desc="Notifies the team when an item is marked sold out." />
+              <Card title="Kitchen screen">
+                <Switch checked={form.kdsNewOrderAlert} onChange={(v) => set("kdsNewOrderAlert", v)} label="Chime for new orders" desc="A sound on the kitchen screen for every new order, paid or not." />
+                <Switch checked={form.orderReadyChime} onChange={(v) => set("orderReadyChime", v)} label="Chime when food is ready" desc="For the people serving." />
+                <Switch checked={form.outOfStockNotification} onChange={(v) => set("outOfStockNotification", v)} label="Tell the team when a dish sells out" desc="A note goes to your team." />
               </Card>
               <KitchenPinCard outletId={restaurant.id || undefined} />
-              <Card title="Inventory" desc="Keep stock counts honest without extra work.">
-                <Switch checked={form.autoDeductInventory} onChange={(v) => set("autoDeductInventory", v)} label="Deduct ingredients automatically" desc="Each order reduces stock using the dish’s recipe." />
+              <Card title="Stock">
+                <Switch checked={form.autoDeductInventory} onChange={(v) => set("autoDeductInventory", v)} label="Take ingredients off by itself" desc="Each order uses the dish’s recipe." />
               </Card>
             </>
           )}
@@ -431,49 +420,41 @@ function SettingsForm({ embedded }: { embedded: boolean }) {
         </div>
       </div>
 
-      {/* Save bar: only when there is something to save */}
+      {/* The dark bar follows you until you save or undo, so nothing is lost by accident */}
       <div
         className={cn(
-          "z-20 flex items-center justify-between gap-3 border-t border-white/[0.07] bg-[#0c0c0f]/95 px-5 py-3.5 backdrop-blur-xl transition-all duration-300",
-          embedded ? "sticky -bottom-6 -mx-4 mt-6 -mb-6 rounded-b-[1.6rem] sm:-bottom-8 sm:-mx-8 sm:-mb-8 sm:px-8" : "sticky bottom-0 -mx-4 mt-8 sm:-mx-6 sm:px-6",
-          dirty || status !== "idle" ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-full opacity-0"
+          "sticky bottom-3 z-20 mt-6 flex max-w-3xl items-center justify-between gap-3 rounded-[24px] bg-night py-2 pl-5 pr-2 text-on-night shadow-lg transition-[translate,opacity] duration-300 md:ml-[256px]",
+          dirty || status !== "idle" ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-[200%] opacity-0",
         )}
         role="status"
-        // T-071: with nothing changed the hidden bar must not announce "Unsaved changes"
+        // T-071: with nothing changed the hidden bar must not announce "Not saved yet"
         aria-hidden={!(dirty || status !== "idle")}
         inert={!(dirty || status !== "idle")}
       >
-        <div className="flex min-w-0 items-center gap-2 text-sm">
-          {status === "saved" ? (
-            <span className="flex items-center gap-2 text-emerald-300"><CheckCircle2 className="h-4 w-4" /> Settings saved</span>
-          ) : status === "error" ? (
-            <span className="flex min-w-0 items-center gap-2 text-rose-300"><AlertCircle className="h-4 w-4 shrink-0" /> <span className="truncate">{error}</span></span>
-          ) : (
-            <span className="flex items-center gap-2 text-zinc-300"><span className="h-2 w-2 rounded-full bg-amber-300" /> Unsaved changes</span>
-          )}
-        </div>
-        <div className="flex shrink-0 gap-2">
-          <button onClick={discard} disabled={!dirty || saving} className="lp-btn lp-btn-ghost !h-10 !px-4 !text-sm disabled:opacity-40">Discard</button>
-          <button onClick={() => void save()} disabled={!dirty || saving} className="lp-btn lp-btn-primary !h-10 !px-5 !text-sm disabled:opacity-50">
-            {saving ? <><Loader2 className="h-4 w-4 animate-spin" /> Saving…</> : "Save changes"}
-          </button>
-        </div>
+        <p className="flex min-h-11 min-w-0 items-center gap-2 text-[15px] font-semibold leading-5">
+          {status === "saved" ? <><CheckCircle2 className="h-5 w-5 shrink-0" /> Saved. Guests see it now.</> : status === "error" ? <><CircleAlert className="h-5 w-5 shrink-0" /> <span>{error}</span></> : "Not saved yet"}
+        </p>
+        {(dirty || saving) && (
+          <div className="flex shrink-0 gap-1">
+            <button type="button" onClick={discard} disabled={saving} className="min-h-11 rounded-full px-4 text-[15px] font-semibold text-night-act hover:bg-on-night/10">Undo</button>
+            <button type="button" onClick={() => void save()} disabled={saving} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-night-act px-5 text-[15px] font-semibold text-night">
+              {saving && <Loader2 className="h-5 w-5 animate-spin" />} {saving ? "Saving…" : "Save"}
+            </button>
+          </div>
+        )}
       </div>
     </Shell>
   )
 }
 
-/** Embedded (modal): transparent, no own page chrome. Page: same header/padding as every other console screen. */
-function Shell({ embedded, children }: { embedded: boolean; children: React.ReactNode }) {
-  if (embedded) return <div className="lp !bg-transparent text-zinc-100">{children}</div>
+function Shell({ children }: { children: React.ReactNode }) {
   return (
     <PageShell>
-      <PageHeader crumb="Settings" title="Settings" />
-      <div className="lp !bg-transparent w-full flex-1 p-4 text-zinc-100 sm:p-6">{children}</div>
+      <PageHeader title="Settings" />
+      <div className="w-full flex-1 p-4 sm:px-6">{children}</div>
     </PageShell>
   )
 }
-
 
 /** Kitchen display sign-in PIN: shown once configured; never readable back. */
 function KitchenPinCard({ outletId }: { outletId?: string }) {
@@ -505,30 +486,16 @@ function KitchenPinCard({ outletId }: { outletId?: string }) {
 
   const valid = /^\d{4,6}$/.test(pin)
   return (
-    <Card title="Kitchen display PIN" desc="Your kitchen signs in with this PIN and the outlet ID (the last part of your kitchen display link) on the Kitchen PIN tab of the sign-in page. It can only open the kitchen screen.">
-      <div>
-        <label htmlFor="kitchen-pin" className="mb-1.5 block text-[13px] text-zinc-300">{configured ? "Set a new PIN" : "Create a PIN"}</label>
-        <div className="flex flex-col gap-2.5 sm:flex-row">
-          <input
-            id="kitchen-pin"
-            value={pin}
-            onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
-            onKeyDown={(e) => e.key === "Enter" && valid && void save()}
-            inputMode="numeric"
-            autoComplete="off"
-            placeholder="4 to 6 digits"
-            className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 font-mono text-[15px] tracking-[0.3em] text-white outline-none transition-colors placeholder:font-sans placeholder:tracking-normal placeholder:text-zinc-500 focus:border-emerald-400/60 focus:bg-white/[0.06] focus:ring-2 focus:ring-emerald-400/15 sm:max-w-[220px]"
-          />
-          <button type="button" onClick={() => void save()} disabled={saving || !valid || !outletId} className="lp-btn lp-btn-primary !h-11 !px-6 !text-sm disabled:opacity-50 sm:w-auto">
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : configured ? "Change PIN" : "Save PIN"}
-          </button>
+    <Card title="Kitchen PIN" desc="The kitchen signs in with this PIN and your outlet ID, on the Kitchen tab of the sign-in page. It opens the kitchen screen and nothing else.">
+      <form onSubmit={(e) => { e.preventDefault(); if (valid) void save() }}>
+        <label htmlFor="kitchen-pin" className="mb-1.5 block text-[15px] font-semibold leading-5">{configured ? "Set a new PIN" : "Create a PIN"}</label>
+        <div className="flex flex-wrap gap-2">
+          <BaseInput id="kitchen-pin" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="off" placeholder="4 to 6 numbers" className="w-44" />
+          <Button type="submit" variant="secondary" className="h-12" disabled={saving || !valid || !outletId}>{saving && <Loader2 className="h-5 w-5 animate-spin" />} {configured ? "Change PIN" : "Save PIN"}</Button>
         </div>
-        <p className="mt-2 flex items-center gap-1.5 text-xs text-zinc-500">
-          <span className={cn("h-1.5 w-1.5 rounded-full", configured ? "bg-emerald-400" : "bg-amber-300")} />
-          {configured === null ? "Checking…" : configured ? "A kitchen PIN is set. Choose a new one above to replace it." : "No kitchen PIN yet: the kitchen screen can't be opened with a PIN."}
-        </p>
-        {msg && <p role={msg.ok ? "status" : "alert"} className={cn("mt-2 text-xs", msg.ok ? "text-emerald-300" : "text-rose-300")}>{msg.text}</p>}
-      </div>
+        <p className="mt-1.5 text-sm leading-5 text-ink-2">{configured === null ? "Checking…" : configured ? "A PIN is set. A new one replaces it." : "No PIN yet, so the kitchen screen cannot be opened with one."}</p>
+        {msg && <Banner tone={msg.ok ? "good" : "stop"} className="mt-3">{msg.text}</Banner>}
+      </form>
     </Card>
   )
 }

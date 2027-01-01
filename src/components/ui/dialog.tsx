@@ -5,13 +5,18 @@ import { createPortal } from "react-dom"
 import { cn } from "@/lib/utils"
 
 // Simple Dialog implementation
+/** Links the title to its dialog, so a screen reader says the name when it opens */
+const TitleId = React.createContext<string | undefined>(undefined)
+
 interface DialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   children: React.ReactNode
+  /** Two columns side by side */
+  wide?: boolean
 }
 
-const Dialog = ({ open, onOpenChange, children }: DialogProps) => {
+const Dialog = ({ open, onOpenChange, children, wide }: DialogProps) => {
   useEscapeKey(open, () => onOpenChange(false))
   const ref = React.useRef<HTMLDivElement>(null)
   useScrollLock(open)
@@ -20,6 +25,7 @@ const Dialog = ({ open, onOpenChange, children }: DialogProps) => {
   // rail on tablets and desktops. The page's light-mode palette (.df / .lp) is carried over so colours stay the same.
   const anchor = React.useRef<HTMLSpanElement>(null)
   const [theme, setTheme] = React.useState<string | null>(null)
+  const titleId = React.useId()
   React.useLayoutEffect(() => {
     if (!open) return
     const el = anchor.current
@@ -35,15 +41,15 @@ const Dialog = ({ open, onOpenChange, children }: DialogProps) => {
       <span ref={anchor} hidden />
       {theme !== null && createPortal(
         <div className={theme || "plain-dialog"}>
-          <div ref={ref} role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
+          <TitleId.Provider value={titleId}><div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} className="fixed inset-0 z-50 flex items-end justify-center p-2 sm:items-center sm:p-4">
             <div
-              className="fixed inset-0 bg-black/70 backdrop-blur-sm"
+              className="fixed inset-0 bg-black/50"
               onClick={() => onOpenChange(false)}
             />
-            <div className="relative z-50 w-full max-w-[calc(100vw-1.5rem)] sm:max-w-lg">
+            <div className={cn("relative z-50 w-full max-w-[calc(100vw-1rem)]", wide ? "sm:max-w-[860px]" : "sm:max-w-lg")}>
               {children}
             </div>
-          </div>
+          </div></TitleId.Provider>
         </div>,
         document.body,
       )}
@@ -54,7 +60,7 @@ const Dialog = ({ open, onOpenChange, children }: DialogProps) => {
 const DialogContent = ({ className, children, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "bg-[#ffffff] dark:bg-zinc-900 border border-slate-900/[0.08] dark:border-white/[0.08] rounded-2xl shadow-2xl shadow-black/60 p-6 max-h-[88dvh] overflow-y-auto animate-in fade-in-0 zoom-in-95",
+      "max-h-[88dvh] overflow-y-auto rounded-[28px] bg-surface-low p-6 text-ink shadow-[var(--float)] animate-in fade-in-0 slide-in-from-bottom-4 sm:slide-in-from-bottom-0 sm:zoom-in-95",
       className
     )}
     {...props}
@@ -68,15 +74,15 @@ const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
 )
 
 const DialogTitle = ({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
-  <h2 className={cn("text-lg font-semibold text-slate-900 dark:text-zinc-100", className)} {...props} />
+  <h2 id={React.useContext(TitleId)} className={cn("font-heading text-2xl font-semibold leading-[30px] text-ink", className)} {...props} />
 )
 
 const DialogDescription = ({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) => (
-  <p className={cn("text-sm text-zinc-400 mt-1", className)} {...props} />
+  <p className={cn("mt-1 text-base text-ink-2", className)} {...props} />
 )
 
 const DialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("flex justify-end gap-2 mt-6", className)} {...props} />
+  <div className={cn("mt-6 flex flex-wrap justify-end gap-2", className)} {...props} />
 )
 
 interface DialogTriggerProps {

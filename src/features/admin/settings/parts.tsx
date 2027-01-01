@@ -1,39 +1,38 @@
 import * as React from "react"
+import { Input as BaseInput } from "@/components/ui/input"
+import { Banner } from "@/components/ui/status"
+import { Switch as Knob } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 
-export function Card({ title, desc, error, children }: { title: string; desc?: string; error?: string; children: React.ReactNode }) {
+export function Card({ title, desc, error, actions, children }: { title: string; desc?: string; error?: string; actions?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="console-card rounded-2xl p-5 sm:p-6">
-      <h2 className="font-heading text-[1.05rem] font-semibold text-white">{title}</h2>
-      {desc && <p className="mt-1 max-w-[56ch] text-[13.5px] leading-relaxed text-zinc-500">{desc}</p>}
-      {error && <p role="alert" className="mt-3 rounded-lg border border-rose-400/25 bg-rose-400/10 px-3 py-2 text-xs text-rose-300">{error}</p>}
+    <section className="rounded-3xl bg-surface-low p-5 text-ink sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-60">
+          <h2 className="font-heading text-xl font-semibold leading-[26px]">{title}</h2>
+          {desc && <p className="mt-1 max-w-[62ch] text-[15px] leading-[22px] text-ink-2">{desc}</p>}
+        </div>
+        {actions}
+      </div>
+      {error && <Banner tone="stop" className="mt-4">{error}</Banner>}
       <div className="mt-5 space-y-5">{children}</div>
     </section>
   )
 }
 
+/** The label wraps its control, so tapping the words also goes to the field */
 export function Field({ label, hint, error, optional, children }: { label: string; hint?: string; error?: string; optional?: boolean; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1.5 flex items-baseline justify-between text-[13px] text-zinc-300">
-        <span>{label}</span>
-        {optional && <span className="text-xs text-zinc-500">Optional</span>}
-      </span>
+      <span className="mb-1.5 block text-[15px] font-semibold leading-5">{label}{optional && <span className="font-normal text-ink-2"> (optional)</span>}</span>
       {children}
-      {error ? <span className="mt-1.5 block text-xs text-rose-300">{error}</span> : hint ? <span className="mt-1.5 block text-xs text-zinc-500">{hint}</span> : null}
+      {error ? <span className="mt-1.5 block text-sm font-semibold leading-5 text-kokum">{error}</span> : hint ? <span className="mt-1.5 block max-w-[62ch] text-sm leading-5 text-ink-2">{hint}</span> : null}
     </label>
   )
 }
 
-export function Input({ value, onChange, className, ...rest }: { value: string; onChange: (v: string) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange">) {
-  return (
-    <input
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className={cn("h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 text-[15px] text-white outline-none transition-colors placeholder:text-zinc-500 focus:border-emerald-400/60 focus:bg-white/[0.06] focus:ring-2 focus:ring-emerald-400/15 disabled:opacity-50", className)}
-      {...rest}
-    />
-  )
+export function Input({ value, onChange, ...rest }: { value: string; onChange: (v: string) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange">) {
+  return <BaseInput value={value} onChange={(e) => onChange(e.target.value)} {...rest} />
 }
 
 /**
@@ -64,16 +63,16 @@ export function DecimalInput({ value, onValue, ...rest }: { value: number; onVal
   )
 }
 
+/** A switch with what it is called and what will happen, in words. Tapping anywhere on the row works. */
 export function Switch({ checked, onChange, label, desc, tone }: { checked: boolean; onChange: (v: boolean) => void; label: string; desc?: string; tone?: "good" | "warn" }) {
+  const id = React.useId()
   return (
-    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="flex w-full items-start justify-between gap-5 text-left">
+    <div className={cn("flex cursor-pointer items-start justify-between gap-5", tone === "warn" && "rounded-[20px] bg-haldi-soft p-4 text-on-haldi-soft")} onClick={(e) => { if (!(e.target as HTMLElement).closest("button")) onChange(!checked) }}>
       <span className="min-w-0">
-        <span className={cn("block text-[14.5px] font-medium", tone === "warn" ? "text-amber-200" : "text-white")}>{label}</span>
-        {desc && <span className="mt-0.5 block text-[13px] leading-relaxed text-zinc-500">{desc}</span>}
+        <span id={`${id}-l`} className="block text-base font-semibold leading-6">{label}</span>
+        {desc && <span id={`${id}-d`} className={cn("mt-0.5 block max-w-[62ch] text-[15px] leading-[22px]", tone !== "warn" && "text-ink-2")}>{desc}</span>}
       </span>
-      <span className={cn("relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors", checked ? (tone === "warn" ? "bg-amber-400" : "bg-emerald-500") : "bg-white/15")}>
-        <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-[#ffffff] shadow transition-all", checked ? "left-[22px]" : "left-0.5")} />
-      </span>
-    </button>
+      <Knob checked={checked} onCheckedChange={onChange} aria-label={label} aria-describedby={desc ? `${id}-d` : undefined} />
+    </div>
   )
 }

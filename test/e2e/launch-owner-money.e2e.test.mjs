@@ -51,15 +51,15 @@ const subscription = (patch) => async (r) => {
 const billing = async (patch) => {
   const p = await open('/admin/inventory', { routes: [['**/subscriptions/my-subscription', subscription(patch)]] })
   await p.getByRole('button', { name: /Manage/ }).click()
-  const d = p.getByRole('dialog', { name: 'Plan and billing' })
-  await d.getByText('Current plan').waitFor()
-  return d
+  await p.waitForURL(/\/admin\/subscription/)
+  await p.getByText('Payment method').waitFor()
+  return p
 }
-const row = (d, label) => d.getByText(label, { exact: true }).locator('xpath=../..')
-const adjust = (p, name) => p.getByRole('row', { name: new RegExp(name) }).getByRole('button', { name: 'Adjust' }).click()
+const row = (d, label) => d.getByText(label, { exact: true }).locator('xpath=..')
+const adjust = (p, name) => p.getByRole('row', { name: new RegExp(name) }).getByRole('button', { name: /^Correct/ }).click()
 const recipe = async (p) => {
   await p.getByRole('tab', { name: /Recipes/ }).click()
-  await p.getByRole('row', { name: new RegExp(dish.name) }).getByRole('button', { name: /Recipe/ }).click()
+  await p.getByRole('row', { name: new RegExp(dish.name) }).getByRole('button', { name: /recipe/ }).click()
   return p.getByRole('dialog')
 }
 /** WCAG contrast of an element's text against what is really painted behind it */
@@ -89,25 +89,25 @@ after(async () => { await browser?.close() })
 describe('Inventory', () => {
   it('the first ingredient can be received straight after it was added', async () => {
     const p = await open('/admin/inventory')
-    await p.getByRole('button', { name: 'Add Ingredient' }).click()
-    await p.getByLabel('Ingredient Name *').fill('Desi Eggs')
-    await p.getByLabel('Unit of Measure *').selectOption('PIECE')
+    await p.getByRole('button', { name: 'Add ingredient' }).first().click()
+    await p.getByLabel('Name', { exact: true }).fill('Desi Eggs')
+    await p.getByLabel('Measured in').selectOption('PIECE')
     await p.getByRole('dialog').getByRole('button', { name: /^(Add|Create|Save)/ }).click()
     await p.getByRole('cell', { name: 'Desi Eggs', exact: true }).waitFor()
     oil = await ingredient('Mustard Oil', 'LITRE', 5)
-    await p.getByRole('button', { name: 'Receive Delivery' }).click()
-    await p.getByRole('dialog').getByPlaceholder('Qty').fill('30')
-    await p.getByRole('button', { name: /^Receive stock/ }).click()
-    await p.getByRole('cell', { name: '30 PIECE', exact: true }).waitFor({ timeout: 5000 })
+    await p.getByRole('button', { name: 'Receive delivery' }).click()
+    await p.getByRole('dialog').getByLabel(/^Amount/).fill('30')
+    await p.getByRole('button', { name: 'Add to stock' }).click()
+    await p.getByRole('cell', { name: '30 pieces', exact: true }).waitFor({ timeout: 5000 })
   })
   it('says it is loading, not that there is nothing', async () => {
     for (const size of [DESKTOP, PHONE]) {
       let release
       const held = new Promise((r) => { release = r })
       const p = await open('/admin/inventory', { size, routes: [['**/inventory/ingredients?*', async (r) => { await held; await r.continue() }]] })
-      await p.getByRole('heading', { name: /Kitchen Inventory/ }).waitFor()
+      await p.getByRole('heading', { name: 'Stock', exact: true }).waitFor()
       await p.waitForTimeout(500)
-      assert.equal(await p.getByText('No ingredients found').filter({ visible: true }).count(), 0)
+      assert.equal(await p.getByText(/No ingredients found|Start with your five biggest costs/).filter({ visible: true }).count(), 0)
       release()
       await p.getByText('Mustard Oil').filter({ visible: true }).waitFor()
     }
@@ -119,26 +119,26 @@ describe('Inventory', () => {
       await text.waitFor()
       assert.ok(await contrast(text) >= 4.5, `${theme} ${await contrast(text)}`)
       assert.ok(await contrast(p.getByRole('button', { name: 'Try again' })) >= 4.5, theme)
-      assert.equal(await p.getByText('No ingredients found').filter({ visible: true }).count(), 0)
+      assert.equal(await p.getByText(/No ingredients found|Start with your five biggest costs/).filter({ visible: true }).count(), 0)
     }
   })
   it('a ledger that cannot be loaded says so and can be tried again', async () => {
     const p = await open('/admin/inventory')
     await p.route('**/inventory/movements?*', fail(400, 'Ledger broke'))
-    await p.getByRole('tab', { name: /Ledger/ }).click()
+    await p.getByRole('tab', { name: 'History' }).click()
     await p.getByRole('alert').getByText('Ledger broke').waitFor({ timeout: 5000 })
     assert.equal(await p.getByText(/No stock movements/).count(), 0)
     await p.unroute('**/inventory/movements?*')
     await p.getByRole('alert').getByRole('button', { name: 'Try again' }).click()
-    await p.getByRole('cell', { name: 'Desi Eggs', exact: true }).first().waitFor()
+    await p.getByRole('listitem').filter({ hasText: 'Desi Eggs' }).first().waitFor()
   })
   it('an amount typed for one ingredient is not there for the next one', async () => {
     const p = await open('/admin/inventory')
     await adjust(p, 'Desi Eggs')
     await p.getByRole('dialog').getByRole('spinbutton').fill('12')
-    await p.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+    await p.getByRole('dialog').getByRole('button', { name: 'Not now' }).click()
     await adjust(p, 'Mustard Oil')
-    await p.getByRole('dialog').getByText('Mustard Oil').waitFor()
+    await p.getByRole('dialog').getByRole('heading', { name: /Mustard Oil/ }).waitFor()
     assert.equal(await p.getByRole('dialog').getByRole('spinbutton').inputValue(), '')
   })
   it('a new recipe starts in the unit of its ingredient, and saves', async () => {
@@ -148,12 +148,12 @@ describe('Inventory', () => {
     await unit.waitFor()
     assert.equal(await unit.inputValue(), 'PIECE')
     assert.equal(await d.getByRole('spinbutton').inputValue(), '1')
-    await d.getByRole('button', { name: /Add Ingredient/ }).click()
+    await d.getByRole('button', { name: /Add another ingredient/ }).click()
     await d.getByRole('combobox').nth(2).selectOption(oil.id)
     assert.equal(await d.getByRole('combobox').nth(3).inputValue(), 'LITRE')
     await d.getByRole('spinbutton').nth(1).fill('0.05')
-    await d.getByRole('button', { name: 'Save Recipe (v1)' }).click()
-    await p.getByText('Active (v1)').first().waitFor({ timeout: 5000 })
+    await d.getByRole('button', { name: 'Save recipe' }).click()
+    await p.getByText('Recipe on').first().waitFor({ timeout: 5000 })
   })
   it('a recipe that cannot be loaded is not offered as a new one', async () => {
     const p = await open('/admin/inventory')
@@ -164,7 +164,7 @@ describe('Inventory', () => {
     assert.equal(await d.getByRole('button', { name: /^Save/ }).count(), 0)
     await p.unroute('**/inventory/recipes/**')
     await d.getByRole('button', { name: 'Try again' }).click()
-    await d.getByRole('button', { name: 'Save as Version v2' }).waitFor()
+    await d.getByRole('button', { name: 'Remove this recipe' }).waitFor() // the saved recipe is there again, not an empty new one
   })
   it('what is typed in a recipe survives a dish selling out elsewhere', async () => {
     const p = await open('/admin/inventory')
@@ -193,11 +193,11 @@ describe('Plan and billing', () => {
     for (const status of ['CANCELLED', 'EXPIRED']) {
       const d = await billing({ status, currentPeriodEnd: new Date(Date.now() - 864e5).toISOString() })
       assert.equal(await d.getByText('Next payment').count(), 0, status)
-      assert.equal(await d.getByText('Next billing date').count(), 0, status)
+      assert.equal(await d.getByText('Renews on').count(), 0, status)
       await d.getByText('Ended on').waitFor()
     }
   })
-  it('with renewal turned off, promises no payment in the pop-up or on the page', async () => {
+  it('with renewal turned off, promises no payment from the menu or on the page', async () => {
     const patch = { status: 'ACTIVE', razorpaySubscriptionId: 'sub_x', cancelAtPeriodEnd: true, currentPeriodEnd: periodEnd }
     const d = await billing(patch)
     assert.equal(await d.getByText('Next payment').count(), 0)
@@ -214,14 +214,14 @@ describe('Plan and billing', () => {
   it('a feature that is not in the plan is explained readably and fits a phone', async () => {
     for (const theme of ['light', 'dark']) {
       const p = await open('/admin/inventory', { size: PHONE, theme, routes: [['**/inventory/ingredients?*', fail(402, 'Inventory is not in your plan.')]] })
-      for (const t of ['Not included in your plan', 'Inventory is not in your plan.', 'View plans & billing']) {
-        const el = p.getByRole('alert').filter({ hasText: 'Not included' }).getByText(t, { exact: true })
+      for (const t of ['This is not in your plan', 'Inventory is not in your plan.', 'See plans']) {
+        const el = p.getByRole('alert').filter({ hasText: 'This is not in your plan' }).getByText(t, { exact: true })
         await el.waitFor()
         assert.ok(await contrast(el) >= 4.5, `${theme} "${t}" ${await contrast(el)}`)
       }
-      const box = await p.getByRole('alert').filter({ hasText: 'Not included' }).boundingBox()
+      const box = await p.getByRole('alert').filter({ hasText: 'This is not in your plan' }).boundingBox()
       assert.ok(box.x >= 12 && box.x + box.width <= 378, 'does not touch the edges')
-      const button = p.getByRole('button', { name: 'View plans & billing' })
+      const button = p.getByRole('button', { name: 'See plans' })
       assert.notEqual(await button.evaluate((e) => getComputedStyle(e).backgroundColor), 'rgba(0, 0, 0, 0)', 'looks like a button')
     }
   })

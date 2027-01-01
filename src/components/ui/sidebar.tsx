@@ -127,7 +127,7 @@ const SidebarProvider = ({ children, defaultCollapsed = false }: SidebarProvider
 
   return (
     <SidebarContext.Provider value={value}>
-      <div className="flex h-dvh overflow-hidden bg-zinc-50 dark:bg-[#050506] text-zinc-900 dark:text-zinc-100">{children}</div>
+      <div className="flex h-dvh overflow-hidden bg-surface text-ink">{children}</div>
     </SidebarContext.Provider>
   )
 }
@@ -142,7 +142,7 @@ const Sidebar = ({ className, children, ...props }: React.HTMLAttributes<HTMLDiv
       <>
         <div
           className={cn(
-            "fixed inset-0 z-40 bg-black/60 backdrop-blur-sm transition-opacity duration-300",
+            "fixed inset-0 z-40 bg-black/50 transition-opacity duration-300",
             mobileOpen ? "opacity-100" : "pointer-events-none opacity-0"
           )}
           onClick={closeMobile}
@@ -154,7 +154,7 @@ const Sidebar = ({ className, children, ...props }: React.HTMLAttributes<HTMLDiv
           aria-hidden={!mobileOpen}
           inert={!mobileOpen}
           className={cn(
-            "fixed inset-y-0 left-0 z-50 flex h-full w-[19rem] max-w-[86vw] flex-col border-r border-zinc-200 bg-white shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] dark:border-white/[0.07] dark:bg-[#09090b]",
+            "fixed inset-y-0 left-0 z-50 flex h-full w-[19rem] max-w-[86vw] flex-col rounded-r-[28px] bg-surface-mid shadow-[var(--float)] transition-transform duration-[280ms] ease-[var(--ease)]",
             mobileOpen ? "translate-x-0" : "-translate-x-full"
           )}
         >
@@ -169,9 +169,9 @@ const Sidebar = ({ className, children, ...props }: React.HTMLAttributes<HTMLDiv
       aria-label="Navigation"
       data-state={collapsed ? "collapsed" : "expanded"}
       className={cn(
-        "relative z-30 flex h-full shrink-0 flex-col border-r border-zinc-200 bg-white transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] dark:border-white/[0.07] dark:bg-[#09090b]",
+        "relative z-30 flex h-full shrink-0 flex-col bg-surface-mid transition-[width] duration-[280ms] ease-[var(--ease)]",
         // collapsed rail must not clip popovers (account menu) that open beside it
-        collapsed ? "w-[68px] overflow-visible" : "w-64 overflow-hidden",
+        collapsed ? "w-24 overflow-visible" : "w-64 overflow-hidden",
         className
       )}
       {...props}
@@ -186,7 +186,7 @@ const SidebarHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElem
   return (
     <div
       className={cn(
-        "flex shrink-0 items-center border-b border-zinc-200 py-4 dark:border-white/[0.07]",
+        "flex shrink-0 items-center py-4",
         collapsed ? "justify-center px-2" : "px-4",
         className
       )}
@@ -200,7 +200,7 @@ const SidebarContent = ({ className, ...props }: React.HTMLAttributes<HTMLDivEle
 )
 
 const SidebarFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("shrink-0 border-t border-zinc-200 p-3 dark:border-white/[0.07]", className)} {...props} />
+  <div className={cn("shrink-0 p-3", className)} {...props} />
 )
 
 const SidebarGroup = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
@@ -210,11 +210,11 @@ const SidebarGroup = ({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
 const SidebarGroupLabel = ({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) => {
   const { collapsed } = useSidebar()
   // Collapsed: a hairline replaces the label so groups stay visually separated
-  if (collapsed) return <div className="mx-3 mb-2 mt-1 h-px bg-zinc-200 dark:bg-white/[0.07]" aria-hidden />
+  if (collapsed) return <div className="mx-5 mb-2 mt-1 h-px bg-line" aria-hidden />
   return (
     <p
       className={cn(
-        "mb-1 px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-zinc-500",
+        "mb-1 px-4 py-1 text-sm font-medium text-ink-2",
         className
       )}
       {...props}
@@ -233,25 +233,34 @@ const SidebarMenuItem = ({ className, ...props }: React.HTMLAttributes<HTMLLIEle
 interface SidebarMenuButtonProps extends Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "onClick"> {
   isActive?: boolean
   tooltip?: string
+  /** One word shown under the icon on the narrow rail */
+  short?: string
   /** When set, renders a real link (right-click / middle-click / open in new tab all work) */
   href?: string
   onClick?: (e: React.MouseEvent<HTMLElement>) => void
 }
 
+/** Shared look of a menu entry: a pill, filled when it is the page you are on. */
+// eslint-disable-next-line react-refresh/only-export-components
+export const NAV_ITEM = "group/nav relative flex min-h-12 w-full cursor-pointer select-none items-center gap-3 rounded-full px-4 py-2 text-[15px] font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-leaf [&_svg]:h-5 [&_svg]:w-5"
+// eslint-disable-next-line react-refresh/only-export-components
+export const NAV_ON = "bg-mist font-semibold text-on-mist"
+// eslint-disable-next-line react-refresh/only-export-components
+export const NAV_OFF = "text-ink-2 hover:bg-surface-high hover:text-ink"
+/** Tablet rail: icon with one word under it */
+// eslint-disable-next-line react-refresh/only-export-components
+export const NAV_RAIL = "min-h-14 flex-col justify-center gap-0.5 !rounded-[20px] px-0.5 py-1.5 text-center text-[13px] leading-4"
+
 /** True for a plain left click, i.e. not "open in new tab/window" gestures. */
 const isPlainClick = (e: React.MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey
 
 const SidebarMenuButton = React.forwardRef<HTMLElement, SidebarMenuButtonProps>(
-  ({ className, isActive, children, tooltip, href, onClick, target, ...props }, ref) => {
+  ({ className, isActive, children, tooltip, short, href, onClick, target, ...props }, ref) => {
     const { collapsed } = useSidebar()
     const cls = cn(
-      "group/nav relative flex min-h-[44px] w-full cursor-pointer select-none items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all duration-200",
-      "hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-white/[0.05] dark:hover:text-white",
-      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70",
-      isActive
-        ? "bg-zinc-900/[0.06] font-semibold text-zinc-900 before:absolute before:bottom-2.5 before:left-0 before:top-2.5 before:w-[3px] before:rounded-full before:bg-emerald-400 before:content-[''] dark:bg-white/[0.08] dark:text-white [&_svg]:text-emerald-500 dark:[&_svg]:text-emerald-400"
-        : "text-zinc-600 dark:text-zinc-400",
-      collapsed && "justify-center px-0",
+      NAV_ITEM,
+      isActive ? NAV_ON : NAV_OFF,
+      collapsed && NAV_RAIL,
       className
     )
     const wrap = (node: React.ReactElement) =>
@@ -288,12 +297,14 @@ const SidebarMenuButton = React.forwardRef<HTMLElement, SidebarMenuButtonProps>(
           }}
         >
           {children}
+          {collapsed && short && <span className="max-w-full truncate">{short}</span>}
         </a>
       )
     }
     return wrap(
       <button ref={ref as React.Ref<HTMLButtonElement>} type="button" {...common} onClick={onClick}>
         {children}
+        {collapsed && short && <span className="max-w-full truncate">{short}</span>}
       </button>
     )
   }
@@ -312,12 +323,12 @@ const SidebarTrigger = ({ className, ...props }: React.ButtonHTMLAttributes<HTML
       aria-label={expanded ? "Close sidebar" : "Open sidebar"}
       aria-expanded={expanded}
       className={cn(
-        "flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.07] dark:hover:text-white",
+        "flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-2 hover:bg-surface-high hover:text-ink",
         className
       )}
       {...props}
     >
-      <PanelLeft className="h-[18px] w-[18px]" />
+      <PanelLeft className="h-5 w-5" />
     </button>
     </Tooltip>
   )

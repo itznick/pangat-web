@@ -1,6 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Loader2, CheckCircle2, AlertCircle } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Field, selectClass } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { Banner } from '@/components/ui/status'
 import { api, errMsg } from '@/lib/api'
 import { LegalLayout, Section, ul } from './LegalLayout'
 import { useCompliance } from './usePlatformConfig'
@@ -14,32 +18,30 @@ const KINDS = [
   { v: 'NOMINATE', l: 'I want to nominate someone to act for me' },
 ] as const
 
-const field = 'h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 text-[15px] text-white placeholder:text-zinc-500 outline-none focus:border-emerald-400/60'
-
 export function PrivacyPage() {
   const c = useCompliance()
   const officer = c.grievanceOfficer
   return (
-    <LegalLayout title="Privacy Policy" updated={`${new Date(c.policyVersion).toLocaleDateString('en-IN', { dateStyle: 'long' })} (version ${c.policyVersion})`}>
+    <LegalLayout title="Privacy policy" updated={`${new Date(c.policyVersion).toLocaleDateString('en-IN', { dateStyle: 'long' })} (version ${c.policyVersion})`}>
       <p>
         This policy explains what personal information Pangat handles, why, who sees it, how long we keep it, and how you can control it. We follow India&rsquo;s Digital Personal Data Protection Act, 2023 and the rules made under it. We try to write this in plain language. If anything is unclear, ask us (see &ldquo;Contact the grievance officer&rdquo; below).
       </p>
 
       <Section title="Who is responsible for your data">
-        <p>Pangat is a software service run by <strong className="text-white">{c.legalName}</strong>{c.registeredAddress ? `, ${c.registeredAddress}` : ''}. There are two situations:</p>
+        <p>Pangat is a software service run by <strong className="font-semibold">{c.legalName}</strong>{c.registeredAddress ? `, ${c.registeredAddress}` : ''}. There are two situations:</p>
         <ul className={ul}>
-          <li><strong className="text-white">You order food at a restaurant that uses Pangat.</strong> The restaurant decides why your name, phone number or email is collected (to confirm, prepare, serve and bill your order). Pangat stores and processes it for the restaurant, under the restaurant&rsquo;s instructions.</li>
-          <li><strong className="text-white">You are a restaurant owner or team member, or you ask us for a demo.</strong> Pangat decides how that information is used, and is responsible for it.</li>
+          <li><strong className="font-semibold">You order food at a restaurant that uses Pangat.</strong> The restaurant decides why your name, phone number or email is collected (to confirm, prepare, serve and bill your order). Pangat stores and processes it for the restaurant, under the restaurant&rsquo;s instructions.</li>
+          <li><strong className="font-semibold">You are a restaurant owner or team member, or you ask us for a demo.</strong> Pangat decides how that information is used, and is responsible for it.</li>
         </ul>
       </Section>
 
       <Section title="What we collect and why">
         <ul className={ul}>
-          <li><strong className="text-white">Diners:</strong> your mobile number and email when you order, so the restaurant knows the order is real and who placed it: we email you a code and your order is sent once you enter it. Also your name for takeaway and delivery, your address for delivery, what you ordered and its price, and any feedback you choose to write. If you prefer not to give these, a staff member can take your order.</li>
-          <li><strong className="text-white">Your location, only at some restaurants and only when you order:</strong> a restaurant can choose to take orders only from guests who are there. Your browser then asks for your permission, and we compare your position with the restaurant&rsquo;s once, when you place the order. We do not store it, share it with the restaurant or track you. If you prefer not to share it, ask a staff member to take your order.</li>
-          <li><strong className="text-white">Restaurant owners and team:</strong> name, email, phone number, role, sign-in history (time, device, network address) and the actions you take in the console, which we keep as a security record.</li>
-          <li><strong className="text-white">People who ask for a demo:</strong> name, restaurant name, phone number and city, so we can contact you about Pangat.</li>
-          <li><strong className="text-white">Not collected:</strong> card numbers (payments go through the payment provider, or straight to the restaurant by UPI), contacts, or anything else from your phone.</li>
+          <li><strong className="font-semibold">Diners:</strong> your mobile number and email when you order, so the restaurant knows the order is real and who placed it: we email you a code and your order is sent once you enter it. Also your name for takeaway and delivery, your address for delivery, what you ordered and its price, and any feedback you choose to write. If you prefer not to give these, a staff member can take your order.</li>
+          <li><strong className="font-semibold">Your location, only at some restaurants and only when you order:</strong> a restaurant can choose to take orders only from guests who are there. Your browser then asks for your permission, and we compare your position with the restaurant&rsquo;s once, when you place the order. We do not store it, share it with the restaurant or track you. If you prefer not to share it, ask a staff member to take your order.</li>
+          <li><strong className="font-semibold">Restaurant owners and team:</strong> name, email, phone number, role, sign-in history (time, device, network address) and the actions you take in the console, which we keep as a security record.</li>
+          <li><strong className="font-semibold">People who ask for a demo:</strong> name, restaurant name, phone number and city, so we can contact you about Pangat.</li>
+          <li><strong className="font-semibold">Not collected:</strong> card numbers (payments go through the payment provider, or straight to the restaurant by UPI), contacts, or anything else from your phone.</li>
         </ul>
         <p>We do not sell personal data and do not use it for advertising.</p>
       </Section>
@@ -94,15 +96,15 @@ export function PrivacyPage() {
 
       <Section id="officer" title="Contact the grievance officer">
         <p>
-          <strong className="text-white">{officer.name}</strong>, Grievance Officer, {c.legalName}
-          {officer.email ? <> &middot; <a className="text-emerald-300 hover:underline" href={`mailto:${officer.email}`}>{officer.email}</a></> : null}
-          {officer.phone ? <> &middot; <a className="text-emerald-300 hover:underline" href={`tel:${officer.phone}`}>{officer.phone}</a></> : null}
+          <strong className="font-semibold">{officer.name}</strong>, Grievance Officer, {c.legalName}
+          {officer.email ? <>, <a className="font-semibold text-leaf underline underline-offset-2" href={`mailto:${officer.email}`}>{officer.email}</a></> : null}
+          {officer.phone ? <>, <a className="font-semibold text-leaf underline underline-offset-2" href={`tel:${officer.phone}`}>{officer.phone}</a></> : null}
         </p>
-        {!officer.email && <p className="text-zinc-400">Use the form below to reach the officer directly.</p>}
+        {!officer.email && <p>Use the form below to reach the officer directly.</p>}
       </Section>
 
       <Section title="Changes to this policy">
-        <p>When we change this policy in a way that affects you, we will update the date and version at the top and, where the change matters, tell you before it applies. Read our <Link to="/terms" className="text-emerald-300 hover:underline">Terms of Service</Link> too.</p>
+        <p>When we change this policy in a way that affects you, we will update the date and version at the top and, where the change matters, tell you before it applies. Read our <Link to="/terms" className="font-semibold text-leaf underline underline-offset-2">Terms of Service</Link> too.</p>
       </Section>
 
       <RequestForm />
@@ -137,41 +139,34 @@ function RequestForm() {
   }
 
   return (
-    <section id="request" className="scroll-mt-24 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-7">
-      <h2 className="font-heading text-[1.25rem] font-semibold text-white">Make a request about your data</h2>
-      <p className="mt-1 text-[13.5px] text-zinc-400">Goes to our grievance officer. We reply within {c.responseDays} days.</p>
+    <section id="request" className="scroll-mt-6 rounded-3xl bg-surface-low p-5 text-base sm:p-6">
+      <h2 className="font-heading text-[22px] font-semibold leading-7">Make a request about your data</h2>
+      <p className="mt-1 text-[15px] leading-5 text-ink-2">Goes to our grievance officer. We reply within {c.responseDays} days.</p>
       {done ? (
-        <div role="status" className="mt-6 flex items-start gap-3 rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-4 text-emerald-100">
-          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
-          <div>
-            <p className="font-medium">We received your request.</p>
-            <p className="mt-1 text-[14px]">Your reference is <span className="font-mono font-semibold">{done.reference}</span>. Keep it to ask about progress. We will reply within {done.dueDays} days.</p>
-          </div>
-        </div>
+        <Banner tone="good" title="We received your request" className="mt-5">
+          Your reference is <span className="font-semibold tabular-nums">{done.reference}</span>. Keep it to ask about progress. We will reply within {done.dueDays} days.
+        </Banner>
       ) : (
-        <form onSubmit={submit} className="mt-6 space-y-4">
-          <label className="block">
-            <span className="mb-1.5 block text-[13px] text-zinc-400">What would you like to do?</span>
-            <select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)} className={field}>
-              {KINDS.map((k) => <option key={k.v} value={k.v} className="bg-zinc-900">{k.l}</option>)}
+        <form onSubmit={submit} className="mt-5 space-y-4">
+          <Field label="What would you like to do?" htmlFor="pr-kind">
+            <select id="pr-kind" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)} className={selectClass}>
+              {KINDS.map((k) => <option key={k.v} value={k.v}>{k.l}</option>)}
             </select>
-          </label>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block"><span className="mb-1.5 block text-[13px] text-zinc-400">Your name</span><input value={name} onChange={(e) => setName(e.target.value)} className={field} required maxLength={120} autoComplete="name" /></label>
-            <label className="block"><span className="mb-1.5 block text-[13px] text-zinc-400">Email or phone to reach you</span><input value={contact} onChange={(e) => setContact(e.target.value)} className={field} required maxLength={180} autoComplete="email" /></label>
+          </Field>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Your name" htmlFor="pr-name"><Input id="pr-name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} autoComplete="name" /></Field>
+            <Field label="Email or phone to reach you" htmlFor="pr-contact"><Input id="pr-contact" value={contact} onChange={(e) => setContact(e.target.value)} required maxLength={180} autoComplete="email" /></Field>
           </div>
-          <label className="block"><span className="mb-1.5 block text-[13px] text-zinc-400">Restaurant you dealt with (optional)</span><input value={restaurant} onChange={(e) => setRestaurant(e.target.value)} className={field} maxLength={120} /></label>
-          <label className="block"><span className="mb-1.5 block text-[13px] text-zinc-400">Details (optional). For example the phone number or order you used.</span><textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4} maxLength={2000} className={`${field} h-auto py-3`} /></label>
+          <Field label="Restaurant you dealt with" optional htmlFor="pr-restaurant"><Input id="pr-restaurant" value={restaurant} onChange={(e) => setRestaurant(e.target.value)} maxLength={120} /></Field>
+          <Field label="Details" optional htmlFor="pr-message" hint="For example the phone number or order you used."><textarea id="pr-message" value={message} onChange={(e) => setMessage(e.target.value)} rows={4} maxLength={2000} className="w-full rounded-[14px] px-4 py-3" /></Field>
           {/* honeypot */}
           <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden"><label>Website<input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} /></label></div>
-          <label className="flex items-start gap-3 text-[13.5px] text-zinc-300">
-            <input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} className="mt-1 h-4 w-4 accent-emerald-500" />
+          <label className="flex cursor-pointer items-start gap-3 text-sm leading-5">
+            <input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-leaf" />
             <span>The details I gave are correct, and I am asking about my own data (or I am allowed to ask on the person&rsquo;s behalf).</span>
           </label>
-          {error && <div role="alert" className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-[13px] text-rose-300"><AlertCircle className="h-4 w-4 shrink-0" />{error}</div>}
-          <button type="submit" disabled={busy || !confirm || !name || !contact} className="lp-btn lp-btn-primary !h-12 disabled:cursor-not-allowed disabled:opacity-40">
-            {busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Sending…</> : 'Send request'}
-          </button>
+          {error && <Banner tone="stop">{error}</Banner>}
+          <Button type="submit" size="lg" disabled={busy || !confirm || !name || !contact}>{busy && <Loader2 className="h-5 w-5 animate-spin" />} {busy ? 'Sending…' : 'Send request'}</Button>
         </form>
       )}
     </section>

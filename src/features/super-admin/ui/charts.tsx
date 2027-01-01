@@ -79,10 +79,10 @@ export function LineChart({ labels, series, height = 240, format = (n) => n.toLo
         {ticks.map((t) => (
           <g key={t}>
             <line x1={pad.l} x2={width - pad.r} y1={y(t)} y2={y(t)} stroke="var(--sa-grid)" strokeWidth={1} />
-            <text x={pad.l - 8} y={y(t) + 4} textAnchor="end" fontSize={10.5} fill="var(--sa-muted)">{format(t).replace(/\.0+$/, '')}</text>
+            <text x={pad.l - 8} y={y(t) + 4} textAnchor="end" fontSize={12} fill="var(--sa-muted)">{format(t).replace(/\.0+$/, '')}</text>
           </g>
         ))}
-        {labels.map((l, i) => (i % labelEvery === 0 ? <text key={i} x={x(i)} y={height - 6} textAnchor="middle" fontSize={10.5} fill="var(--sa-muted)">{l}</text> : null))}
+        {labels.map((l, i) => (i % labelEvery === 0 ? <text key={i} x={x(i)} y={height - 6} textAnchor="middle" fontSize={12} fill="var(--sa-muted)">{l}</text> : null))}
         {!empty &&
           series.map((s, si) => {
             const color = s.color ?? (si === 0 ? BRAND : SERIES[si])
@@ -90,15 +90,7 @@ export function LineChart({ labels, series, height = 240, format = (n) => n.toLo
             return (
               <g key={s.name} opacity={s.muted ? 0.75 : 1}>
                 {area && si === 0 && !s.muted && n > 1 && (
-                  <>
-                    <defs>
-                      <linearGradient id={`sa-area-${ariaLabel.replace(/\W/g, '')}`} x1="0" x2="0" y1="0" y2="1">
-                        <stop offset="0%" stopColor={color} stopOpacity={0.28} />
-                        <stop offset="100%" stopColor={color} stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <polygon points={`${x(0)},${y(0)} ${pts} ${x(n - 1)},${y(0)}`} fill={`url(#sa-area-${ariaLabel.replace(/\W/g, '')})`} />
-                  </>
+                  <polygon points={`${x(0)},${y(0)} ${pts} ${x(n - 1)},${y(0)}`} fill={color} fillOpacity={0.1} />
                 )}
                 {n === 1 ? <circle cx={x(0)} cy={y(s.data[0])} r={4} fill={color} /> : <polyline points={pts} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={s.dashed ? '5 4' : undefined} />}
               </g>
@@ -114,15 +106,15 @@ export function LineChart({ labels, series, height = 240, format = (n) => n.toLo
         )}
         <rect x={pad.l} y={pad.t} width={iw} height={ih} fill="transparent" />
       </svg>
-      {empty && <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-[13px] text-zinc-500">{emptyLabel}</div>}
+      {empty && <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-ink-2">{emptyLabel}</div>}
       {hover !== null && !empty && (
-        <div className="sa-tip pointer-events-none absolute z-10 -translate-x-1/2 rounded-xl px-3 py-2 text-[12px]" style={{ left: tipLeft, top: 0 }}>
-          <p className="mb-1 font-medium text-zinc-900 dark:text-zinc-50">{labels[hover]}</p>
+        <div className="sa-tip pointer-events-none absolute z-10 -translate-x-1/2 rounded-2xl px-3 py-2 text-sm" style={{ left: tipLeft, top: 0 }}>
+          <p className="mb-1 font-medium text-ink">{labels[hover]}</p>
           {series.map((s, si) => (
-            <p key={s.name} className="flex items-center gap-2 tabular-nums text-zinc-600 dark:text-zinc-300">
+            <p key={s.name} className="flex items-center gap-2 tabular-nums text-ink-2">
               <span className="h-2 w-2 rounded-full" style={{ background: s.color ?? (si === 0 ? BRAND : SERIES[si]) }} />
               <span className="min-w-0 flex-1 truncate">{s.name}</span>
-              <span className="font-semibold text-zinc-900 dark:text-zinc-50">{format(s.data[hover] ?? 0)}</span>
+              <span className="font-semibold text-ink">{format(s.data[hover] ?? 0)}</span>
             </p>
           ))}
         </div>
@@ -134,12 +126,12 @@ export function LineChart({ labels, series, height = 240, format = (n) => n.toLo
 
 export function Legend({ items }: { items: { label: string; color: string; dashed?: boolean; value?: React.ReactNode }[] }) {
   return (
-    <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-[12px] text-zinc-600 dark:text-zinc-300">
+    <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-ink-2">
       {items.map((i) => (
         <li key={i.label} className="flex items-center gap-1.5">
-          <span className="inline-block h-0.5 w-3.5 rounded" style={{ background: i.dashed ? 'transparent' : i.color, borderTop: i.dashed ? `2px dashed ${i.color}` : undefined, height: i.dashed ? 0 : 3 }} />
+          <span className="inline-block h-0.5 w-3.5 rounded-md" style={{ background: i.dashed ? 'transparent' : i.color, borderTop: i.dashed ? `2px dashed ${i.color}` : undefined, height: i.dashed ? 0 : 3 }} />
           {i.label}
-          {i.value !== undefined && <span className="font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">{i.value}</span>}
+          {i.value !== undefined && <span className="font-semibold tabular-nums text-ink">{i.value}</span>}
         </li>
       ))}
     </ul>
@@ -166,7 +158,7 @@ export function BarChart({ data, height = 200, format = (n) => n.toLocaleString(
         {[0, 0.5, 1].map((t) => (
           <g key={t}>
             <line x1={pad.l} x2={width - pad.r} y1={y(t * max)} y2={y(t * max)} stroke="var(--sa-grid)" />
-            <text x={pad.l - 6} y={y(t * max) + 4} textAnchor="end" fontSize={10.5} fill="var(--sa-muted)">{format(t * max)}</text>
+            <text x={pad.l - 6} y={y(t * max) + 4} textAnchor="end" fontSize={12} fill="var(--sa-muted)">{format(t * max)}</text>
           </g>
         ))}
         {data.map((d, i) => {
@@ -178,17 +170,17 @@ export function BarChart({ data, height = 200, format = (n) => n.toLocaleString(
               <rect x={cx - slot / 2} y={pad.t} width={slot} height={ih} fill="transparent" />
               <rect x={cx - bw / 2} y={y(d.value)} width={bw} height={Math.max(0, h1)} rx={Math.min(4, bw / 2)} fill={color} />
               {h2 > 0 && <rect x={cx - bw / 2} y={y(d.value) - h2 - 2} width={bw} height={h2} rx={Math.min(4, bw / 2)} fill={secondary?.color ?? 'var(--sa-s2)'} />}
-              {i % every === 0 && <text x={cx} y={height - 6} textAnchor="middle" fontSize={10.5} fill="var(--sa-muted)">{d.label}</text>}
+              {i % every === 0 && <text x={cx} y={height - 6} textAnchor="middle" fontSize={12} fill="var(--sa-muted)">{d.label}</text>}
             </g>
           )
         })}
       </svg>
-      {empty && <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-[13px] text-zinc-500">No data in this period</div>}
+      {empty && <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-ink-2">No data in this period</div>}
       {hover !== null && !empty && (
-        <div className="sa-tip pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-xl px-3 py-2 text-[12px]" style={{ left: Math.min(Math.max(pad.l + slot * hover + slot / 2, 70), width - 70) }}>
-          <p className="font-medium text-zinc-900 dark:text-zinc-50">{data[hover].label}</p>
-          <p className="tabular-nums text-zinc-600 dark:text-zinc-300">{secondary?.primary ?? 'Value'}: <b className="text-zinc-900 dark:text-zinc-50">{format(data[hover].value)}</b></p>
-          {secondary && <p className="tabular-nums text-zinc-600 dark:text-zinc-300">{secondary.name}: <b className="text-zinc-900 dark:text-zinc-50">{format(data[hover].extra ?? 0)}</b></p>}
+        <div className="sa-tip pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-2xl px-3 py-2 text-sm" style={{ left: Math.min(Math.max(pad.l + slot * hover + slot / 2, 70), width - 70) }}>
+          <p className="font-medium text-ink">{data[hover].label}</p>
+          <p className="tabular-nums text-ink-2">{secondary?.primary ?? 'Value'}: <b className="text-ink">{format(data[hover].value)}</b></p>
+          {secondary && <p className="tabular-nums text-ink-2">{secondary.name}: <b className="text-ink">{format(data[hover].extra ?? 0)}</b></p>}
         </div>
       )}
     </div>
@@ -201,7 +193,7 @@ export function StackedBar({ segments, ariaLabel }: { segments: { label: string;
   const [hover, setHover] = React.useState<string | null>(null)
   return (
     <div className="sa-viz">
-      <div role="img" aria-label={ariaLabel} className="flex h-3 w-full gap-0.5 overflow-hidden rounded-full bg-zinc-500/10">
+      <div role="img" aria-label={ariaLabel} className="flex h-3 w-full gap-0.5 overflow-hidden rounded-full bg-surface-mid">
         {total > 0 &&
           segments.filter((s) => s.value > 0).map((s) => (
             <div key={s.label} onPointerEnter={() => setHover(s.label)} onPointerLeave={() => setHover(null)} title={`${s.label}: ${s.value}`} style={{ width: `${(s.value / total) * 100}%`, background: s.color }} className={cn('h-full transition-opacity first:rounded-l-full last:rounded-r-full', hover && hover !== s.label && 'opacity-50')} />
@@ -234,18 +226,18 @@ export function Donut({ slices, size = 148, center }: { slices: { label: string;
         </svg>
         {center && (
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-            <span className="font-heading text-xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{center.value}</span>
-            <span className="text-[11px] text-zinc-500">{center.label}</span>
+            <span className="font-heading text-xl font-semibold tabular-nums text-ink">{center.value}</span>
+            <span className="text-sm text-ink-2">{center.label}</span>
           </div>
         )}
       </div>
-      <ul className="min-w-[140px] flex-1 space-y-1.5 text-[12.5px]">
+      <ul className="min-w-[140px] flex-1 space-y-1.5 text-sm">
         {slices.map((s) => (
-          <li key={s.label} className="flex items-center gap-2 text-zinc-600 dark:text-zinc-300">
+          <li key={s.label} className="flex items-center gap-2 text-ink-2">
             <span className="h-2.5 w-2.5 rounded-sm" style={{ background: s.color }} />
             <span className="min-w-0 flex-1 truncate">{s.label}</span>
-            <span className="font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{s.value}</span>
-            <span className="w-10 text-right tabular-nums text-zinc-500">{total ? Math.round((s.value / total) * 100) : 0}%</span>
+            <span className="font-semibold tabular-nums text-ink">{s.value}</span>
+            <span className="w-10 text-right tabular-nums text-ink-2">{total ? Math.round((s.value / total) * 100) : 0}%</span>
           </li>
         ))}
       </ul>
@@ -267,11 +259,11 @@ export function Spark({ data, color = BRAND, width = 88, height = 28 }: { data: 
 export function Meter({ value, max, tone = 'emerald', label }: { value: number; max: number; tone?: 'emerald' | 'amber' | 'rose'; label?: string }) {
   const unlimited = max < 0
   const p = unlimited ? 8 : Math.min(100, max === 0 ? 0 : (value / max) * 100)
-  const colour = tone === 'emerald' && !unlimited && p >= 100 ? 'bg-rose-500' : tone === 'emerald' && !unlimited && p >= 80 ? 'bg-amber-500' : tone === 'emerald' ? 'bg-emerald-500' : tone === 'amber' ? 'bg-amber-500' : 'bg-rose-500'
+  const colour = tone === 'emerald' && !unlimited && p >= 100 ? 'bg-kokum' : tone === 'emerald' && !unlimited && p >= 80 ? 'bg-haldi' : tone === 'emerald' ? 'bg-leaf' : tone === 'amber' ? 'bg-haldi' : 'bg-kokum'
   return (
     <div>
-      {label && <div className="mb-1 flex justify-between text-[12px] text-zinc-500"><span>{label}</span><span className="tabular-nums text-zinc-800 dark:text-zinc-200">{value} / {unlimited ? '∞' : max}</span></div>}
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-500/15"><div className={cn('h-full rounded-full transition-all', colour)} style={{ width: `${p}%` }} /></div>
+      {label && <div className="mb-1 flex justify-between text-sm text-ink-2"><span>{label}</span><span className="tabular-nums text-ink">{value} / {unlimited ? '∞' : max}</span></div>}
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-mid"><div className={cn('h-full rounded-full transition-all', colour)} style={{ width: `${p}%` }} /></div>
     </div>
   )
 }
