@@ -14,7 +14,7 @@ import { toast } from '@/components/ui/toast'
 export function Page({ title, description, actions, children, wide }: { title: string; description?: string; actions?: React.ReactNode; children: React.ReactNode; wide?: boolean }) {
   return (
     <div className={cn('sa-fade mx-auto w-full space-y-6', wide ? 'max-w-[1600px]' : 'max-w-[1360px]')}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
         <div className="min-w-0">
           <h1 className="text-page-title text-ink sm:text-[2rem] sm:leading-10">{title}</h1>
           {description && <p className="mt-1 max-w-2xl text-base text-ink-2">{description}</p>}
@@ -28,7 +28,7 @@ export function Page({ title, description, actions, children, wide }: { title: s
 
 export function Panel({ title, description, actions, children, className, flush }: { title?: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode; className?: string; flush?: boolean }) {
   return (
-    <section className={cn('console-card min-w-0 rounded-2xl', className)}>
+    <section className={cn('console-card min-w-0 rounded-3xl', className)}>
       {(title || actions) && (
         <header className="flex flex-wrap items-start justify-between gap-3 px-4 pb-0 pt-4 sm:px-5 sm:pt-5">
           <div className="min-w-0">
@@ -47,15 +47,15 @@ export function Panel({ title, description, actions, children, className, flush 
 
 export interface DeltaProps { value: number | null | undefined; invert?: boolean }
 export function Delta({ value, invert }: DeltaProps) {
-  if (value === null || value === undefined) return <span className="text-[13px] text-zinc-500">no prior data</span>
+  if (value === null || value === undefined) return <span className="text-sm text-ink-2">Nothing to compare</span>
   const up = value > 0
   const good = value === 0 ? null : invert ? !up : up
   const Icon = up ? ArrowUpRight : ArrowDownRight
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[13px] font-semibold tabular-nums',
-        good === null ? 'bg-zinc-500/10 text-zinc-500' : good ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/12 text-rose-600 dark:text-rose-400',
+        'inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-sm font-semibold tabular-nums',
+        good === null ? 'bg-surface-mid text-ink-2' : good ? 'bg-mist text-leaf' : 'bg-kokum-soft text-kokum',
       )}
     >
       {value !== 0 && <Icon className="h-3 w-3" />}
@@ -75,17 +75,17 @@ function StatBase({ label, value, hint, delta, invertDelta, icon: Icon, tone = '
     <Tag
       type={onClick ? 'button' : undefined}
       onClick={onClick}
-      className={cn('console-card group relative min-w-0 overflow-hidden rounded-2xl p-4 text-left sm:p-5', onClick && 'cursor-pointer hover:bg-surface-mid')}
+      className={cn('flex min-w-0 flex-col items-stretch justify-start rounded-3xl bg-surface-low p-4 text-left sm:p-5', onClick && 'cursor-pointer hover:bg-surface-mid')}
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="text-sm font-medium text-ink-2">{label}</p>
+        <p className="text-[15px] font-semibold leading-5 text-ink">{label}</p>
         {Icon && <Icon className={cn('h-5 w-5 shrink-0', STAT_TONES[tone])} aria-hidden />}
       </div>
       <div className="mt-2 flex flex-wrap items-end gap-x-2 gap-y-1">
         {loading ? <Skeleton className="h-8 w-24" /> : <p className="font-heading text-[1.625rem] font-semibold leading-8 tabular-nums text-ink sm:text-[2rem] sm:leading-9">{value}</p>}
         {delta !== undefined && !loading && <Delta value={delta} invert={invertDelta} />}
       </div>
-      {hint && <p className="mt-1 truncate text-sm text-ink-2">{hint}</p>}
+      {hint && <p className="mt-1 text-sm leading-5 text-ink-2">{hint}</p>}
       {children}
     </Tag>
   )
@@ -96,7 +96,7 @@ export const Stat = React.memo(StatBase)
 // ── Tiny primitives ──────────────────────────────────────────────────────────
 
 export const Skeleton = React.memo(function Skeleton({ className }: { className?: string }) {
-  return <div className={cn('animate-pulse rounded-lg bg-zinc-500/15', className)} />
+  return <div className={cn('animate-pulse rounded-lg bg-surface-mid', className)} />
 })
 
 export type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'info' | 'violet'
@@ -120,10 +120,16 @@ const STATUS_TONE: Record<string, Tone> = {
   INFO: 'info', WARNING: 'warn', CRITICAL: 'bad',
   GATEWAY: 'neutral', MANUAL: 'neutral',
 }
+/** Plain words where the stored status is not clear by itself */
+const STATUS_WORDS: Record<string, string> = {
+  GRACE_PERIOD: 'Payment late', PAST_DUE: 'Payment late', EXPIRED: 'Ended', HALTED: 'Stopped', DEACTIVATED: 'Closed', VERIFIED: 'Papers checked', UNVERIFIED: 'Papers not checked', REJECTED: 'Refused',
+  WAITING: 'Waiting for them', RESOLVED: 'Solved', DRAFT: 'Not paid yet', PROCESSED: 'Done', DUPLICATE: 'Seen before', IGNORED: 'Not needed', SUCCESS: 'Finished', RUNNING: 'Running', PARTIAL: 'Some failed',
+  OK: 'Working', HEALTHY: 'Working', DEGRADED: 'Slow', DOWN: 'Down', NOT_CONFIGURED: 'Not set up', INFO: 'News', WARNING: 'Warning', CRITICAL: 'Urgent', GATEWAY: 'Paid', MANUAL: 'Given by Pangat',
+}
 function StatusPillBase({ status, label }: { status?: string | null; label?: string }) {
-  if (!status) return <Pill>—</Pill>
+  if (!status) return <Pill>None</Pill>
   const tone = STATUS_TONE[status] ?? 'neutral'
-  return <Pill tone={tone} dot>{label ?? status.toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())}</Pill>
+  return <Pill tone={tone} dot>{label ?? STATUS_WORDS[status] ?? status.toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())}</Pill>
 }
 
 export const StatusPill = React.memo(StatusPillBase)
@@ -165,7 +171,7 @@ export function KV({ items, cols = 2 }: { items: { label: string; value: React.R
       {items.map((i) => (
         <div key={i.label} className="min-w-0">
           <dt className="text-sm text-ink-2">{i.label}</dt>
-          <dd className="mt-0.5 break-words text-[15px] font-medium text-ink">{i.value ?? '—'}</dd>
+          <dd className="mt-0.5 break-words text-[15px] font-medium text-ink">{i.value ?? 'None'}</dd>
         </div>
       ))}
     </dl>
@@ -218,7 +224,7 @@ export function Segmented<T extends string>({ options, value, onChange, size = '
   )
 }
 
-export function SearchBox({ value, onChange, placeholder = 'Search…', className }: { value: string; onChange: (v: string) => void; placeholder?: string; className?: string }) {
+export function SearchBox({ value, onChange, placeholder = 'Search', className }: { value: string; onChange: (v: string) => void; placeholder?: string; className?: string }) {
   return (
     <div className={cn('relative min-w-0', className)}>
       <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-2" />
@@ -232,7 +238,7 @@ export function SearchBox({ value, onChange, placeholder = 'Search…', classNam
         className="h-11 w-full rounded-full pl-11 pr-10 text-[15px] outline-none"
       />
       {value && (
-        <button type="button" onClick={() => onChange('')} aria-label="Clear search" className="absolute right-1 top-1/2 -translate-y-1/2 rounded-md p-2 text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200">
+        <button type="button" onClick={() => onChange('')} aria-label="Clear search" className="absolute right-1 top-1/2 -translate-y-1/2 rounded-md p-2 text-ink-2 hover:text-ink">
           <X className="h-3.5 w-3.5" />
         </button>
       )}
@@ -254,12 +260,20 @@ export function FilterSelect({ label, value, onChange, options, className }: { l
       >
         <option value="">{label}</option>
         {options.map((o) => (
-          <option key={o.value} value={o.value} className="bg-white text-zinc-900 dark:bg-zinc-900 dark:text-zinc-100">{o.label}</option>
+          <option key={o.value} value={o.value} className="bg-surface-mid text-ink">{o.label}</option>
         ))}
       </select>
-      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-2" />
     </label>
   )
+}
+
+/** A from and a to date that say what they are */
+export function DateRange({ from, to, onFrom, onTo, max }: { from: string; to: string; onFrom: (v: string) => void; onTo: (v: string) => void; max?: string }) {
+  const box = (label: string, value: string, set: (v: string) => void, lim: { min?: string; max?: string }) => (
+    <label className="flex items-center gap-2 text-[15px] text-ink-2">{label}<input type="date" aria-label={`${label} date`} value={value} {...lim} onChange={(e) => set(e.target.value)} className="h-11 w-[158px] rounded-full px-4 text-[15px]" /></label>
+  )
+  return <div className="flex flex-wrap items-center gap-2">{box('From', from, onFrom, { max: to || max })}{box('To', to, onTo, { min: from || undefined, max })}</div>
 }
 
 export function Toolbar({ children, onReset, active }: { children: React.ReactNode; onReset?: () => void; active?: boolean }) {
@@ -267,7 +281,7 @@ export function Toolbar({ children, onReset, active }: { children: React.ReactNo
     <div className="flex flex-wrap items-center gap-2">
       {children}
       {active && onReset && (
-        <button type="button" onClick={onReset} className="inline-flex h-10 items-center gap-1 rounded-full px-2.5 text-sm text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100">
+        <button type="button" onClick={onReset} className="inline-flex h-10 items-center gap-1 rounded-full px-2.5 text-sm text-ink-2 hover:text-ink">
           <X className="h-3.5 w-3.5" /> Clear
         </button>
       )}
@@ -305,14 +319,14 @@ export function DataTable<T>({
       <div className="hidden overflow-x-auto lg:block">
         <table className="w-full min-w-[720px] text-[15px]">
           <thead>
-            <tr className="border-b border-zinc-200 dark:border-white/[0.07]">
+            <tr className="border-b border-line">
               {columns.map((c) => {
                 const sortable = Boolean(c.sortKey && onSort)
                 const active = sortable && sort === c.sortKey
                 return (
                   <th key={c.key} scope="col" aria-sort={active ? (order === 'asc' ? 'ascending' : 'descending') : undefined} className={cn('whitespace-nowrap px-4 py-2.5 text-left text-sm font-medium text-ink-2', c.align === 'right' && 'text-right', c.className)}>
                     {sortable ? (
-                      <button type="button" onClick={() => onSort!(c.sortKey!)} className={cn('inline-flex items-center gap-1 hover:text-zinc-900 dark:hover:text-zinc-100', active && 'text-zinc-900 dark:text-zinc-100')}>
+                      <button type="button" onClick={() => onSort!(c.sortKey!)} className={cn('inline-flex items-center gap-1 hover:text-ink', active && 'text-ink')}>
                         {c.header}
                         {active ? (order === 'asc' ? <ArrowUpRight className="h-3 w-3 -rotate-45" /> : <ArrowDownRight className="h-3 w-3 rotate-[-45deg]" />) : <ChevronsUpDown className="h-3 w-3 opacity-50" />}
                       </button>
@@ -325,7 +339,7 @@ export function DataTable<T>({
           <tbody>
             {first
               ? Array.from({ length: 6 }).map((_, i) => (
-                  <tr key={i} className="border-b border-zinc-100 dark:border-white/[0.05]">
+                  <tr key={i} className="border-b border-line">
                     {columns.map((c) => <td key={c.key} className="px-3 py-3.5"><Skeleton className="h-4 w-full max-w-[140px]" /></td>)}
                   </tr>
                 ))
@@ -335,10 +349,10 @@ export function DataTable<T>({
                     onClick={onRowClick ? () => onRowClick(r) : undefined}
                     onKeyDown={onRowClick ? (e) => e.key === 'Enter' && onRowClick(r) : undefined}
                     tabIndex={onRowClick ? 0 : undefined}
-                    className={cn('border-b border-zinc-100 transition-colors last:border-0 dark:border-white/[0.05]', onRowClick && 'cursor-pointer hover:bg-zinc-500/[0.06] focus-visible:bg-zinc-500/[0.06] focus-visible:outline-none')}
+                    className={cn('border-b border-line transition-colors last:border-0', onRowClick && 'cursor-pointer hover:bg-surface-high focus-visible:bg-surface-high focus-visible:outline-none')}
                   >
                     {columns.map((c) => (
-                      <td key={c.key} className={cn('px-4 py-3 align-middle text-zinc-800 dark:text-zinc-200', c.align === 'right' && 'text-right tabular-nums', c.className)}>{c.cell(r)}</td>
+                      <td key={c.key} className={cn('px-4 py-3 align-middle text-ink', c.align === 'right' && 'text-right tabular-nums', c.className)}>{c.cell(r)}</td>
                     ))}
                   </tr>
                 ))}
@@ -346,21 +360,21 @@ export function DataTable<T>({
         </table>
       </div>
       {/* Phones: one card per row */}
-      <div className="divide-y divide-zinc-100 dark:divide-white/[0.06] lg:hidden">
+      <div className="divide-y divide-line lg:hidden">
         {first
           ? Array.from({ length: 4 }).map((_, i) => <div key={i} className="space-y-2 p-4"><Skeleton className="h-4 w-1/2" /><Skeleton className="h-3 w-3/4" /></div>)
           : rows!.map((r) => (
               <div
                 key={rowKey(r)}
                 onClick={onRowClick ? () => onRowClick(r) : undefined}
-                className={cn('space-y-2 p-4', onRowClick && 'cursor-pointer active:bg-zinc-500/[0.06]')}
+                className={cn('space-y-2 p-4', onRowClick && 'cursor-pointer active:bg-surface-high')}
               >
-                <div className="flex items-start justify-between gap-3 text-[15px] font-medium text-zinc-900 dark:text-zinc-50">{primary.cell(r)}</div>
+                <div className="flex items-start justify-between gap-3 text-[15px] font-medium text-ink">{primary.cell(r)}</div>
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
                   {columns.filter((c) => c !== primary && !c.hideOnMobile && c.header).map((c) => (
                     <div key={c.key} className="min-w-0">
                       <dt className="text-sm text-ink-2">{c.header}</dt>
-                      <dd className="mt-0.5 truncate text-sm text-zinc-800 dark:text-zinc-200">{c.cell(r)}</dd>
+                      <dd className="mt-0.5 truncate text-sm text-ink">{c.cell(r)}</dd>
                     </div>
                   ))}
                 </dl>
@@ -382,11 +396,11 @@ export function Pager({ page, limit, total, onPage }: { page: number; limit: num
   const from = (page - 1) * limit + 1
   const to = Math.min(total, page * limit)
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 px-4 py-3 text-[13px] text-zinc-500 dark:border-white/[0.07]">
-      <span className="tabular-nums">{from}–{to} of {total.toLocaleString('en-IN')}</span>
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 text-sm text-ink-2">
+      <span className="tabular-nums">{from} to {to} of {total.toLocaleString('en-IN')}</span>
       <div className="flex items-center gap-1">
         <Button variant="outline" size="icon" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Previous page"><ChevronLeft className="h-4 w-4" /></Button>
-        <span className="px-2 tabular-nums">Page {page} / {pages}</span>
+        <span className="px-2 tabular-nums">{page} of {pages}</span>
         <Button variant="outline" size="icon" disabled={page >= pages} onClick={() => onPage(page + 1)} aria-label="Next page"><ChevronRight className="h-4 w-4" /></Button>
       </div>
     </div>
@@ -465,9 +479,9 @@ export function SelectInput({ value, onChange, options, className, disabled }: {
   return (
     <div className="relative">
       <select value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} className={cn(field, 'h-12 cursor-pointer appearance-none pr-10', className)}>
-        {options.map((o) => <option key={o.value} value={o.value} className="bg-white text-zinc-900 dark:bg-zinc-900 dark:text-zinc-100">{o.label}</option>)}
+        {options.map((o) => <option key={o.value} value={o.value} className="bg-surface-mid text-ink">{o.label}</option>)}
       </select>
-      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-2" />
     </div>
   )
 }
@@ -515,7 +529,7 @@ function ConfirmBody({ open, onClose, title, description, confirmLabel, tone = '
     <Modal open={open} onClose={onClose} title={title} description={description} size="sm"
       footer={
         <>
-          <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>Not now</Button>
           <Button type="submit" form="sa-confirm" variant={tone === 'danger' ? 'destructive' : 'default'} disabled={busy || (requireReason && reason.trim().length < 3)}>
             {busy && <Spinner />} {confirmLabel}
           </Button>
@@ -524,8 +538,8 @@ function ConfirmBody({ open, onClose, title, description, confirmLabel, tone = '
     >
       <form id="sa-confirm" onSubmit={submit} className="space-y-3">
         {children}
-        <Field label={`${reasonLabel}${requireReason ? '' : ' (optional)'}`} hint="Recorded in the audit log.">
-          <TextArea autoFocus value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} placeholder="Why is this being done?" className="min-h-[72px]" />
+        <Field label={`${reasonLabel}${requireReason ? '' : ' (optional)'}`} hint="Saved in the audit log.">
+          <TextArea autoFocus value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} placeholder="" className="min-h-[72px]" />
         </Field>
       </form>
     </Modal>
@@ -535,11 +549,11 @@ function ConfirmBody({ open, onClose, title, description, confirmLabel, tone = '
 export function CredentialModal({ open, onClose, title, name, email, password }: { open: boolean; onClose: () => void; title: string; name: string; email: string; password: string }) {
   const [copied, setCopied] = React.useState(false)
   return (
-    <Modal open={open} onClose={onClose} title={title} description="Shown once. Share it securely; it must be changed after sign-in." size="sm" footer={<Button onClick={onClose}>Done</Button>}>
+    <Modal open={open} onClose={onClose} title={title} description="You see this password once. They choose their own when they first sign in." size="sm" footer={<Button onClick={onClose}>Done</Button>}>
       <div className="space-y-3 text-sm">
-        <KV cols={1} items={[{ label: 'User', value: `${name} · ${email}` }]} />
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/[0.07] p-3">
-          <code className="min-w-0 flex-1 break-all tabular-nums text-[15px] text-emerald-700 dark:text-emerald-300">{password}</code>
+        <KV cols={1} items={[{ label: 'User', value: `${name}, ${email}` }]} />
+        <div className="flex items-center gap-2 rounded-2xl border border-leaf bg-mist p-3">
+          <code className="min-w-0 flex-1 break-all tabular-nums text-[15px] text-leaf">{password}</code>
           <Button
             size="sm"
             variant="outline"
@@ -559,5 +573,5 @@ export function CredentialModal({ open, onClose, title, name, email, password }:
 }
 
 export function PermHint({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-xl bg-zinc-500/10 px-3 py-2 text-[13px] text-zinc-500">{children}</p>
+  return <p className="rounded-2xl bg-surface-mid px-3 py-2 text-sm text-ink-2">{children}</p>
 }

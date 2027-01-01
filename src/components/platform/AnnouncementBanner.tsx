@@ -27,7 +27,7 @@ export function AnnouncementBanner() {
       {visible.map((a) => {
         const Icon = a.kind === 'MAINTENANCE' ? Wrench : a.severity === 'CRITICAL' || a.kind === 'INCIDENT' ? AlertTriangle : Megaphone
         return (
-          <div key={a.id} role="status" className={cn('flex items-start gap-3 px-4 py-2.5 text-sm', a.severity === 'CRITICAL' ? 'bg-rose-500/15 text-rose-700 dark:text-rose-200' : a.severity === 'WARNING' ? 'bg-amber-500/15 text-amber-800 dark:text-amber-200' : 'bg-sky-500/12 text-sky-800 dark:text-sky-200')}>
+          <div key={a.id} role="status" className={cn('flex items-start gap-3 px-4 py-2.5 text-sm', a.severity === 'CRITICAL' ? 'bg-kokum-soft text-kokum' : a.severity === 'WARNING' ? 'bg-haldi-soft text-haldi-ink' : 'bg-neel-soft text-neel')}>
             <Icon className="mt-0.5 h-4 w-4 shrink-0" />
             <p className="min-w-0 flex-1"><b>{a.title}.</b> {a.body}</p>
             {a.dismissible && <button onClick={() => dismiss(a.id)} aria-label="Dismiss" className="rounded-md p-0.5 opacity-70 hover:opacity-100"><X className="h-4 w-4" /></button>}

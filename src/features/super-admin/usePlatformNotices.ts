@@ -24,7 +24,7 @@ export function usePlatformNotices(go: (to: string) => void, enabled: boolean) {
         tone: e.severity === 'CRITICAL' ? 'bad' : e.severity === 'WARNING' ? 'warn' : 'info',
         icon: ICON[e.type] ?? Bell,
         title: e.title,
-        body: [e.organization_name, e.detail].filter(Boolean).join(' · ') || undefined,
+        body: [e.organization_name, e.detail?.replaceAll(' · ', ', ')].filter(Boolean).join(', ') || undefined,
         actionLabel: 'Open',
         action: () => go(ROUTE[e.type] ?? '/super-admin'),
       })),

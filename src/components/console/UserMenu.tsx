@@ -108,7 +108,7 @@ export function UserMenu({ name, email, roleLabel, entries, collapsed }: UserMen
               <span className="block truncate text-[15px] font-semibold text-ink">{name}</span>
               <span className="block truncate text-sm text-ink-2">{roleLabel}</span>
             </span>
-            <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
+            <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-ink-2" />
           </>
         )}
       </button>

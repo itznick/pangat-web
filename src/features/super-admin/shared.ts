@@ -14,9 +14,9 @@ export const invalidateTemplates = () => invalidateShared('comms-templates')
 /** One label per product feature, used by plans, feature switches and restaurant overrides. */
 export const FEATURE_LABEL: Record<string, string> = {
   QR_ORDERING: 'QR ordering',
-  KDS: 'Kitchen display',
-  INVENTORY: 'Inventory & recipes',
-  ANALYTICS: 'Analytics & reports',
-  MULTI_OUTLET: 'Multi-outlet',
+  KDS: 'Kitchen screen',
+  INVENTORY: 'Stock and recipes',
+  ANALYTICS: 'Reports',
+  MULTI_OUTLET: 'More than one outlet',
   ADVANCED_REPORTS: 'Advanced reports',
 }

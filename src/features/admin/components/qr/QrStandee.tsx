@@ -131,12 +131,12 @@ export function QrStandee({ layout, theme, outletName, tableLabel, section, qr, 
       {(showUrl || showUpi) && (
         <div className="mt-auto w-full" style={{ paddingTop: "3cqw", borderTop: `0.3cqw solid ${c.line}`, marginTop: "auto", fontSize: "3cqw", color: c.mute }}>
           {showUrl && <p className="truncate" style={{ fontFamily: "var(--font-mono, ui-monospace)" }}>{urlText}</p>}
-          {showUpi && upiVpa && <p className="truncate" style={{ marginTop: "0.8cqw" }}>UPI · {upiVpa}</p>}
+          {showUpi && upiVpa && <p className="truncate" style={{ marginTop: "0.8cqw" }}>UPI ID {upiVpa}</p>}
         </div>
       )}
       {!(showUrl || showUpi) && <div style={{ marginTop: "auto" }} />}
       {tent && !(showUrl || showUpi) && (
-        <p style={{ fontSize: "2.8cqw", color: c.mute, letterSpacing: "0.12em", textTransform: "uppercase" }}>Powered by Pangat</p>
+        <p style={{ fontSize: "2.8cqw", color: c.mute }}>Powered by Pangat</p>
       )}
      </div>
     </div>

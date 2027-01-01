@@ -23,7 +23,7 @@ export function pageTitle(pathname: string): string {
   if (EXACT[path]) return `${EXACT[path]} | Pangat`
   const [area, page] = path.split('/').filter(Boolean)
   if (area === 'admin') return `${ADMIN[page ?? 'dashboard'] ?? 'Console'} | Pangat`
-  if (area === 'super-admin') return `${page ? words(page) : 'Overview'} | Pangat control centre`
+  if (area === 'super-admin') return `${page ? words(page) : 'Overview'} | Pangat team`
   if (area === 'kds') return 'Kitchen display | Pangat'
   return SITE
 }

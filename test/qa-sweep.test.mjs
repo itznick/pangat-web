@@ -66,7 +66,7 @@ describe('each page names its browser tab', () => {
     assert.equal(pageTitle('/admin/orders'), 'Orders | Pangat')
     assert.equal(pageTitle('/admin/orders/'), 'Orders | Pangat')
     assert.equal(pageTitle('/kds/fc-road'), 'Kitchen display | Pangat')
-    assert.equal(pageTitle('/super-admin'), 'Overview | Pangat control centre')
+    assert.equal(pageTitle('/super-admin'), 'Overview | Pangat team')
     assert.equal(pageTitle('/login'), 'Sign in | Pangat')
     assert.match(pageTitle('/'), /QR table ordering/)
   })

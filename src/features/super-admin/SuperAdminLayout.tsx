@@ -1,5 +1,4 @@
 import { supportEmailLink, supportLink } from '@/config/support'
-import '@/features/landing/landing.css'
 import * as React from 'react'
 import { ShieldCheck } from 'lucide-react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router'
@@ -20,9 +19,9 @@ import { usePerms } from './hooks'
 const ProvisionRestaurantModal = React.lazy(() => import('./components/ProvisionRestaurantModal').then((m) => ({ default: m.ProvisionRestaurantModal })))
 import { Pill } from './ui/kit'
 
-const ROLE_LABEL: Record<string, string> = { OWNER: 'Platform owner', ADMIN: 'Administrator', FINANCE: 'Finance', SUPPORT: 'Support', ANALYST: 'Read-only analyst' }
-const FEEDBACK_MAIL = supportEmailLink('Pangat control centre feedback')
-const SUPPORT_LINK = supportLink('Hi Pangat team, I need help with the control centre.')
+const ROLE_LABEL: Record<string, string> = { OWNER: 'Owner', ADMIN: 'Administrator', FINANCE: 'Finance', SUPPORT: 'Support', ANALYST: 'Read-only analyst' }
+const FEEDBACK_MAIL = supportEmailLink('Pangat team console feedback')
+const SUPPORT_LINK = supportLink('Hi Pangat team, I need help with the team console.')
 
 const SaSidebar = React.memo(function SaSidebar({ menuEntries, name, email, roleLabel }: { menuEntries: MenuEntry[]; name: string; email?: string; roleLabel: string }) {
   const { collapsed, closeMobile } = useSidebar()
@@ -37,9 +36,9 @@ const SaSidebar = React.memo(function SaSidebar({ menuEntries, name, email, role
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <span className="font-heading text-lg font-semibold text-ink">Pangat</span>
-                <span className="rounded-full bg-mist px-2 py-0.5 text-[13px] font-semibold text-on-mist">Control</span>
+                <span className="rounded-full bg-mist px-2 py-0.5 text-[13px] font-semibold text-on-mist">Team</span>
               </div>
-              <p className="truncate text-sm text-ink-2">Platform control centre</p>
+              <p className="truncate text-sm text-ink-2">{roleLabel}</p>
             </div>
           )}
         </div>
@@ -76,13 +75,13 @@ const SaSidebar = React.memo(function SaSidebar({ menuEntries, name, email, role
           )
         })}
         <SidebarGroup>
-          <SidebarGroupLabel>Portals</SidebarGroupLabel>
+          <SidebarGroupLabel>Go to</SidebarGroupLabel>
           <SidebarMenu>
             <SidebarMenuItem>
               <button
                 type="button"
-                title={collapsed ? 'Merchant portal' : undefined}
-                aria-label="Merchant portal"
+                title={collapsed ? 'Restaurant console' : undefined}
+                aria-label="Restaurant console"
                 onClick={() => {
                   closeMobile()
                   navigate('/admin/dashboard')
@@ -90,7 +89,7 @@ const SaSidebar = React.memo(function SaSidebar({ menuEntries, name, email, role
                 className={cn(NAV_ITEM, NAV_OFF, collapsed && NAV_RAIL)}
               >
                 <Layers className="h-[17px] w-[17px] shrink-0" />
-                <span>{collapsed ? "Portal" : "Merchant portal"}</span>
+                <span>{collapsed ? "Console" : "Restaurant console"}</span>
               </button>
             </SidebarMenuItem>
           </SidebarMenu>
@@ -137,7 +136,7 @@ export function SuperAdminLayout() {
   const visible = React.useMemo(() => ALL_NAV.filter((n) => permKey === '*' || permKey.split('|').includes(n.perm)), [permKey])
   const menuEntries = React.useMemo<MenuEntry[]>(
     () => [
-      { label: 'Two-factor sign-in', icon: ShieldCheck, onSelect: () => navigate('/account/security') },
+      { label: 'Two-step sign-in', icon: ShieldCheck, onSelect: () => navigate('/account/security') },
       { label: 'Keyboard shortcuts', icon: Keyboard, shortcut: '?', onSelect: openShortcuts, divider: true },
       { label: 'What’s new', icon: Sparkles, onSelect: openChangelog },
       { label: 'Send feedback', icon: MessageSquareText, href: FEEDBACK_MAIL, divider: true },
@@ -147,9 +146,9 @@ export function SuperAdminLayout() {
   )
   const commandItems = React.useMemo<CommandItem[]>(
     () => [
-      ...(canProvision ? [{ id: 'provision', label: 'Provision a restaurant', group: 'Actions', icon: Plus, keywords: 'new onboard create brand', run: openNew }] : []),
+      ...(canProvision ? [{ id: 'provision', label: 'Add a restaurant', group: 'Actions', icon: Plus, keywords: 'new onboard create brand', run: openNew }] : []),
       ...visible.map((n) => ({ id: n.id, label: n.label, group: 'Go to', icon: n.icon, shortcut: `G ${n.key.toUpperCase()}`, run: () => navigate(n.to) })),
-      { id: 'merchant', label: 'Open merchant portal', group: 'Go to', icon: Layers, keywords: 'admin dashboard', run: openMerchant },
+      { id: 'merchant', label: 'Open the restaurant console', group: 'Go to', icon: Layers, keywords: 'admin dashboard', run: openMerchant },
       { id: 'shortcuts', label: 'Keyboard shortcuts', group: 'Help', icon: Keyboard, shortcut: '?', run: openShortcuts },
       { id: 'signout', label: 'Sign out', group: 'Account', icon: LogOut, run: handleLogout },
     ],
@@ -157,10 +156,10 @@ export function SuperAdminLayout() {
   )
   const shortcutRows = React.useMemo(
     () => [
-      { keys: 'Ctrl K', label: 'Open the command palette' },
+      { keys: 'Ctrl K', label: 'Search' },
       { keys: '?', label: 'Show keyboard shortcuts' },
       ...visible.map((n) => ({ keys: `G ${n.key.toUpperCase()}`, label: `Go to ${n.label}` })),
-      { keys: 'Ctrl B', label: 'Show or hide the sidebar' },
+      { keys: 'Ctrl B', label: 'Show or hide the menu' },
     ],
     [visible],
   )
@@ -182,8 +181,8 @@ export function SuperAdminLayout() {
       </Sidebar>
       <SidebarInset>
         <TopBar
-          trail={['Control centre', current?.label || 'Overview']}
-          mobileTitle="Pangat Control"
+          trail={['Pangat team', current?.label || 'Overview']}
+          mobileTitle="Pangat team"
           notices={notices.items}
           noticesLoading={notices.loading}
           feedbackHref={FEEDBACK_MAIL}
@@ -191,14 +190,14 @@ export function SuperAdminLayout() {
           actions={
             <>
               <Pill tone="neutral" className="mr-1 hidden 2xl:inline-flex">{roleLabel}</Pill>
-              {can('restaurants.provision') && (
+              {can('restaurants.provision') && current?.id !== 'restaurants' && (
                 <button
                   type="button"
                   onClick={provision.openNew}
-                  className="mr-1 inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-leaf px-4 text-[15px] font-semibold text-on-leaf"
+                  className="mr-1 inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-mist px-4 text-[15px] font-semibold text-on-mist"
                 >
                   <Plus className="h-4 w-4" strokeWidth={2.5} />
-                  <span className="hidden sm:inline">Provision restaurant</span>
+                  <span className="hidden sm:inline">Add restaurant</span>
                   <span className="sm:hidden">New</span>
                 </button>
               )}

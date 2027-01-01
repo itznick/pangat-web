@@ -1,6 +1,5 @@
 import { guestMenuPath } from "@/lib/tableLink"
 import { supportEmailLink, supportLink } from "@/config/support"
-import '@/features/landing/landing.css'
 import { Outlet, useNavigate, useLocation, Navigate } from "react-router"
 import {
   SidebarProvider,
@@ -195,7 +194,7 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
               onClick={() => setCollapsed(false)}
               title={`${currentOutlet?.name || activeOutletName || "Outlet"}: show outlets and menu`}
               aria-label={`Current outlet ${currentOutlet?.name || activeOutletName || ""}. Expand the sidebar to switch outlets`}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl hover:bg-zinc-500/10"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl hover:bg-surface-high"
             >
               <PangatLogo size="sm" className="shrink-0" />
             </button>
@@ -661,8 +660,8 @@ export function AdminLayout() {
   if (isResolvingOutlets && (!outlets || outlets.length === 0)) {
     return (
       <div className="min-h-dvh bg-surface text-ink flex items-center justify-center">
-        <div className="flex items-center gap-2.5 text-zinc-400 text-sm">
-          <Loader2 className="w-5 h-5 animate-spin text-emerald-500" />
+        <div className="flex items-center gap-2.5 text-ink-2 text-sm">
+          <Loader2 className="w-5 h-5 animate-spin text-leaf" />
           <span>Loading your restaurant…</span>
         </div>
       </div>
