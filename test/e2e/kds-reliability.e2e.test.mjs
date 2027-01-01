@@ -78,7 +78,7 @@ describe('KDS reliability (real browser)', () => {
     // a headless browser with no tap keeps audio suspended; if the browser allowed it, the banner is correctly absent
     // the header must tell the same story as the banner, before and after (it used to say "Sound: ON" over a banner saying it is off)
     const header = page.getByTestId('kitchen-sound')
-    const headerSays = async () => [await header.getAttribute('data-on'), await header.getByRole('switch').getAttribute('aria-checked'), /Sound: ON/.test(await header.textContent())]
+    const headerSays = async () => [await header.getAttribute('data-on'), await header.getByRole('switch').getAttribute('aria-checked'), /Sound on/.test(await header.textContent())]
     if (await banner.count()) {
       assert.deepEqual(await headerSays(), ['false', 'false', false])
       await page.getByTestId('enable-sound').click()

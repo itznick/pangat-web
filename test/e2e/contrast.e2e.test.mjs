@@ -89,7 +89,7 @@ const SCREENS = () => [
   ['menu', qr.path('T01'), false, []],
   ['tracker', `/r/${SLUG}/order/${order.id}?token=${order.trackingToken}`, false, []],
   ['sign in', '/login', false, []],
-  ['kitchen', `/kds/${SLUG}`, true, ['Out of Stock Items']],
+  ['kitchen', `/kds/${SLUG}`, true, ['Sold out']],
   ['dashboard', '/admin/dashboard', true, ['Walk-in Order', 'Stock Status']],
   ['orders', '/admin/orders', true, ['Cancel']],
   ['tables', '/admin/tables', true, ['Add Table', /QR code/]],

@@ -1,13 +1,9 @@
 import { Wifi, WifiOff, RefreshCw, Loader2 } from "lucide-react"
 import { useConnectionStore, CONNECTION_LABEL, type ConnectionStatus } from "@/lib/connection"
+import { TONE_SOFT } from "@/components/ui/status"
 import { cn } from "@/lib/utils"
 
-const STYLE: Record<ConnectionStatus, string> = {
-  connected: "bg-emerald-50 dark:bg-emerald-500/10 border-emerald-400 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400",
-  synchronising: "bg-sky-50 dark:bg-sky-500/10 border-sky-400 dark:border-sky-500/30 text-sky-700 dark:text-sky-300",
-  reconnecting: "bg-amber-50 dark:bg-amber-500/10 border-amber-500 dark:border-amber-500/40 text-amber-800 dark:text-amber-300",
-  offline: "bg-rose-50 dark:bg-rose-500/10 border-rose-500 dark:border-rose-500/40 text-rose-800 dark:text-rose-300",
-}
+const STYLE: Record<ConnectionStatus, string> = { connected: TONE_SOFT.good, synchronising: TONE_SOFT.hand, reconnecting: TONE_SOFT.care, offline: TONE_SOFT.stop }
 
 /** Always-visible truth about whether this screen is live. */
 export function ConnectionBadge({ onRetry }: { onRetry?: () => void }) {
@@ -22,10 +18,10 @@ export function ConnectionBadge({ onRetry }: { onRetry?: () => void }) {
       data-testid="connection-status"
       data-status={status}
       title={status === "connected" ? "Live" : "Tap to refresh the order list now"}
-      className={cn("flex items-center gap-1.5 px-2 sm:px-2.5 py-1 min-h-11 rounded-full text-[13px] sm:text-xs font-semibold border", STYLE[status])}
+      className={cn("inline-flex min-h-11 items-center gap-2 min-w-11 justify-center rounded-full px-3 sm:px-4 text-[15px] font-semibold", STYLE[status])}
     >
-      <Icon className={cn("h-3 w-3", (status === "synchronising" || status === "reconnecting") && "animate-spin")} />
-      <span>{CONNECTION_LABEL[status]}</span>
+      <Icon className={cn("h-[18px] w-[18px]", (status === "synchronising" || status === "reconnecting") && "animate-spin")} />
+      <span className="max-sm:sr-only">{CONNECTION_LABEL[status]}</span>
     </button>
   )
 }

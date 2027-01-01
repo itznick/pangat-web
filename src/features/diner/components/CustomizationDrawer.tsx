@@ -131,7 +131,7 @@ export function CustomizationDrawer({ item, open, onClose, onConfirm }: Customiz
       </DrawerHeader>
 
       <DrawerContent className="min-h-0 flex-1 space-y-6 overflow-y-auto pb-3 pt-2">
-        {item.modifiers.map((group) => (
+        {[...item.modifiers].sort((a, b) => Number(b.isRequired) - Number(a.isRequired)).map((group) => (
           <ModifierGroupSection
             key={group.id}
             group={group}
@@ -172,12 +172,19 @@ export function CustomizationDrawer({ item, open, onClose, onConfirm }: Customiz
             onClick={handleConfirm}
             disabled={Boolean(missingRequired)}
           >
-            {missingRequired ? `${/^(choose|select|pick)\b/i.test(missingRequired.name) ? "" : "Choose "}${missingRequired.name} to continue` : `Add ${quantity}. ${money(totalPrice)}`}
+            {missingRequired ? askFor(missingRequired.name) : `Add ${quantity}. ${money(totalPrice)}`}
           </Button>
         </div>
       </DrawerFooter>
     </Drawer>
   )
+}
+
+/** "How spicy?" reads "Choose how spicy to continue" */
+function askFor(group: string) {
+  const name = group.trim().replace(/\?+$/, "")
+  const words = /^.[a-z]/.test(name) ? name[0].toLowerCase() + name.slice(1) : name
+  return /^(choose|select|pick)\b/i.test(name) ? `${name} to continue` : `Choose ${words} to continue`
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -567,7 +567,7 @@ describe('UAT · one order, three screens, in real time', () => {
     await owner.getByText(new RegExp(orderId.slice(-6), 'i')).filter({ visible: true }).first().waitFor({ timeout: 8000 })
 
     // Kitchen starts cooking → guest's tracker moves to "In Kitchen"
-    await kitchen.getByRole('button', { name: /Start Prep/ }).first().click()
+    await kitchen.getByRole('button', { name: /Start cooking/ }).first().click()
     await guest.getByText(/Chef is actively preparing/).waitFor({ timeout: 8000 })
 
     // Cashier settles the bill at the counter → guest sees payment confirmed, owner sees it paid

@@ -12,7 +12,7 @@ export const choiceRow = (on: boolean) =>
 /** The round (one of many) or square (any of many) mark at the start of a choice row. */
 export function ChoiceMark({ on, many = false }: { on: boolean; many?: boolean }) {
   return (
-    <span aria-hidden className={cn("grid h-5 w-5 shrink-0 place-items-center border-2", many ? "rounded-md" : "rounded-full", on ? "border-leaf bg-leaf text-on-leaf" : "border-edge")}>
+    <span aria-hidden className={cn("grid h-5 w-5 shrink-0 place-items-center border-2", many ? "rounded-[6px]" : "rounded-full", on ? "border-leaf bg-leaf text-on-leaf" : "border-edge")}>
       {on && (many ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : <span className="h-2 w-2 rounded-full bg-on-leaf" />)}
     </span>
   )
