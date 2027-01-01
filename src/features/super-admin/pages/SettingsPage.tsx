@@ -46,7 +46,7 @@ export function SettingsPage() {
 
   return (
     <Page title="Settings" description="These change Pangat for every restaurant.">
-      <div className="grid gap-5 lg:grid-cols-[230px_1fr]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[230px_1fr]">
         <nav aria-label="Settings sections" className="-mx-1 flex gap-1 overflow-x-auto px-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
           {groups.map((g) => (
             <button key={g.id} onClick={() => setGroup(g.id)} className={`shrink-0 whitespace-nowrap rounded-2xl px-3 py-2 text-left text-sm font-medium transition-colors ${group === g.id ? 'bg-mist text-leaf' : 'text-ink-2 hover:bg-surface-high hover:text-ink'}`}>
@@ -69,7 +69,7 @@ export function SettingsPage() {
               {group === 'email' && editable && <TestEmail unsaved={dirtyKeys.some((k) => k.startsWith('email.'))} />}
               <div className="divide-y divide-line">
                 {fields.map((f) => (
-                  <div key={f.key} className="grid gap-2 py-4 first:pt-0 last:pb-0 md:grid-cols-[1fr_minmax(0,320px)] md:items-start md:gap-6">
+                  <div key={f.key} className="grid grid-cols-1 gap-2 py-4 first:pt-0 last:pb-0 md:grid-cols-[1fr_minmax(0,320px)] md:items-start md:gap-6">
                     <div>
                       <p className="flex items-center gap-2 text-sm font-medium text-ink">{f.label}{f.secret && <Pill tone="violet"><Lock className="mr-1 h-3 w-3" />Stored locked</Pill>}</p>
                       {f.help && <p className="mt-0.5 text-sm text-ink-2">{f.help}</p>}

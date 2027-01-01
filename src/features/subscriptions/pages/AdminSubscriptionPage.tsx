@@ -85,14 +85,14 @@ export function AdminSubscriptionPage() {
         <ViewTabs label="Part of billing" value={tab} onChange={setTab} tabs={[{ value: "overview", label: "Your plan" }, { value: "plans", label: "All plans" }, { value: "invoices", label: "Invoices", count: b.invoices.length || undefined }]} />
 
         {b.loading && !b.details ? (
-          <div role="status" aria-label="Loading your plan" className="grid gap-4 lg:grid-cols-2">{[0, 1].map((i) => <div key={i} className="h-64 animate-pulse rounded-3xl bg-surface-mid" />)}</div>
+          <div role="status" aria-label="Loading your plan" className="grid grid-cols-1 gap-4 lg:grid-cols-2">{[0, 1].map((i) => <div key={i} className="h-64 animate-pulse rounded-3xl bg-surface-mid" />)}</div>
         ) : b.failed || !plan ? (
           <section className="rounded-3xl bg-surface-low"><EmptyState tone="stop" title="Your plan could not be loaded" action={<Button onClick={b.refresh}>Try again</Button>}>{b.error ?? "Check your internet and try again."}</EmptyState></section>
         ) : tab === "overview" ? (
           <>
             {(meta.tone === "bad" || b.status === "GRACE_PERIOD") && <Banner tone={b.status === "HALTED" || b.status === "EXPIRED" ? "stop" : "care"} title={b.status === "EXPIRED" ? "Your plan has ended" : b.status === "HALTED" ? "Your plan is on hold" : "Your payment did not go through"}>{meta.note}</Banner>}
             {!isOwner && <Banner tone="quiet" icon={Lock} title="Only the owner can change the plan">You can see it here.</Banner>}
-            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
               <div className="space-y-4">
                 <section className="rounded-3xl bg-surface-low p-5 sm:p-6">
                   <div className="flex flex-wrap items-center justify-between gap-3">
@@ -131,7 +131,7 @@ export function AdminSubscriptionPage() {
 
                 <section className="rounded-3xl bg-surface-low p-5 sm:p-6">
                   <h2 className="font-heading text-xl font-semibold leading-[26px]">What you get</h2>
-                  <ul className="mt-3 grid gap-x-6 gap-y-2.5 sm:grid-cols-2">{plan.features.map((f) => <Tick key={f}>{featureLabel(f)}</Tick>)}</ul>
+                  <ul className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2">{plan.features.map((f) => <Tick key={f}>{featureLabel(f)}</Tick>)}</ul>
                 </section>
               </div>
 
@@ -161,7 +161,7 @@ export function AdminSubscriptionPage() {
             {visiblePlans.length === 0 ? (
               <section className="rounded-3xl bg-surface-low"><EmptyState title={`No ${interval.toLowerCase()} plans right now`} /></section>
             ) : (
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {visiblePlans.map((p) => (
                   <PlanCard key={p.id} p={p} current={p.id === plan.id} busy={busy === `plan-${p.id}`} canChoose={isOwner} online={online} onChoose={() => choosePlan(p)} />
                 ))}

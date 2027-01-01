@@ -75,7 +75,7 @@ export function EditIngredientModal({ ingredient, restaurantId, onOpenChange, on
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && <Banner tone="stop">{error}</Banner>}
           <Field label="Name" htmlFor="edit-ing-name"><Input id="edit-ing-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required /></Field>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label={`Warn me at (${unitName(ingredient.unit, 2)})`} htmlFor="edit-ing-min"><Input id="edit-ing-min" type="number" step="any" min="0" inputMode="decimal" value={minimumStock} onChange={(e) => setMinimumStock(e.target.value)} /></Field>
             <Field label={`Cost for 1 ${unitName(ingredient.unit)} (₹)`} htmlFor="edit-ing-cost"><Input id="edit-ing-cost" type="number" step="any" min="0" inputMode="decimal" value={costPerUnit} onChange={(e) => setCostPerUnit(e.target.value)} /></Field>
           </div>

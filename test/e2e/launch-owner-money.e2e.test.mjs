@@ -89,13 +89,13 @@ after(async () => { await browser?.close() })
 describe('Inventory', () => {
   it('the first ingredient can be received straight after it was added', async () => {
     const p = await open('/admin/inventory')
-    await p.getByRole('button', { name: 'Add Ingredient' }).click()
+    await p.getByRole('button', { name: 'Add ingredient' }).first().click()
     await p.getByLabel('Name', { exact: true }).fill('Desi Eggs')
     await p.getByLabel('Measured in').selectOption('PIECE')
     await p.getByRole('dialog').getByRole('button', { name: /^(Add|Create|Save)/ }).click()
     await p.getByRole('cell', { name: 'Desi Eggs', exact: true }).waitFor()
     oil = await ingredient('Mustard Oil', 'LITRE', 5)
-    await p.getByRole('button', { name: 'Receive Delivery' }).click()
+    await p.getByRole('button', { name: 'Receive delivery' }).click()
     await p.getByRole('dialog').getByLabel(/^Amount/).fill('30')
     await p.getByRole('button', { name: 'Add to stock' }).click()
     await p.getByRole('cell', { name: '30 pieces', exact: true }).waitFor({ timeout: 5000 })
@@ -107,7 +107,7 @@ describe('Inventory', () => {
       const p = await open('/admin/inventory', { size, routes: [['**/inventory/ingredients?*', async (r) => { await held; await r.continue() }]] })
       await p.getByRole('heading', { name: 'Stock', exact: true }).waitFor()
       await p.waitForTimeout(500)
-      assert.equal(await p.getByText('No ingredients found').filter({ visible: true }).count(), 0)
+      assert.equal(await p.getByText(/No ingredients found|Start with your five biggest costs/).filter({ visible: true }).count(), 0)
       release()
       await p.getByText('Mustard Oil').filter({ visible: true }).waitFor()
     }
@@ -119,7 +119,7 @@ describe('Inventory', () => {
       await text.waitFor()
       assert.ok(await contrast(text) >= 4.5, `${theme} ${await contrast(text)}`)
       assert.ok(await contrast(p.getByRole('button', { name: 'Try again' })) >= 4.5, theme)
-      assert.equal(await p.getByText('No ingredients found').filter({ visible: true }).count(), 0)
+      assert.equal(await p.getByText(/No ingredients found|Start with your five biggest costs/).filter({ visible: true }).count(), 0)
     }
   })
   it('a ledger that cannot be loaded says so and can be tried again', async () => {
@@ -193,7 +193,7 @@ describe('Plan and billing', () => {
     for (const status of ['CANCELLED', 'EXPIRED']) {
       const d = await billing({ status, currentPeriodEnd: new Date(Date.now() - 864e5).toISOString() })
       assert.equal(await d.getByText('Next payment').count(), 0, status)
-      assert.equal(await d.getByText('Next billing date').count(), 0, status)
+      assert.equal(await d.getByText('Renews on').count(), 0, status)
       await d.getByText('Ended on').waitFor()
     }
   })

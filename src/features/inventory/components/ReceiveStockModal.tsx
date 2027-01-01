@@ -124,7 +124,7 @@ export function ReceiveStockModal({
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && <Banner tone="stop">{error}</Banner>}
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Supplier" optional htmlFor="sup-name"><Input id="sup-name" placeholder="Shree Dairy" value={supplierName} onChange={(e) => setSupplierName(e.target.value)} /></Field>
             <Field label="Bill number" optional htmlFor="sup-inv"><Input id="sup-inv" value={invoiceNumber} onChange={(e) => setInvoiceNumber(e.target.value)} /></Field>
           </div>

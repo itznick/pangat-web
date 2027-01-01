@@ -51,7 +51,7 @@ describe('Menu import dialog', () => {
     const list = await dlg().getByRole('list', { name: 'Problems' }).innerText()
     assert.match(list, /Line 4/)
     assert.equal(await dlg().getByRole('button', { name: 'Fix the file to import' }).isDisabled(), true)
-    await dlg().getByRole('button', { name: 'Cancel' }).click()
+    await dlg().getByRole('button', { name: 'Not now' }).click()
   })
 
   it('a good file: check, import, and the dishes appear on the menu', async () => {

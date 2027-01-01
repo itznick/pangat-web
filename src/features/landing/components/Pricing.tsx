@@ -23,7 +23,7 @@ export function Pricing({ onOpenPilot }: { onOpenPilot: Open }) {
         ))}
       </div>
 
-      <ul className="mt-5 grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+      <ul className="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
         {PLANS.map((p) => <PlanCard key={p.key} plan={p} yearly={yearly} onOpenPilot={onOpenPilot} />)}
       </ul>
 
@@ -65,7 +65,7 @@ function Founding10({ onOpenPilot }: { onOpenPilot: Open }) {
     <div id="founding-10" className="mt-10 max-w-[56rem] rounded-3xl bg-surface-low p-6">
       <h3 className="font-heading text-2xl font-semibold leading-[30px]">{FOUNDING_10.title}</h3>
       <p className="mt-1 text-ink-2">{FOUNDING_10.intro}</p>
-      <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
+      <ul className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         {FOUNDING_10.perks.map((p) => <li key={p} className="flex gap-2"><Check aria-hidden className="h-5 w-5 shrink-0 text-leaf" />{p}</li>)}
       </ul>
       <p className="mt-4 text-sm leading-5 text-ink-2">{FOUNDING_10.fineprint}</p>

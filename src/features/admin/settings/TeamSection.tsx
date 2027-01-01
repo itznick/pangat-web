@@ -210,7 +210,7 @@ function MemberForm({ outletId, onDone, onCancel }: { outletId: string; onDone: 
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Full name"><Input value={form.name} onChange={(v) => set("name", v)} autoFocus autoComplete="off" /></Field>
         <Field label="Phone" optional><Input value={form.phone} onChange={(v) => set("phone", v)} inputMode="tel" /></Field>
       </div>

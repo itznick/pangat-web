@@ -117,7 +117,7 @@ export function OverviewPage() {
         <Stat label="Restaurants’ sales" icon={Receipt} tone="violet" value={inr(data?.orders.gmv.value, { compact: true })} delta={data?.orders.gmv.deltaPct} loading={L} hint="Paid orders, less refunds" />
       </Section>
 
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Panel className="xl:col-span-2" title="Orders a day" description="All restaurants">
           {L ? <Skeleton className="h-[240px] w-full" /> : <LineChart ariaLabel="Orders a day, all restaurants" labels={labels} series={series('orders', 'Orders')} />}
         </Panel>
@@ -136,7 +136,7 @@ export function OverviewPage() {
         </Panel>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Panel title="Money collected" description="From plans. Confirmed by Razorpay.">
           {L ? <Skeleton className="h-[200px] w-full" /> : <BarChart ariaLabel="Money collected" data={(data?.series.current ?? []).map((r: any) => ({ label: bucketLabel(r.bucket, bucket), value: r.revenue }))} format={(n) => inr(n, { compact: true })} />}
         </Panel>
@@ -147,7 +147,7 @@ export function OverviewPage() {
         </Panel>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Panel className="xl:col-span-2" title="Restaurants that sell most" description="In this period" flush actions={<Button variant="ghost" size="sm" onClick={() => navigate('/super-admin/restaurants')}>All restaurants <ArrowRight className="h-3.5 w-3.5" /></Button>}>
           <DataTable
             loading={L}
@@ -182,7 +182,7 @@ export function OverviewPage() {
                 <span className="mt-0.5"><StatusPill status={a.kind === 'admin' ? 'INFO' : a.severity} label={a.kind === 'admin' ? 'Admin' : 'Event'} /></span>
                 <div className="min-w-0 flex-1">
                   <p className="text-ink">{a.summary}</p>
-                  {a.organization_name && <button onClick={() => a.organization_id && navigate(`/super-admin/restaurants/${a.organization_id}`)} className="inline-flex min-h-7 items-center text-left text-sm text-leaf hover:underline">{a.organization_name}</button>}
+                  {a.organization_name && <button onClick={() => a.organization_id && navigate(`/super-admin/restaurants/${a.organization_id}`)} className="block min-h-7 max-w-full text-left text-sm text-leaf hover:underline">{a.organization_name}</button>}
                 </div>
                 <time className="shrink-0 text-sm text-ink-2" title={dateTime(a.created_at)}>{ago(a.created_at)}</time>
               </li>

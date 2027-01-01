@@ -7,7 +7,7 @@ const ORDER = [["Misal Pav", "Less spicy", 1, 120], ["Masala Chai", "No sugar", 
 
 export function Hero({ onOpenPilot, onOpenDemo }: { onOpenPilot: () => void; onOpenDemo: () => void }) {
   return (
-    <section className="mx-auto grid max-w-[1280px] items-center gap-10 px-4 pb-14 pt-4 sm:px-8 sm:pb-20 sm:pt-10 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
+    <section className="mx-auto grid grid-cols-1 max-w-[1280px] items-center gap-10 px-4 pb-14 pt-4 sm:px-8 sm:pb-20 sm:pt-10 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
       <div>
         <h1 className="font-heading text-[46px] font-bold leading-[46px] tracking-[-0.025em] [text-wrap:balance] sm:text-[60px] sm:leading-[60px] xl:text-[72px] xl:leading-[70px]">Served in turn. Nobody waits.</h1>
         <p className="mt-5 max-w-[46ch] text-[17px] leading-[26px] text-ink-2 sm:text-[19px] sm:leading-[29px]">Guests scan the table, order from their seat, and your kitchen hears it at once. No app to install and no commission.</p>

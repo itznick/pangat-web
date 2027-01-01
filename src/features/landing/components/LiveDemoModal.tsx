@@ -26,7 +26,7 @@ export function LiveDemoModal({ isOpen, onClose, onClaimPilot }: { isOpen: boole
       <DialogContent>
         <div className="flex items-start justify-between gap-3"><DialogTitle>Try it as a guest</DialogTitle><CloseButton onClick={onClose} /></div>
         <DialogDescription>Place an order and watch it reach the kitchen. Nothing real is sent.</DialogDescription>
-        <div className="mt-5 grid gap-3.5 md:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-3.5 md:grid-cols-2">
           <section aria-label="Guest" className="flex flex-col rounded-[20px] bg-surface-mid p-4">
             <h3 className="font-heading text-xl font-semibold leading-[26px]">Your phone</h3>
             <ul className="mt-1 flex-1 divide-y divide-line">

@@ -222,7 +222,7 @@ function SettingsForm() {
 
   return (
     <Shell>
-      <div className="grid items-start gap-4 md:grid-cols-[232px_minmax(0,1fr)] md:gap-6">
+      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-[232px_minmax(0,1fr)] md:gap-6">
         {/* A list beside the page on a computer, a scrolling row on a phone */}
         <nav aria-label="Settings sections" className="min-w-0 md:sticky md:top-4">
           <ScrollRow role="tablist" aria-label="Settings sections" className="-mx-4 flex gap-2 px-4 pb-1 sm:-mx-6 sm:px-6 md:mx-0 md:flex-col md:gap-0.5 md:overflow-visible md:px-0 md:pb-0">

@@ -128,7 +128,7 @@ function DishFields<T extends DishForm>({ dish, onChange, categories, parsePrice
         <label htmlFor="dish-about" className={label}>What is in it <span className="font-normal text-ink-2">Optional</span></label>
         <Input id="dish-about" placeholder="Sprouted moth beans, spicy rassa, farsan, pav" value={dish.description} onChange={(e) => onChange({ ...dish, description: e.target.value })} />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="dish-price" className={label}>Price (₹)</label>
           <Input id="dish-price" type="number" inputMode="decimal" placeholder="120" value={dish.price} onChange={(e) => onChange({ ...dish, price: parsePrice ? parseFloat(e.target.value) || 0 : e.target.value })} />
@@ -429,7 +429,7 @@ export function AdminMenuPage() {
                       <button type="button" title="Change the price" aria-label={`${inr(item.price)}, change the price of ${item.name}`} onClick={() => setEditingPrice({ id: item.id, value: String(item.price) })} className="-ml-3 min-h-11 min-w-20 rounded-full px-3 text-left sm:text-right text-[17px] font-semibold tabular-nums underline decoration-line underline-offset-4 hover:bg-surface-mid sm:ml-0">{inr(item.price)}</button>
                     )}
                     <div className="flex items-center gap-2">
-                      <span className={cn("flex w-[104px] items-center justify-end gap-1.5 text-sm font-semibold", item.isAvailable ? "text-ink-2" : "text-ink")}>{!item.isAvailable && <ToneShape tone="quiet" />}{item.isAvailable ? "On the menu" : "Sold out"}</span>
+                      <span className={cn("flex items-center justify-end gap-1.5 text-sm font-semibold sm:w-[104px]", item.isAvailable ? "text-ink-2 max-[359px]:hidden" : "text-ink")}>{!item.isAvailable && <ToneShape tone="quiet" />}{item.isAvailable ? "On the menu" : "Sold out"}</span>
                       <Switch aria-label={`${item.name}: ${item.isAvailable ? "available, tap to hide" : "hidden, tap to make available"}`} checked={item.isAvailable} onCheckedChange={() => toggleMenuAvailability(item.id)} />
                       <Button variant="ghost" size="icon" title="Change this dish" aria-label={`Edit ${item.name}`} onClick={() => setEditingDish({ ...item, modifiers: item.modifiers || [] })}><Pencil className="h-5 w-5" /></Button>
                     </div>

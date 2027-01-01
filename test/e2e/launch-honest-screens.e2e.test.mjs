@@ -48,18 +48,18 @@ before(async () => {
 after(async () => { await browser?.close() })
 
 describe('a list that could not be loaded is never "you have none"', () => {
-  it('kitchen: not "All clear" until the orders have been read, then it recovers by itself', async () => {
+  it('kitchen: not "Nothing here right now" until the orders have been read, then it recovers by itself', async () => {
     const p = await open(`/kds/${SLUG}`, { broken: ['/orders'] })
     await seen(p, 'Orders could not be loaded. Trying again…').waitFor(); await shot(p, 'kitchen')
-    await gone(p, 'All clear'); await gone(p, 'No tickets'); await gone(p, '(0)')
+    await gone(p, 'Nothing here right now'); await gone(p, /^0$/)
     p.broken.clear(); await p.evaluate(() => window.dispatchEvent(new Event('online')))
-    await seen(p, 'All clear').waitFor(); await p.context().close()
+    await seen(p, 'Nothing here right now').waitFor(); await p.context().close()
   })
   it('tables and dashboard: not "add your first table"', async () => {
     const p = await open('/admin/tables', { broken: ['/tables'] })
-    await seen(p, 'Your tables could not be loaded').waitFor(); await shot(p, 'tables'); await gone(p, /No tables configured/); await gone(p, /^0 of/); await gone(p, 'Generate First Table'); await p.context().close()
+    await seen(p, 'Your tables could not be loaded').waitFor(); await shot(p, 'tables'); await gone(p, /No tables (configured|yet)/); await gone(p, 'Add your first table'); await p.context().close()
     const d = await open('/admin/dashboard', { broken: ['/tables'] })
-    await seen(d, /Your tables could not be loaded/).waitFor(); await gone(d, /No tables configured/); await d.context().close()
+    await seen(d, /Your tables could not be loaded/).waitFor(); await gone(d, /No tables (configured|yet)/); await d.context().close()
   })
   it('menu: says it failed; a search without a match says that', async () => {
     const p = await open('/admin/menu', { broken: ['/menu/'] })
@@ -95,6 +95,6 @@ describe('a cancelled order', () => {
     const o = must(await j('POST', '/orders', { key: `honest-${run}`, body: { restaurantSlug: SLUG, orderType: 'DINE_IN', tableNumber: 'T01', tableKey: qr.key('T01'), paymentMethod: 'PAY_AT_COUNTER', items: [{ menuItemId: item.id, quantity: 1 }] } }), 201)
     const c = await j('POST', `/orders/${o.id}/cancel`, { token: owner.accessToken, body: { reason: 'Guest changed their mind' } }); assert.ok(c.status < 300, JSON.stringify(c))
     const p = await open(`/r/${SLUG}/order/${o.id}?token=${o.trackingToken}`, { signedIn: false, viewport: { width: 375, height: 700 } })
-    await seen(p, 'This order will not be prepared').waitFor(); await shot(p, 'cancelled'); await gone(p, 'Live Order Progress'); await gone(p, /Show this/); await p.context().close()
+    await seen(p, 'This order will not be prepared').waitFor(); await shot(p, 'cancelled'); assert.equal(await p.getByRole('region', { name: 'Order progress' }).count(), 0); await gone(p, /Show this/); await p.context().close()
   })
 })

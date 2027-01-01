@@ -92,7 +92,7 @@ const SCREENS = () => [
   ['kitchen', `/kds/${SLUG}`, true, ['Sold out']],
   ['dashboard', '/admin/dashboard', true, ['Walk-in order', 'Sold-out list']],
   ['orders', '/admin/orders', true, ['Cancel']],
-  ['tables', '/admin/tables', true, ['Add table', /^T01/, /^T04/]],
+  ['tables', '/admin/tables', true, ['Add table', /^T01/, /^T02/]],
   ['dishes', '/admin/menu', true, ['Add dish', 'Categories', 'Import from a sheet', /^Edit/]],
   ['inventory', '/admin/inventory', true, [/Add ingredient/, /Receive/, /^Correct/]],
   ['reports', '/admin/reports', true, []],

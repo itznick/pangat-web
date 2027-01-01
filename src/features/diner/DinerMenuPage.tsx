@@ -40,7 +40,7 @@ const DEFAULT_RESTAURANT: Restaurant = {
   isVegOnly: false,
 }
 
-const DISHES = "grid gap-3 md:grid-cols-2"
+const DISHES = "grid grid-cols-1 gap-3 md:grid-cols-2"
 const IN_FLIGHT: Record<string, string> = { RECEIVED: "is with the kitchen", PREPARING: "is being cooked", READY: "is ready", DISPATCHED: "is on its way", SERVED: "has been served" }
 
 export function DinerMenuPage() {

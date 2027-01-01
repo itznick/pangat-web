@@ -153,7 +153,7 @@ function RequestForm() {
               {KINDS.map((k) => <option key={k.v} value={k.v}>{k.l}</option>)}
             </select>
           </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Your name" htmlFor="pr-name"><Input id="pr-name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} autoComplete="name" /></Field>
             <Field label="Email or phone to reach you" htmlFor="pr-contact"><Input id="pr-contact" value={contact} onChange={(e) => setContact(e.target.value)} required maxLength={180} autoComplete="email" /></Field>
           </div>

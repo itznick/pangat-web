@@ -423,7 +423,7 @@ export function AdminDashboardPage() {
               <Stat title="Time to cook" value={todaySales.avgPrepTimeMinutes > 0 ? `${todaySales.avgPrepTimeMinutes} min` : "–"} sub={`${todaySales.activeKotCount} order${todaySales.activeKotCount === 1 ? "" : "s"} in the kitchen now`} />
             </div>
 
-            <div className="grid items-start gap-4 xl:grid-cols-[3fr_2fr]">
+            <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[3fr_2fr]">
               <section className="min-w-0 rounded-3xl bg-surface-low p-5">
                 <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4">
                   <h2 className="font-heading text-xl font-semibold leading-[26px]">Floor now</h2>

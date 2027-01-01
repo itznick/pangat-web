@@ -39,7 +39,7 @@ export function MonitoringPage() {
 }
 
 function Health({ h }: { h: any }) {
-  if (!h) return <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28" />)}</div>
+  if (!h) return <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28" />)}</div>
   const hist = (h.history ?? []) as any[]
   const lab = hist.map((x) => new Date(x.taken_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }))
   return (
@@ -53,7 +53,7 @@ function Health({ h }: { h: any }) {
         <Stat label="Errors" icon={Activity} value={`${h.api.errorRatePct}%`} tone={h.api.errorRatePct >= 5 ? 'rose' : 'emerald'} hint={`${num(h.api.windowFailures)} failed of ${num(h.api.windowRequests)} requests`} />
         <Stat label="Screens connected" icon={Webhook} value={num(h.realtime.connectedClients)} tone="violet" hint={`In ${h.realtime.activeOutletRooms} outlets`} />
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Panel title="Requests a minute" description="Last 30 minutes">
           <BarChart ariaLabel="Requests a minute" data={h.api.perMinute.map((m: any) => ({ label: new Date(m.minute).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }), value: m.requests - m.errors, extra: m.errors }))} secondary={{ color: 'var(--sa-s8)', name: 'Failed', primary: 'Successful' }} height={190} />
         </Panel>
@@ -61,7 +61,7 @@ function Health({ h }: { h: any }) {
           {hist.length < 2 ? <p className="py-12 text-center text-sm text-ink-2">Nothing to show yet. Look again in a few minutes.</p> : <LineChart ariaLabel="Database speed" labels={lab} series={[{ name: 'Latency (ms)', data: hist.map((x) => x.db_latency_ms ?? 0) }]} format={(n) => `${Math.round(n)} ms`} height={190} minMax={8} />}
         </Panel>
       </div>
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Panel title="Server" description="The computer that runs the API">
           <div className="space-y-4">
             <Meter label="Memory (MB)" value={h.process.rssMb} max={Math.max(h.process.systemMemoryTotalMb, h.process.rssMb)} />
@@ -98,7 +98,7 @@ function Health({ h }: { h: any }) {
 function Integrations({ h }: { h: any }) {
   if (!h) return <Skeleton className="h-64" />
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       {h.integrations.map((i: any) => (
         <Panel key={i.key} title={<span className="flex items-center gap-2">{i.name}<StatusPill status={i.status} /></span>} description={i.detail}>
           <KV cols={2} items={[
@@ -247,7 +247,7 @@ function Jobs({ h, reload }: { h: any; reload: () => void }) {
   const last = new Map<string, any>((h?.jobs ?? []).map((j: any) => [j.job_name, j]))
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {(h?.jobCatalog ?? []).map((j: any) => {
           const l = last.get(j.name)
           return (
@@ -283,7 +283,7 @@ function DataRecovery({ h }: { h: any }) {
   return (
     <div className="space-y-4">
       <Notice tone="warn" title="Backups are managed by your database provider">{b.note}</Notice>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Panel title="Database"><KV items={[{ label: 'Current size', value: b.sizeMb != null ? `${b.sizeMb} MB` : '–' }, { label: 'Backup provider', value: b.managedBy }, { label: 'Pangat-side backups', value: 'None. Download one restaurant at a time below.' }, { label: 'Server', value: `PostgreSQL ${h.database.version ?? ''}` }]} /></Panel>
         <Panel title="Database updates" description="Applied by themselves when the API starts"><ul className="max-h-56 space-y-1.5 overflow-y-auto text-sm">{b.migrations.map((m: any) => <li key={m.name} className="flex items-center justify-between gap-2"><span className="truncate tabular-nums text-sm">{m.name}</span><span className="shrink-0 text-ink-2">{ago(m.applied_at)}</span></li>)}</ul></Panel>
       </div>

@@ -105,17 +105,17 @@ function CouponEditor({ coupon, onClose, onSaved }: { coupon: any | null; onClos
       description={used ? 'This coupon has been used, so its discount is locked. You can still change who can use it, how long it lasts and switch it off.' : 'Restaurants type the code at checkout.'}
       footer={<><Button variant="ghost" onClick={onClose}>Not now</Button><Button type="submit" form="sa-coupon" disabled={busy || invalid}>{busy && <Spinner />} {coupon ? 'Save changes' : 'Make coupon'}</Button></>}>
       <form id="sa-coupon" onSubmit={submit} className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Code" hint={coupon ? 'Cannot be changed' : '3 to 40 letters or numbers'}><TextInput value={f.code} disabled={!!coupon} onChange={(e) => set('code', e.target.value.toUpperCase())} placeholder="LAUNCH25" className="tabular-nums uppercase" /></Field>
           <Field label="Note for your team" hint="Not shown to restaurants"><TextInput value={f.description} onChange={(e) => set('description', e.target.value)} maxLength={500} /></Field>
         </div>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Field label="Discount type"><SelectInput disabled={used} value={f.discountType} onChange={(v) => set('discountType', v)} options={[{ value: 'PERCENT', label: 'Percentage off' }, { value: 'FLAT', label: 'Fixed amount off (₹)' }]} /></Field>
           <Field label={f.discountType === 'PERCENT' ? 'Percent' : 'Rupees (before GST)'}><TextInput type="number" min={0.01} max={f.discountType === 'PERCENT' ? 100 : undefined} step="0.01" disabled={used} value={f.discountValue} onChange={(e) => set('discountValue', e.target.value)} /></Field>
           <Field label="Lasts for"><SelectInput disabled={used} value={f.duration} onChange={(v) => set('duration', v)} options={[{ value: 'ONCE', label: 'First payment only' }, { value: 'REPEATING', label: 'A number of payments' }, { value: 'FOREVER', label: 'Every payment' }]} /></Field>
         </div>
         {f.duration === 'REPEATING' && <Field label="Number of discounted payments" hint="Monthly plans: months. Yearly plans: years."><TextInput type="number" min={1} max={120} disabled={used} value={f.durationCycles} onChange={(e) => set('durationCycles', e.target.value)} className="max-w-[160px]" /></Field>}
-        <div className="grid gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
           <Field label="Valid from"><TextInput type="date" value={f.validFrom} onChange={(e) => set('validFrom', e.target.value)} /></Field>
           <Field label="Valid until" hint="Last day"><TextInput type="date" value={f.validUntil} onChange={(e) => set('validUntil', e.target.value)} /></Field>
           <Field label="Total uses" hint="Leave empty for no limit"><TextInput type="number" min={1} value={f.maxRedemptions} onChange={(e) => set('maxRedemptions', e.target.value)} /></Field>
@@ -123,7 +123,7 @@ function CouponEditor({ coupon, onClose, onSaved }: { coupon: any | null; onClos
         </div>
         <div>
           <p className="mb-1.5 text-sm font-medium text-ink">Only for these plans <span className="font-normal text-ink-2">(tick none for every plan)</span></p>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {buyable.map((p: any) => (
               <label key={p.code} className="flex cursor-pointer items-center gap-2.5 rounded-2xl border border-line px-3 py-2 text-sm">
                 <input type="checkbox" className="h-4 w-4 accent-leaf" checked={f.plans.includes(p.code)} onChange={() => toggle('plans', p.code)} />

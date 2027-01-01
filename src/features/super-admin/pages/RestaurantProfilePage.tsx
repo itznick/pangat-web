@@ -108,7 +108,7 @@ export function RestaurantProfilePage() {
             <Stat label="Outlets" value={d.outlets.length} tone="sky" hint={`${d.outlets.filter((o: any) => o.is_active).length} active`} />
             <Stat label="Open help requests" value={d.support.open} tone={d.support.open ? 'amber' : 'zinc'} hint={`${d.support.total} in total`} />
           </div>
-          <div className="grid gap-4 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
             <Panel title="Set-up" description={`${d.onboarding.completed} of ${d.onboarding.total} steps done`} className="xl:col-span-1">
               <OnboardingBar percent={d.onboarding.percent} />
               <ul className="mt-4 space-y-2.5">
@@ -267,7 +267,7 @@ function FeatureAccess({ orgId, sub, overrides, onDone }: { orgId: string; sub: 
   const inPlan = (f: string) => (sub?.features ?? []).includes(f)
   return (
     <Panel title="Features" description="What the plan gives, and anything you switched by hand">
-      <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
         {Object.entries(FEATURES).map(([key, label]) => {
           const o = byFeature.get(key)
           const effective = o ? o.mode === 'FORCE_ON' : inPlan(key)
@@ -386,7 +386,7 @@ function ActivityTab({ orgId }: { orgId: string }) {
   return (
     <div className="space-y-4">
       <div className="flex justify-end"><div className="w-[150px]"><SelectInput value={days} onChange={setDays} options={[{ value: '14', label: 'Last 14 days' }, { value: '30', label: 'Last 30 days' }, { value: '90', label: 'Last 90 days' }]} /></div></div>
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Panel className="lg:col-span-2" title="Orders a day">{!dd ? <Skeleton className="h-[220px]" /> : <LineChart ariaLabel="Orders a day" height={220} labels={dd.daily.map((x: any) => x.day.slice(5))} series={[{ name: 'Orders', data: dd.daily.map((x: any) => x.orders) }]} />}</Panel>
         <Panel title="Kinds of orders">
           {!dd ? <Skeleton className="h-[120px]" /> : (
@@ -397,7 +397,7 @@ function ActivityTab({ orgId }: { orgId: string }) {
           )}
         </Panel>
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Panel title="Recent sign-ins" flush>
           <ul className="mt-3 divide-y divide-line">
             {(dd?.logins ?? []).length === 0 ? <Empty title="No sign-ins recorded" /> : dd.logins.map((l: any, i: number) => (
@@ -431,7 +431,7 @@ function NotesTab({ orgId, canWrite, onChanged }: { orgId: string; canWrite: boo
   const [pinned, setPinned] = React.useState(false)
   const { busy, run } = useAction()
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <Panel title="Notes" description="Only the Pangat team sees these.">
         {canWrite && (
           <form className="mb-4 space-y-2" onSubmit={async (e) => { e.preventDefault(); if (await run(() => sa.addNote(orgId, body, pinned), 'Note added')) { setBody(''); setPinned(false); notes.reload(); onChanged() } }}>

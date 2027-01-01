@@ -117,7 +117,7 @@ function PlansTab() {
 
       {trial && (
         <Panel title="Free trial" description="What a new restaurant starts with. Change it in Settings. Trials already running stay as they are.">
-          <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
             <div><dt className="text-ink-2">Trial plan</dt><dd className="font-medium text-ink">{trial.plan?.name ?? trial.planCode}{!trial.planFound && <Pill tone="bad" className="ml-2">Plan is missing</Pill>}</dd></div>
             <div><dt className="text-ink-2">Length</dt><dd className="font-medium text-ink">{trial.plan?.trial_days ?? trial.defaultTrialDays} days</dd></div>
             <div><dt className="text-ink-2">Holds</dt><dd className="font-medium text-ink">{trial.plan ? `${trial.plan.max_outlets} outlet, ${trial.plan.max_tables_per_outlet} tables, ${trial.plan.max_staff_per_outlet} people` : '–'}</dd></div>
@@ -126,7 +126,7 @@ function PlansTab() {
         </Panel>
       )}
 
-      {plans.loading && !plans.data ? <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-56" />)}</div> : (
+      {plans.loading && !plans.data ? <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-56" />)}</div> : (
         GROUPS.map((g) => {
           const rows = inGroup(g.id)
           if (!rows.length) return null
@@ -136,7 +136,7 @@ function PlansTab() {
                 <h2 className="text-[15px] font-semibold text-ink">{g.title} <span className="font-normal text-ink-2">({rows.length})</span></h2>
                 <p className="text-sm text-ink-2">{g.note}</p>
               </div>
-              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
                 {rows.map((p) => <PlanCard key={p.id} p={p} unavailable={unavailable} canEdit={can('plans.manage')} onEdit={() => setEditing(p)} />)}
               </div>
             </section>
@@ -162,7 +162,7 @@ function PlansTab() {
         </Panel>
       )}
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Panel title="Almost full, or over" description="Restaurants using 80% or more of a limit. Nothing is deleted when they are over. They just cannot add more.">
           {capacity.loading && !capacity.data ? <Skeleton className="h-24" /> : !capacity.data?.length ? <p className="py-3 text-sm text-ink-2">No restaurant is close to a limit.</p> : (
             <ul className="divide-y divide-line">
@@ -285,21 +285,21 @@ function PlanEditor({ plan, features, unavailable, onClose, onSaved }: { plan: a
     <Modal open onClose={onClose} title={plan ? `Edit ${plan.name}` : 'New plan'} description="New limits and features reach restaurants on this plan at once. The price of a sold plan stays. To change it, make a new plan and move them." size="lg"
       footer={<><Button variant="ghost" onClick={onClose}>Not now</Button><Button type="submit" form="sa-plan" disabled={busy || invalid}>{busy && <Spinner />} {plan ? 'Save changes' : 'Create plan'}</Button></>}>
       <form id="sa-plan" onSubmit={submit} className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Plan code" hint={plan ? 'Cannot be changed' : 'Letters, numbers, underscore. e.g. PRO'}><TextInput value={f.code} disabled={!!plan} onChange={(e) => set('code', e.target.value)} /></Field>
           <Field label="Name"><TextInput value={f.name} onChange={(e) => set('name', e.target.value)} maxLength={100} /></Field>
         </div>
         <Field label="Description"><TextArea value={f.description} onChange={(e) => set('description', e.target.value)} className="min-h-[60px]" /></Field>
-        <div className="grid gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
           <Field label="Paid"><SelectInput value={f.billingInterval} onChange={(v) => set('billingInterval', v)} options={[{ value: 'MONTHLY', label: 'Monthly' }, { value: 'YEARLY', label: 'Yearly' }]} /></Field>
           <Field label="Price in rupees, before GST"><TextInput type="number" min={0} step="0.01" value={f.basePrice} onChange={(e) => set('basePrice', e.target.value)} /></Field>
           <Field label="GST %"><TextInput type="number" min={0} step="0.01" value={f.taxPercentage} onChange={(e) => set('taxPercentage', e.target.value)} /></Field>
           <Field label="Trial (days)"><TextInput type="number" min={0} value={f.trialDays} onChange={(e) => set('trialDays', e.target.value)} /></Field>
         </div>
-        <div className="grid gap-3 sm:grid-cols-3">{limit('maxOutlets', 'Max outlets')}{limit('maxTablesPerOutlet', 'Tables per outlet')}{limit('maxStaffPerOutlet', 'Staff per outlet')}</div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">{limit('maxOutlets', 'Max outlets')}{limit('maxTablesPerOutlet', 'Tables per outlet')}{limit('maxStaffPerOutlet', 'Staff per outlet')}</div>
         <div>
           <p className="mb-1.5 text-sm font-medium text-ink">Included features</p>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {features.map((k) => (
               <label key={k} className={`flex items-center gap-2.5 rounded-2xl border border-line px-3 py-2 text-sm ${unavailable.has(k) && !f.features.includes(k) ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}>
                 <input type="checkbox" className="h-4 w-4 accent-leaf" disabled={unavailable.has(k) && !f.features.includes(k)} checked={f.features.includes(k)} onChange={(e) => set('features', e.target.checked ? [...f.features, k] : f.features.filter((x: string) => x !== k))} />
@@ -308,7 +308,7 @@ function PlanEditor({ plan, features, unavailable, onClose, onSaved }: { plan: a
             ))}
           </div>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="SAC code"><TextInput value={f.sacCode} onChange={(e) => set('sacCode', e.target.value)} /></Field>
           <Field label="Razorpay plan number" hint="Optional"><TextInput value={f.razorpayPlanId} onChange={(e) => set('razorpayPlanId', e.target.value)} /></Field>
         </div>

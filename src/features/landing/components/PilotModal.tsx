@@ -84,7 +84,7 @@ export function PilotModal({ isOpen, onClose, intent }: PilotModalProps) {
             <form noValidate onSubmit={submit} className="mt-5 space-y-4">
               {field("name", "Your name", { autoComplete: "name", maxLength: 150 })}
               {field("restaurantName", "Restaurant", { autoComplete: "organization", maxLength: 180 })}
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {field("phone", "Phone", { type: "tel", autoComplete: "tel", maxLength: 30 })}
                 {field("city", "City or area", { autoComplete: "address-level2", maxLength: 100 })}
                 <Field label="Tables" htmlFor="lead-tables"><select id="lead-tables" value={tableCount} onChange={(e) => setTableCount(e.target.value)} className={selectClass}>{TABLES.map((t) => <option key={t} value={t}>{t.replace("-", " to ").replace("40+", "More than 40")}</option>)}</select></Field>

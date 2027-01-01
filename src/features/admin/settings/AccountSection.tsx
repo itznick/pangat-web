@@ -62,7 +62,7 @@ export function AccountSection() {
     <>
       <Card title="You" desc={user?.email ? `Signed in as ${user.email}` : undefined}>
         <form onSubmit={saveProfile} className="space-y-5">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Name"><Input value={name} onChange={setName} autoComplete="name" /></Field>
             <Field label="Phone" optional><Input value={phone} onChange={setPhone} inputMode="tel" autoComplete="tel" /></Field>
           </div>
@@ -73,7 +73,7 @@ export function AccountSection() {
       <Card title="Password" desc="You stay signed in here. Every other device is signed out.">
         <form onSubmit={savePassword} className="space-y-5">
           <Field label="Current password"><Input value={cur} onChange={setCur} type={show ? "text" : "password"} autoComplete="current-password" /></Field>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="New password" hint="At least 10 characters. Three random words work well."><Input value={next} onChange={setNext} type={show ? "text" : "password"} autoComplete="new-password" /></Field>
             <Field label="Repeat new password"><Input value={again} onChange={setAgain} type={show ? "text" : "password"} autoComplete="new-password" /></Field>
           </div>

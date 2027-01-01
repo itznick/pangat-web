@@ -149,7 +149,7 @@ describe('UAT · owner on a phone: navigation', () => {
   it('sidebar opens as a drawer, nav items are real links, choosing one navigates and closes the drawer', async () => {
     const page = await openPage(PHONE, '/admin/dashboard', { signedIn: true })
     await page.getByRole('button', { name: 'Open sidebar' }).click()
-    const link = page.getByRole('link', { name: 'Menu' })
+    const link = page.getByRole('complementary', { name: 'Navigation' }).getByRole('link', { name: 'Menu', exact: true })
     assert.equal(await link.getAttribute('href'), '/admin/menu')
     assert.equal(await bodyLocked(page), true)
     await link.click()
@@ -292,7 +292,7 @@ describe('UAT · owner on a tablet', () => {
   })
   it('floor table cards do not truncate their buttons or status dropdown text', async () => {
     const page = await openPage(TABLET, '/admin/tables', { signedIn: true })
-    await page.locator('select').first().waitFor()
+    await page.getByRole('button', { name: /^T01/ }).first().waitFor()
     const clipped = await page.evaluate(() =>
       [...document.querySelectorAll('main select, select, button')].filter((el) => el.closest('[class*=grid-cols]') && el.scrollWidth > el.clientWidth + 1).map((el) => (el.textContent || el.value || '').trim().slice(0, 30)))
     assert.deepEqual(clipped, [])
@@ -327,11 +327,11 @@ describe('UAT · guest scans a table QR on a phone', () => {
     await page.getByRole('button', { name: /^Add .* to order$/ }).first().click()
     const pill = page.getByRole('button', { name: /^Review order/ })
     await pill.waitFor()
-    const pillTotal = (await pill.textContent()).match(/₹\s*([\d.,]+)\s*$/)[1]
+    const pillTotal = (await pill.textContent()).match(/₹\s*([\d,]+\.\d{2})/)[1]
     await pill.click()
-    const drawer = page.getByRole('dialog').filter({ hasText: /Taxes & GST/ })
+    const drawer = page.getByRole('dialog').filter({ hasText: /GST \(/ })
     await drawer.waitFor()
-    assert.match(await drawer.textContent(), /Taxes & GST \(12%\)/)
+    assert.match(await drawer.textContent(), /GST \(12%\)/)
     assert.ok((await drawer.textContent()).includes(pillTotal), `checkout does not show pill total ₹${pillTotal}`)
     assert.equal(await bodyLocked(page), true)
     await page.keyboard.press('Escape')
@@ -345,7 +345,7 @@ describe('UAT · guest places an order and tracks it', () => {
     const page = await openPage(PHONE, qr.path('T1'))
     await page.getByRole('button', { name: /^Add .* to order$/ }).first().click()
     await page.getByRole('button', { name: /^Review order/ }).click()
-    await page.getByRole('button', { name: /Proceed to/ }).click()
+    await page.getByRole('button', { name: /^Place order/ }).click()
     await page.waitForURL(/\/order\//)
     await page.getByRole('button', { name: 'Back to menu' }).click()
     await page.waitForURL(new RegExp(`/r/${SLUG}/t/`))
@@ -397,7 +397,7 @@ describe('UAT · owner runs the team (settings → team)', () => {
     assert.match(cp.url(), /\/admin\/orders/, 'a cashier lands on the orders screen, not an owner dashboard')
     await cp.goto(WEB + '/admin/reports')
     await cp.getByText('You cannot open this page').waitFor()
-    assert.equal(await cp.getByRole('link', { name: 'Menu' }).count(), 0, 'cashier must not see Menu')
+    assert.equal(await cp.getByRole('link', { name: 'Menu', exact: true }).count(), 0, 'cashier must not see Menu')
 
     // owner deactivates; the cashier's open session ends on the next request
     await page.locator('li', { hasText: staffEmail }).getByRole('button', { name: 'Switch off' }).click()
@@ -411,7 +411,7 @@ describe('UAT · owner runs the team (settings → team)', () => {
 describe('UAT · owner reads the numbers and tunes tax', () => {
   it('reports page renders KPIs for the chosen period', async () => {
     const page = await openPage(DESKTOP, '/admin/reports', { signedIn: true })
-    await page.getByText('Paid orders').waitFor()
+    await page.getByText('Paid orders', { exact: true }).waitFor()
     await page.getByRole('button', { name: '30 days' }).click()
     await page.getByText('Best sellers').waitFor()
     assert.deepEqual(page.problems, [])
@@ -425,7 +425,7 @@ describe('UAT · owner reads the numbers and tunes tax', () => {
       const page = await openPage(PHONE, qr.path('T1'))
       await page.getByRole('button', { name: /^Add .* to order$/ }).first().click()
       await page.getByRole('button', { name: /^Review order/ }).click()
-      const drawer = page.getByRole('dialog').filter({ hasText: /Taxes & GST/ })
+      const drawer = page.getByRole('dialog').filter({ hasText: /GST \(/ })
       await drawer.waitFor()
       const charge = drawer.getByRole('checkbox', { name: /Add 10% service charge/ })
       assert.equal(await charge.isChecked(), false)
@@ -511,13 +511,13 @@ describe('UAT · menu & subscription self-service', () => {
     const dish = (await as('POST', '/menu/items', { name: `Dish ${uniq}`, price: 99, categoryId: cat.id, restaurantId: outlet.id })).json.data
 
     const page = await openPage(DESKTOP, '/admin/menu', { signedIn: true })
-    await page.getByRole('table').getByText(`Dish ${uniq}`).waitFor()
-    await page.getByRole('row', { name: new RegExp(`Dish ${uniq}`) }).getByRole('button').last().click()
+    await page.getByText(`Dish ${uniq}`).waitFor()
+    await page.getByRole('button', { name: `Edit Dish ${uniq}` }).click()
     await page.getByRole('button', { name: 'Delete dish' }).click()
     await page.getByRole('button', { name: 'Yes, delete' }).click()
-    await page.getByRole('table').getByText(`Dish ${uniq}`).waitFor({ state: 'detached' })
+    await page.getByRole('button', { name: `Edit Dish ${uniq}` }).waitFor({ state: 'detached' })
 
-    await page.getByRole('button', { name: /^Category$/ }).click()
+    await page.getByRole('button', { name: 'Categories' }).click()
     await page.locator('li', { hasText: `Temp ${uniq}` }).getByRole('button', { name: 'Rename' }).click()
     await page.getByLabel(`Rename Temp ${uniq}`).fill(`Renamed ${uniq}`)
     await page.getByRole('button', { name: 'Save', exact: true }).click()
@@ -555,19 +555,19 @@ describe('UAT · one order, three screens, in real time', () => {
     const guest = await openPage(PHONE, qr.path('T2'))
     await guest.getByRole('button', { name: /^Add .* to order$/ }).first().click()
     await guest.getByRole('button', { name: /^Review order/ }).click()
-    await guest.getByRole('button', { name: /Proceed to/ }).click()
+    await guest.getByRole('button', { name: /^Place order/ }).click()
     await guest.waitForURL(/\/order\//)
     const orderId = guest.url().split('/order/')[1].split('?')[0]
     const tag = orderId.slice(-3).toUpperCase()
 
     // Kitchen: the ticket shows up without any reload
-    await kitchen.getByText(`#${tag}`).first().waitFor({ timeout: 8000 })
-    // Owner: the same order appears live as well
-    await owner.getByText(new RegExp(orderId.slice(-6), 'i')).filter({ visible: true }).first().waitFor({ timeout: 8000 })
+    await kitchen.getByText(`#${tag}`).filter({ visible: true }).first().waitFor({ timeout: 8000 })
+    // Owner: the same order appears live as well, under the same number
+    await owner.locator(`article[data-order-id="${orderId}"]`).getByText(`#${tag}`).filter({ visible: true }).first().waitFor({ timeout: 8000 })
 
     // Kitchen starts cooking → guest's tracker moves to "In Kitchen"
-    await kitchen.getByRole('button', { name: /Start cooking/ }).first().click()
-    await guest.getByText(/Chef is actively preparing/).waitFor({ timeout: 8000 })
+    await kitchen.getByRole('article').filter({ hasText: `#${tag}`, visible: true }).getByRole('button', { name: /Start cooking/ }).click()
+    await guest.getByText('The kitchen is making your food now.').first().waitFor({ timeout: 8000 })
 
     // Cashier settles the bill at the counter → guest sees payment confirmed, owner sees it paid
     await owner.reload()

@@ -25,7 +25,7 @@ export function Band({ id, title, sub, tinted, children }: { id?: string; title:
 export function Steps() {
   return (
     <Band id="how" tinted title="One order, start to finish" sub="Follow a plate of misal from the first scan to your evening totals.">
-      <ol className="mt-8 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+      <ol className="mt-8 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
         {STEPS.map(([tone, icon, title, text]) => (
           <li key={title} className="flex gap-4 sm:block">
             <ToneShape tone={tone} icon={icon} className="h-16 w-16" />

@@ -20,7 +20,8 @@ html:not(.dark) :is(.df, .lp) {
 }
 
 .text-on-fill { color: #fff; }
-body { background: var(--surface); color: var(--ink); }
+/* a long name, email or web address wraps instead of pushing the page sideways */
+body { background: var(--surface); color: var(--ink); overflow-wrap: break-word; }
 ::selection { background: var(--leaf-soft); color: var(--on-leaf-soft); }
 
 /* ── Console surfaces (shared by every authenticated screen) ───────────────── */

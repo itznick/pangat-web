@@ -55,7 +55,7 @@ async function toCheckout(page) {
   const confirm = page.getByRole('button', { name: /add to (cart|order)|add item/i })
   if (await confirm.isVisible().catch(() => false)) await confirm.click()
   await page.getByRole('button', { name: /view order|view cart|checkout/i }).first().click()
-  await page.getByText('Checkout & Order').waitFor()
+  await page.getByRole('dialog').filter({ hasText: /GST \(/ }).waitFor()
   await page.getByRole('radio', { name: /Pay at Counter/ }).click()
 }
 const place = (page) => page.getByRole('button', { name: /Place order/ }).click()

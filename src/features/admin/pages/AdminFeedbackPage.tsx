@@ -148,7 +148,7 @@ export function AdminFeedbackPage() {
               <Stat title="Not handled yet" value={attention.length} sub={attention.length ? "Gave 1 or 2 stars" : "No unhappy guest is waiting"} tone={attention.length ? "care" : undefined} onClick={() => setAttentionOnly((v) => !v)} pressed={attentionOnly} />
             </div>
 
-            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
               <section className="min-w-0 rounded-3xl bg-surface-low lg:order-none">
                 <div className="flex flex-col gap-3 p-4 sm:flex-row sm:px-6 sm:pt-5">
                   <div className="relative flex-1">
@@ -200,7 +200,7 @@ export function AdminFeedbackPage() {
                 )}
               </section>
 
-              <aside className="grid gap-4 max-lg:row-start-1 sm:max-lg:grid-cols-2">
+              <aside className="grid grid-cols-1 gap-4 max-lg:row-start-1 sm:max-lg:grid-cols-2">
                 <section className="rounded-3xl bg-surface-low p-5">
                   <h2 className="font-heading text-xl font-semibold leading-[26px]">Stars</h2>
                   <div className="mt-2"><BarList rows={breakdown.map(({ n, c }) => ({ key: String(n), name: n === 1 ? "1 star" : `${n} stars`, value: c, text: c, onClick: () => setStar(star === n ? null : n), on: star === n }))} max={total} /></div>

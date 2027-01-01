@@ -127,7 +127,7 @@ export function QrKitModal({ open, onClose, outletName, outletSlug, upiVpa, tabl
     <>
       <div ref={modalRef} role="dialog" aria-modal="true" aria-label="Table QR cards" className="fixed inset-0 z-[60] flex items-end justify-center p-2 text-ink sm:items-center sm:p-6">
         <div className="fixed inset-0 bg-black/50 animate-in fade-in duration-200" onClick={onClose} />
-        <div className="relative grid max-h-[calc(100dvh-1rem)] w-full max-w-[880px] overflow-y-auto rounded-[28px] bg-surface-low shadow-[var(--float)] animate-in fade-in zoom-in-95 duration-200 md:grid-cols-2">
+        <div className="relative grid grid-cols-1 max-h-[calc(100dvh-1rem)] w-full max-w-[880px] overflow-y-auto rounded-[28px] bg-surface-low shadow-[var(--float)] animate-in fade-in zoom-in-95 duration-200 md:grid-cols-2">
           <div className="flex min-w-0 flex-col items-center justify-center gap-5 bg-surface-mid p-6">
             <div className="w-full" style={{ maxWidth: prefs.layout === "tent" ? 250 : 220 }}>
               <QrStandee layout={prefs.layout} theme={prefs.theme} outletName={outletName} tableLabel={tableText(table.label)} section={table.section} qr={qr} url={url} upiVpa={upiVpa} showUrl={prefs.showUrl} showUpi={prefs.showUpi} />

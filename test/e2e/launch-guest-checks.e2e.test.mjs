@@ -89,11 +89,11 @@ describe('who is ordering', () => {
     const list = await orders(); assert.equal(list.length, start + 1)
     const o = list.find((x) => x.customerEmail === g.email)
     assert.equal(o.customerPhone, g.phone); assert.equal(o.tableNumber, 'T01'); assert.equal(o.contactChannel, 'EMAIL')
-    await p.getByRole('button', { name: /Add More Items to Table/ }).waitFor()
+    await p.getByRole('button', { name: /Add more food/ }).waitFor()
     assert.ok(!(await p.content()).includes(g.email), 'the tracking page does not show the address')
 
     // "Add more items" goes back to a menu that can order for the table, and the second round needs no code
-    await p.getByRole('button', { name: /Add More Items to Table/ }).click()
+    await p.getByRole('button', { name: /Add more food/ }).click()
     await p.waitForURL(/\/t\/T01\?k=/)
     await toCheckout(p)
     await sheet(p).getByText(`••••••${g.phone.slice(-4)}`).waitFor()
@@ -119,7 +119,7 @@ describe('who is ordering', () => {
     await toCheckout(p); await place(p)
     await sheet(p).getByText('One quick check').waitFor()
     await p.goBack()
-    await sheet(p).getByText('Check your items before you order').waitFor()
+    await sheet(p).getByRole('heading', { name: 'Your order', exact: true }).waitFor()
     assert.match(p.url(), /\/t\/T02\?k=/); assert.equal((await orders()).length, start); await ctx.close()
   })
 
@@ -211,7 +211,7 @@ describe('the owner', () => {
   it('sees who ordered on the order', async () => {
     const o = (await orders()).find((x) => x.customerEmail)
     const p = await asOwner('/admin/orders')
-    await p.getByPlaceholder(/Search/i).first().fill(o.customerEmail)
+    await p.getByRole('textbox', { name: 'Search orders' }).fill(o.customerEmail)
     await p.locator('button:visible', { hasText: 'Bill' }).first().click()
     const who = p.getByRole('region', { name: 'Who ordered' }); await who.waitFor()
     assert.match(await who.textContent(), new RegExp(`${o.customerPhone}.*${o.customerEmail.replace(/\./g, '\\.')}.*Email confirmed`)); await shot(p, 'owner-who'); await p.context().close()

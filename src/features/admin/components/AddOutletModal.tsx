@@ -145,7 +145,7 @@ export function AddOutletModal({ open, onClose }: AddOutletModalProps) {
             {blockedReason && <Banner tone="care" title="Not in your plan">{blockedReason}</Banner>}
             {serverError && <Banner tone="stop" title="The outlet was not added">{serverError}</Banner>}
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Name" htmlFor="outlet-name" error={show('name')}>
                 <Input id="outlet-name" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Tulsi Cafe" aria-invalid={!!show('name')} />
               </Field>
@@ -168,7 +168,7 @@ export function AddOutletModal({ open, onClose }: AddOutletModalProps) {
               <Input id="outlet-slug" value={slug} onChange={(e) => { setSlugTouched(true); setSlug(slugify(e.target.value)) }} autoCapitalize="none" spellCheck={false} placeholder="tulsi-baner" aria-invalid={!!show('slug') || slugState === 'taken'} />
             </Field>
 
-            <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_8rem]">
               <Field label="UPI ID" htmlFor="outlet-upi" error={show('upi')} hint="Guests’ payments go here.">
                 <Input id="outlet-upi" value={upi} onChange={(e) => setUpi(e.target.value.trim())} placeholder="outlet@bank" autoCapitalize="none" spellCheck={false} aria-invalid={!!show('upi')} />
               </Field>

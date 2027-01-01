@@ -112,7 +112,7 @@ export function AdminReportsPage() {
               )}
             </Card>
 
-            <div className="grid items-start gap-4 lg:grid-cols-2">
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
               <Card title="Best sellers">
                 {data.topItems.length === 0 ? <None>Nothing sold yet.</None> : <BarList rows={data.topItems.map((it) => ({ key: it.name, name: it.name, value: it.quantity, text: `${it.quantity} sold, ${inr(it.revenue)}` }))} />}
               </Card>
@@ -126,7 +126,7 @@ export function AdminReportsPage() {
               </div>
             </div>
 
-            <div className="grid items-start gap-4 lg:grid-cols-2">
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
               <Card title={peak ? `Busiest at ${hourLabel(peak.hour)}` : "Busiest hours"} sub="Orders by hour, India time.">
                 {byHour.length === 0 ? <None>No orders yet.</None> : <ColumnChart label="Orders by hour" every={Math.ceil(byHour.length / 5)} height={150} columns={byHour.map((h) => ({ label: hourLabel(h.hour), value: h.orders, text: count(h.orders) }))} />}
               </Card>

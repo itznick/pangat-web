@@ -352,7 +352,7 @@ export function DataTable<T>({
                     className={cn('border-b border-line transition-colors last:border-0', onRowClick && 'cursor-pointer hover:bg-surface-high focus-visible:bg-surface-high focus-visible:outline-none')}
                   >
                     {columns.map((c) => (
-                      <td key={c.key} className={cn('px-4 py-3 align-middle text-ink', c.align === 'right' && 'text-right tabular-nums', c.className)}>{c.cell(r)}</td>
+                      <td key={c.key} className={cn('px-4 py-3 align-middle text-ink', c === primary && 'min-w-[200px] [overflow-wrap:anywhere]', c.align === 'right' && 'text-right tabular-nums', c.className)}>{c.cell(r)}</td>
                     ))}
                   </tr>
                 ))}
@@ -369,7 +369,7 @@ export function DataTable<T>({
                 onClick={onRowClick ? () => onRowClick(r) : undefined}
                 className={cn('space-y-2 p-4', onRowClick && 'cursor-pointer active:bg-surface-high')}
               >
-                <div className="flex items-start justify-between gap-3 text-[15px] font-medium text-ink">{primary.cell(r)}</div>
+                <div className="flex items-start justify-between gap-3 text-[15px] font-medium text-ink [overflow-wrap:anywhere] [&>*]:min-w-0">{primary.cell(r)}</div>
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
                   {columns.filter((c) => c !== primary && !c.hideOnMobile && c.header).map((c) => (
                     <div key={c.key} className="min-w-0">

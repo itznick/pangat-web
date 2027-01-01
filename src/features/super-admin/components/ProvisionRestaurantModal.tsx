@@ -265,7 +265,7 @@ function ProvisionRestaurantModalInner({ isOpen, onClose, initialLead, onSuccess
                 {step === 0 && (
                   <>
                     <Field label="Restaurant name" htmlFor="new-brandName" error={show('brandName')}><Input autoFocus {...text('brandName', onBrand)} placeholder="Tulsi Cafe" /></Field>
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <Field label="Owner’s name" htmlFor="new-ownerFullName" error={show('ownerFullName')}><Input {...text('ownerFullName')} autoComplete="off" /></Field>
                       <Field label="Phone" htmlFor="new-mobileNumber" error={show('mobileNumber')}><Input {...text('mobileNumber')} inputMode="tel" autoComplete="off" /></Field>
                     </div>
@@ -287,7 +287,7 @@ function ProvisionRestaurantModalInner({ isOpen, onClose, initialLead, onSuccess
                       <Input {...text('slug')} onChange={(e) => { slugEdited.current = true; set('slug', slugify(e.target.value)) }} autoCapitalize="none" placeholder="tulsi-cafe" />
                     </Field>
                     <Field label="UPI ID" optional htmlFor="new-upiVpa" error={show('upiVpa')} hint="Guests pay this directly. The owner must confirm it in Settings first."><Input {...text('upiVpa')} autoCapitalize="none" placeholder="name@bank" /></Field>
-                    <div className="grid gap-4 sm:grid-cols-[1fr_140px]">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_140px]">
                       <Field label="GSTIN" optional htmlFor="new-gstin" error={show('gstin')}><Input {...text('gstin', (v) => set('gstin', v.toUpperCase()))} maxLength={15} autoCapitalize="characters" /></Field>
                       <Field label="GST rate (%)" htmlFor="new-gst" error={show('gstPercentage')}><Input id="new-gst" type="number" min={0} max={28} value={f.gstPercentage} onChange={(e) => set('gstPercentage', Number(e.target.value))} onBlur={blur('gstPercentage')} aria-invalid={show('gstPercentage') ? true : undefined} /></Field>
                     </div>

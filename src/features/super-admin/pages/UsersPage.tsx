@@ -222,7 +222,7 @@ function AdminEditor({ admin, access, onClose, onSaved }: { admin: any | null; a
     <Modal open onClose={onClose} title={admin ? `Edit ${admin.name}` : 'Add administrator'} description="Changes work at once." size="lg"
       footer={<><Button variant="ghost" onClick={onClose}>Not now</Button><Button type="submit" form="sa-admin" disabled={busy || name.trim().length < 2 || (!admin && !email.includes('@')) || (custom && perms.length === 0)}>{busy && <Spinner />} {admin ? 'Save' : 'Create administrator'}</Button></>}>
       <form id="sa-admin" onSubmit={submit} className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Full name"><TextInput value={name} onChange={(e) => setName(e.target.value)} /></Field>
           <Field label="Email"><TextInput type="email" value={email} disabled={!!admin} onChange={(e) => setEmail(e.target.value)} /></Field>
         </div>
@@ -233,7 +233,7 @@ function AdminEditor({ admin, access, onClose, onSaved }: { admin: any | null; a
             {groups.map((g) => (
               <div key={g}>
                 <p className="mb-1 text-sm font-semibold text-ink-2">{g}</p>
-                <div className="grid gap-1 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
                   {access.permissions.filter((p) => p.group === g).map((p) => (
                     <label key={p.key} className="flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-leaf" checked={perms.includes(p.key)} onChange={(e) => setPerms(e.target.checked ? [...perms, p.key] : perms.filter((x) => x !== p.key))} />{p.label}</label>
                   ))}

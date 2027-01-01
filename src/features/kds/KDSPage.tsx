@@ -25,10 +25,9 @@ export function KDSPage() {
   const [mobileStage, setMobileStage] = useState<"NEW" | "PREP" | "READY">("NEW")
 
   const tickets = useKdsStore((s) => s.tickets)
-  // an empty board is "All clear" only once the order list has really been read: until then it says it is loading, or that it failed
+  // an empty board says "Nothing here right now" only once the order list has really been read: until then it says it is loading, or that it failed
   const loading = useKdsStore((s) => s.isLoading)
   const unread = !useKdsStore((s) => s.boardRead) && tickets.length === 0
-  const emptyLabel = !unread ? "All clear" : loading ? "Loading…" : "Not loaded"
   const emptyText = (none: string) => (!unread ? none : loading ? "Loading tickets…" : "Orders could not be loaded. Trying again…")
   const advanceTicket = useKdsStore((s) => s.advanceTicket)
   const sendBackTicket = useKdsStore((s) => s.sendBackTicket)
@@ -194,7 +193,7 @@ export function KDSPage() {
             <div className="flex shrink-0 items-center gap-3 px-4 py-3">
               <ToneShape tone={ORDER_STATUS[col.status].tone} icon={ORDER_STATUS[col.status].icon} className="h-9 w-9" />
               <h2 className="font-heading text-[22px] font-semibold leading-7">{col.label}</h2>
-              <span className="ml-auto font-heading text-[22px] font-semibold tabular-nums">{unread ? emptyLabel : col.count}</span>
+              <span className="ml-auto font-heading text-[22px] font-semibold tabular-nums">{unread ? (loading ? "Loading…" : "Not loaded") : col.count}</span>
             </div>
             <div className="flex-1 space-y-3 overflow-y-auto px-3 pb-3">
               {col.tickets.length === 0 ? <NoTickets text={emptyText("Nothing here right now")} /> : col.tickets.map(card)}

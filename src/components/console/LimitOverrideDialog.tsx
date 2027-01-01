@@ -67,7 +67,7 @@ export function LimitOverrideDialog({ open, onClose, what, onConfirm }: Props) {
           <DialogDescription>{what}</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4" aria-label="Plan limit override">
-          <Banner tone="care">This is more than they pay for. Your name and reason are saved in the audit log.</Banner>
+          <Banner tone="care">This is more than they pay for. Your name, your reason, the limit, what they use now and what you asked for are saved in the audit log.</Banner>
           <label className="block text-[15px] font-semibold text-ink">
             Reason (at least {OVERRIDE_REASON_MIN} characters)
             <textarea

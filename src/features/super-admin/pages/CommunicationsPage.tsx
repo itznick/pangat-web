@@ -73,7 +73,7 @@ function Compose({ onSent }: { onSent: () => void }) {
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-4 xl:grid-cols-[1fr_360px]">
+    <form onSubmit={submit} className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_360px]">
       <Panel title="New message">
         <div className="space-y-4">
           {(tpl.data?.templates.length ?? 0) > 0 && (
@@ -194,7 +194,7 @@ function TemplateEditor({ tpl, variables, onClose, onSaved }: { tpl: any | null;
     <Modal open onClose={onClose} title={tpl ? `Edit ${tpl.name}` : 'New template'} size="lg" description="Words in {{double brackets}} become each person’s own details."
       footer={<><Button variant="ghost" onClick={onClose}>Not now</Button><Button disabled={busy || !f.name.trim() || !f.subject.trim() || !f.body.trim() || (!tpl && !f.key.trim())} onClick={async () => { if (await run(() => sa.saveTemplate(tpl?.id ?? null, tpl ? { name: f.name, channel: f.channel, subject: f.subject, body: f.body, isActive: f.isActive } : f), 'Template saved')) onSaved() }}>{busy && <Spinner />} Save</Button></>}>
       <div className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {!tpl && <Field label="Code" hint="Capital letters, like HOLIDAY_NOTICE. Used once."><TextInput value={f.key} onChange={(e) => setF({ ...f, key: e.target.value })} /></Field>}
           <Field label="Name"><TextInput value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
           <Field label="How it is sent"><SelectInput value={f.channel} onChange={(v) => setF({ ...f, channel: v })} options={[{ value: 'EMAIL', label: 'Email' }, { value: 'IN_APP', label: 'In Pangat' }]} /></Field>
@@ -252,7 +252,7 @@ function AnnouncementEditor({ ann, onClose, onSaved }: { ann: any | null; onClos
       <div className="space-y-4">
         <Field label="Title"><TextInput value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} maxLength={200} /></Field>
         <Field label="Message"><TextArea value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} maxLength={2000} /></Field>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Field label="Type"><SelectInput value={f.kind} onChange={(v) => setF({ ...f, kind: v })} options={[{ value: 'ANNOUNCEMENT', label: 'News' }, { value: 'MAINTENANCE', label: 'Planned work' }, { value: 'INCIDENT', label: 'Problem' }]} /></Field>
           <Field label="How serious"><SelectInput value={f.severity} onChange={(v) => setF({ ...f, severity: v })} options={[{ value: 'INFO', label: 'Info' }, { value: 'WARNING', label: 'Warning' }, { value: 'CRITICAL', label: 'Critical' }]} /></Field>
           <Field label="Who sees it"><SelectInput value={f.audience} onChange={(v) => setF({ ...f, audience: v })} options={[{ value: 'ALL', label: 'All restaurants' }, { value: 'ORGANIZATIONS', label: 'Selected restaurants' }]} /></Field>
@@ -264,7 +264,7 @@ function AnnouncementEditor({ ann, onClose, onSaved }: { ann: any | null; onClos
             {picked.length > 0 && <p className="text-sm text-ink-2">{picked.length} selected</p>}
           </div>
         )}
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Shows from" hint="Leave empty to start now"><TextInput type="datetime-local" value={f.startsAt} onChange={(e) => setF({ ...f, startsAt: e.target.value })} /></Field>
           <Field label="Shows until" hint="Leave empty to keep it until you stop it"><TextInput type="datetime-local" value={f.endsAt} onChange={(e) => setF({ ...f, endsAt: e.target.value })} /></Field>
         </div>

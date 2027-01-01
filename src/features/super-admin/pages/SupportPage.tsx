@@ -72,7 +72,7 @@ function TicketDrawer({ id, meta, canManage, onClose, onChanged }: { id: string 
         <div className="space-y-5">
           <div className="flex flex-wrap gap-1.5"><StatusPill status={tk.status} /><StatusPill status={tk.priority} /><Pill>{titleCase(tk.category)}</Pill>{tk.source === 'ADMIN' && <Pill tone="violet">Logged by staff</Pill>}</div>
           {canManage && (
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Field label="Status"><SelectInput value={tk.status} disabled={busy} onChange={(v) => v !== tk.status && update({ status: v }, 'Status updated')} options={(meta?.statuses ?? []).filter((s: string) => closed || !['RESOLVED', 'CLOSED'].includes(s)).map((s: string) => ({ value: s, label: titleCase(s) }))} /></Field>
               <Field label="Priority"><SelectInput value={tk.priority} disabled={busy} onChange={(v) => update({ priority: v }, 'Priority updated')} options={(meta?.priorities ?? []).map((p: string) => ({ value: p, label: titleCase(p) }))} /></Field>
               <Field label="Given to"><SelectInput value={tk.assignee_id ?? ''} disabled={busy} onChange={(v) => update({ assigneeId: v || null }, 'Assignment updated')} options={[{ value: '', label: 'Nobody' }, ...(meta?.assignees ?? []).map((a: any) => ({ value: a.id, label: a.name }))]} /></Field>
@@ -141,7 +141,7 @@ function CreateTicket({ meta, onClose, onCreated }: { meta: any; onClose: () => 
               <ul className="max-h-36 overflow-y-auto">{(orgs.data?.items ?? []).map((o: any) => <li key={o.id}><button type="button" onClick={() => setOrg({ id: o.id, name: o.name })} className="w-full rounded-lg px-2.5 py-1.5 text-left text-sm hover:bg-surface-high">{o.name}<span className="ml-2 text-sm text-ink-2">{o.owner_email}</span></button></li>)}</ul></div>
           )}
         </Field>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Field label="Kind"><SelectInput value={f.category} onChange={(v) => setF({ ...f, category: v })} options={(meta?.categories ?? ['SUPPORT']).map((c: string) => ({ value: c, label: titleCase(c) }))} /></Field>
           <Field label="Priority"><SelectInput value={f.priority} onChange={(v) => setF({ ...f, priority: v })} options={(meta?.priorities ?? ['MEDIUM']).map((c: string) => ({ value: c, label: titleCase(c) }))} /></Field>
           <Field label="Who asked"><TextInput value={f.reporterName} onChange={(e) => setF({ ...f, reporterName: e.target.value })} placeholder="Name (optional)" /></Field>

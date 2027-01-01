@@ -31,7 +31,7 @@ export function FilterChips<T extends string>({ label, chips, value, onChange, c
 /** Switch between two or three views of the same page. */
 export function ViewTabs<T extends string>({ label, tabs, value, onChange, className }: { label: string; tabs: Chip<T>[]; value: T; onChange: (v: T) => void; className?: string }) {
   return (
-    <div role="tablist" aria-label={label} className={cn("inline-flex gap-1", className)}>
+    <div role="tablist" aria-label={label} className={cn("inline-flex max-w-full gap-1 overflow-x-auto rounded-full [scrollbar-width:none]", className)}>
       {tabs.map((t) => {
         const on = t.value === value
         return (
@@ -41,7 +41,7 @@ export function ViewTabs<T extends string>({ label, tabs, value, onChange, class
             role="tab"
             aria-selected={on}
             onClick={() => onChange(t.value)}
-            className={cn("inline-flex min-h-11 items-center gap-2 whitespace-nowrap px-5 text-[15px] font-semibold transition-[border-radius,background-color] duration-200", on ? "rounded-full bg-leaf text-on-leaf" : "rounded-[14px] bg-surface-high text-ink")}
+            className={cn("inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap px-4 sm:px-5 text-[15px] font-semibold transition-[border-radius,background-color] duration-200", on ? "rounded-full bg-leaf text-on-leaf" : "rounded-[14px] bg-surface-high text-ink")}
           >
             {t.icon && <t.icon className="h-[18px] w-[18px]" />}
             {t.label}

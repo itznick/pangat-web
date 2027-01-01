@@ -123,7 +123,7 @@ function Revenue() {
         <Stat label="Paying late" value={num(d?.pending.awaiting_payment)} tone="amber" loading={!d} hint="In their extra days" />
       </div>
       <Panel title="Money collected" description="With GST">{!d ? <Skeleton className="h-[220px]" /> : <BarChart ariaLabel="Money collected" data={d.series.map((r: any) => ({ label: label(r.bucket), value: r.amount }))} format={(n) => inr(n, { compact: true })} height={220} />}</Panel>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Panel title="How they paid">{!d ? <Skeleton className="h-[150px]" /> : d.byMethod.length === 0 ? <p className="py-8 text-center text-sm text-ink-2">No payments in this period.</p> : <Donut slices={d.byMethod.map((m: any, i: number) => ({ label: titleCase(m.method), value: m.n, color: SERIES[i] }))} center={{ value: d.byMethod.reduce((a: number, m: any) => a + m.n, 0), label: 'payments' }} />}</Panel>
         <Panel title="By plan">{!d ? <Skeleton className="h-[150px]" /> : d.byPlan.length === 0 ? <p className="py-8 text-center text-sm text-ink-2">No payments in this period.</p> : <Donut slices={d.byPlan.map((m: any, i: number) => ({ label: m.plan, value: Math.round(m.amount), color: SERIES[i] }))} center={{ value: inr(d.byPlan.reduce((a: number, m: any) => a + m.amount, 0), { compact: true }), label: 'collected' }} />}</Panel>
       </div>
@@ -177,7 +177,7 @@ function Reports() {
       <Panel title="Dates" description="For “Every payment”">
         <div className="flex flex-wrap items-center gap-2"><TextInput type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="w-[160px]" aria-label="From" /><span className="text-ink-2">to</span><TextInput type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} className="w-[160px]" aria-label="To" /></div>
       </Panel>
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {cards.map((c) => (
           <section key={c.kind} className="console-card flex flex-col rounded-2xl p-5">
             <span className="mb-3 flex h-9 w-9 items-center justify-center rounded-2xl bg-mist text-leaf"><FileSpreadsheet className="h-[18px] w-[18px]" /></span>
