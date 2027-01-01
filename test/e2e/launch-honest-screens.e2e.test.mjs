@@ -82,7 +82,7 @@ describe('words agree with the switch beside them', () => {
     await sw.click(); await p.waitForTimeout(600); await p.context().close()
   })
   it('settings: pausing says "when you save" until it is saved', async () => {
-    const p = await open('/admin/settings'); await p.getByRole('tab', { name: /Ordering & hours/ }).click()
+    const p = await open('/admin/settings'); await p.getByRole('tab', { name: /Ordering and hours/ }).click()
     await p.getByRole('switch', { name: /Taking orders/ }).click()
     await seen(p, 'Ordering pauses when you save').waitFor(); await gone(p, 'Ordering is paused'); await shot(p, 'pause')
     assert.notEqual(must(await j('GET', `/menu/public/${SLUG}`), 200).restaurant.operations?.acceptingOrders, false)

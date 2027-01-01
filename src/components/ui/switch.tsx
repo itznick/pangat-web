@@ -9,15 +9,17 @@ interface SwitchProps {
   id?: string
   /** Accessible name when there is no visible <label> */
   "aria-label"?: string
+  "aria-describedby"?: string
 }
 
-const Switch = ({ checked, onCheckedChange, disabled, className, id, "aria-label": ariaLabel }: SwitchProps) => {
+const Switch = ({ checked, onCheckedChange, disabled, className, id, "aria-label": ariaLabel, "aria-describedby": describedBy }: SwitchProps) => {
   return (
     <button
       id={id}
       type="button"
       role="switch"
       aria-label={ariaLabel}
+      aria-describedby={describedBy}
       aria-checked={checked}
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}

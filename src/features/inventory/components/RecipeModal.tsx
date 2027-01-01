@@ -1,22 +1,15 @@
-import { inr } from "@/lib/money"
 import { useState, useEffect } from "react"
 import { useOnChange } from "@/hooks/useOnChange"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Badge } from "@/components/ui/badge"
+import { Field, selectClass } from "@/components/ui/field"
+import { Banner } from "@/components/ui/status"
 import { api, ApiError, errMsg } from "@/lib/api"
-import { Loader2, ChefHat, Plus, Trash2, AlertCircle, History } from "lucide-react"
+import { inr } from "@/lib/money"
+import { Loader2, Plus, Trash2 } from "lucide-react"
 import type { Ingredient, MenuItem, Recipe, UnitOfMeasure } from "@/types/domain"
-import { compatibleUnits } from "@/lib/units"
+import { amount, compatibleUnits, unitName } from "@/lib/units"
 
 interface Props {
   open: boolean
@@ -159,11 +152,11 @@ export function RecipeModal({
 
     for (const r of rows) {
       if (!r.ingredientId) {
-        setError("Every ingredient row must have a selected ingredient")
+        setError("Pick an ingredient on every line")
         return
       }
       if (!parseFloat(r.quantity) || parseFloat(r.quantity) <= 0) {
-        setError("Ingredient quantities must be greater than zero")
+        setError("Type how much on every line")
         return
       }
     }
@@ -185,7 +178,7 @@ export function RecipeModal({
       onRecipeSaved(saved)
       onOpenChange(false)
     } catch (err) {
-      setError(errMsg(err, "Failed to save recipe"))
+      setError(errMsg(err, "Could not save the recipe"))
     } finally {
       setLoading(false)
     }
@@ -193,183 +186,63 @@ export function RecipeModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-[620px] w-full max-h-[85vh] overflow-y-auto">
+      <DialogContent>
         <DialogHeader>
-          <div className="flex items-center justify-between pr-4">
-            <DialogTitle className="flex items-center gap-2 text-zinc-900 dark:text-zinc-50">
-              <ChefHat className="w-5 h-5 text-amber-600" />
-              Configure Dish Recipe
-            </DialogTitle>
-            {currentRecipe && (
-              <Badge variant="outline" className="flex items-center gap-1 tabular-nums text-xs bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200">
-                <History className="w-3 h-3" />
-                Active Version: v{currentRecipe.version}
-              </Badge>
-            )}
-          </div>
-          <DialogDescription>
-            Specify raw ingredient portions for <strong>{menuItem.name}</strong>. Pangat will automatically deduct these amounts when an order is received.
-          </DialogDescription>
+          <DialogTitle>Recipe for {menuItem.name}</DialogTitle>
+          <DialogDescription>What goes into one plate, sold at {inr(menuItem.price)}. This much is taken off your stock with each order.</DialogDescription>
         </DialogHeader>
 
         {fetching ? (
-          <div className="py-12 flex flex-col items-center justify-center text-zinc-500 gap-2">
-            <Loader2 className="w-6 h-6 animate-spin" />
-            <p className="text-sm">Loading dish recipe data...</p>
-          </div>
+          <p role="status" className="flex items-center justify-center gap-2 py-12 text-ink-2"><Loader2 className="h-5 w-5 animate-spin" /> Loading the recipe…</p>
         ) : loadError ? (
-          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm text-rose-700 dark:text-rose-200 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-lg">
-            <span>{loadError}</span>
-            <Button type="button" variant="outline" size="sm" onClick={() => setAttempt((n) => n + 1)}>Try again</Button>
-          </div>
+          <Banner tone="stop" title="This recipe could not be loaded" actions={<Button type="button" variant="secondary" onClick={() => setAttempt((n) => n + 1)}>Try again</Button>}>{loadError}</Banner>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4 pt-1">
-            {error && (
-              <div className="flex items-center gap-2 p-3 text-sm text-rose-700 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-lg">
-                <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            <div className="p-3 bg-zinc-100/70 dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
-              <div>
-                <p className="text-xs font-medium text-zinc-500">Dish Name</p>
-                <p className="font-bold text-zinc-900 dark:text-zinc-100">{menuItem.name}</p>
-              </div>
-              <div className="text-right">
-                <p className="text-xs font-medium text-zinc-500">Selling Price</p>
-                <p className="font-bold text-zinc-900 dark:text-zinc-100">{inr(menuItem.price)}</p>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label className="text-xs font-bold text-zinc-500">
-                  Required Ingredients ({rows.length})
-                </Label>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleAddRow}
-                  className="h-7 text-xs flex items-center gap-1"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Add Ingredient
-                </Button>
-              </div>
-
-              <div className="space-y-2">
-                {rows.map((row, idx) => {
-                  return (
-                  <div
-                    key={idx}
-                    className="p-3 bg-zinc-100/70 dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center gap-2"
-                  >
-                    <div className="w-full sm:flex-1 sm:min-w-0">
-                      <select
-                        value={row.ingredientId}
-                        onChange={(e) => handleRowChange(idx, "ingredientId", e.target.value)}
-                        className="w-full h-9 px-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md text-sm text-zinc-900 dark:text-zinc-100"
-                        required
-                      >
-                        {ingredients.map((ing) => (
-                          <option key={ing.id} value={ing.id}>
-                            {ing.name} (Available: {ing.currentStock} {ing.unit})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div className="flex items-center gap-2 w-full sm:w-auto">
-                      <div className="flex-1 sm:w-28">
-                        <Input
-                          type="number"
-                          step="any"
-                          min="0.001"
-                          placeholder="Portion"
-                          value={row.quantity}
-                          onChange={(e) => handleRowChange(idx, "quantity", e.target.value)}
-                          required
-                        />
-                      </div>
-
-                      <div className="w-28 sm:w-24">
-                        <select
-                          value={row.unit}
-                          onChange={(e) => handleRowChange(idx, "unit", e.target.value as UnitOfMeasure)}
-                          className="w-full h-9 px-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md text-sm text-zinc-900 dark:text-zinc-100 tabular-nums"
-                        >
-                          {(() => {
-                            // only units the server can convert to this ingredient's own unit (T-111)
-                            const allowed = compatibleUnits(ingredients.find((i) => i.id === row.ingredientId)?.unit)
-                            const list = allowed.includes(row.unit) ? allowed : [row.unit, ...allowed]
-                            return list.map((u) => <option key={u} value={u}>{u}</option>)
-                          })()}
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {error && <Banner tone="stop">{error}</Banner>}
+            <ul className="space-y-3">
+              {rows.map((row, idx) => {
+                const ing = ingredients.find((i) => i.id === row.ingredientId)
+                // only units the server can convert to this ingredient's own unit (T-111)
+                const allowed = compatibleUnits(ing?.unit)
+                const units = allowed.includes(row.unit) ? allowed : [row.unit, ...allowed]
+                return (
+                  <li key={idx} className="rounded-[20px] bg-surface p-4">
+                    <div className="flex items-end gap-2">
+                      <Field label="Ingredient" htmlFor={`rec-ing-${idx}`} className="flex-1">
+                        <select id={`rec-ing-${idx}`} value={row.ingredientId} onChange={(e) => handleRowChange(idx, "ingredientId", e.target.value)} className={selectClass} required>
+                          {ingredients.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
                         </select>
-                      </div>
-
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label="Remove this ingredient"
-                        onClick={() => handleRemoveRow(idx)}
-                        disabled={rows.length === 1}
-                        className="text-zinc-400 hover:text-rose-600 h-9 w-9 shrink-0"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
+                      </Field>
+                      {rows.length > 1 && <Button type="button" variant="ghost" size="icon" aria-label="Remove this ingredient" onClick={() => handleRemoveRow(idx)} className="mb-0.5 text-kokum"><Trash2 className="h-5 w-5" /></Button>}
                     </div>
-                  </div>
-                  )
-                })}
-              </div>
-            </div>
+                    <div className="mt-3 grid grid-cols-2 gap-3">
+                      <Field label="For one plate" htmlFor={`rec-qty-${idx}`}><Input id={`rec-qty-${idx}`} type="number" step="any" min="0.001" inputMode="decimal" value={row.quantity} onChange={(e) => handleRowChange(idx, "quantity", e.target.value)} required /></Field>
+                      <Field label="Measured in" htmlFor={`rec-unit-${idx}`}>
+                        <select id={`rec-unit-${idx}`} value={row.unit} onChange={(e) => handleRowChange(idx, "unit", e.target.value)} className={selectClass}>
+                          {units.map((u) => <option key={u} value={u}>{unitName(u)}</option>)}
+                        </select>
+                      </Field>
+                    </div>
+                    {ing && <p className="mt-2 text-sm text-ink-2">{amount(ing.currentStock, ing.unit)} in stock now</p>}
+                  </li>
+                )
+              })}
+            </ul>
+            <Button type="button" variant="ghost" onClick={handleAddRow} className="-ml-4"><Plus className="h-5 w-5" /> Add another ingredient</Button>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="rec-notes">Preparation Notes (Optional)</Label>
-              <Input
-                id="rec-notes"
-                placeholder="e.g. Standard 1-portion serving for lunch & dinner"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-              />
-            </div>
+            <Field label="Note for the kitchen" optional htmlFor="rec-notes"><Input id="rec-notes" value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
 
-            {currentRecipe && (
-              <div className="rounded-lg border border-rose-200 dark:border-rose-900/60 p-3 text-sm">
-                {confirmRemove ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-zinc-700 dark:text-zinc-300">Remove this recipe? The dish will stop deducting stock.</span>
-                    <Button type="button" size="sm" variant="outline" onClick={() => setConfirmRemove(false)} disabled={loading}>Keep it</Button>
-                    <Button type="button" size="sm" onClick={handleRemoveRecipe} disabled={loading} className="bg-rose-600 hover:bg-rose-700 text-white">Remove recipe</Button>
-                  </div>
-                ) : (
-                  <button type="button" onClick={() => setConfirmRemove(true)} className="text-rose-600 hover:underline underline-offset-4">
-                    Remove recipe from this dish
-                  </button>
-                )}
-              </div>
-            )}
+            {currentRecipe && (confirmRemove ? (
+              <Banner tone="care" title="Remove this recipe?" actions={<><Button type="button" variant="ghost" onClick={() => setConfirmRemove(false)} disabled={loading}>Keep it</Button><Button type="button" variant="destructive" onClick={handleRemoveRecipe} disabled={loading}>Remove recipe</Button></>}>
+                The dish stays on your menu, but it will no longer take anything off your stock.
+              </Banner>
+            ) : (
+              <Button type="button" variant="ghost" onClick={() => setConfirmRemove(true)} className="-ml-4 text-kokum"><Trash2 className="h-5 w-5" /> Remove this recipe</Button>
+            ))}
 
-            <DialogFooter className="pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-                disabled={loading}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                disabled={loading}
-                className="bg-amber-600 hover:bg-amber-700 text-white"
-              >
-                {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                {currentRecipe ? `Save as Version v${currentRecipe.version + 1}` : "Save Recipe (v1)"}
-              </Button>
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={loading}>Not now</Button>
+              <Button type="submit" disabled={loading}>{loading && <Loader2 className="h-5 w-5 animate-spin" />} Save recipe</Button>
             </DialogFooter>
           </form>
         )}

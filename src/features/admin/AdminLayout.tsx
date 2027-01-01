@@ -53,8 +53,6 @@ import { PangatLogo } from "@/components/ui/PangatLogo"
 import { UserMenu, type MenuEntry } from "@/components/console/UserMenu"
 import { TopBar } from "@/components/console/TopBar"
 import { OutletSwitcher } from "@/components/console/OutletSwitcher"
-const SettingsModal = lazy(() => import("./components/SettingsModal").then((m) => ({ default: m.SettingsModal })))
-const BillingModal = lazy(() => import("@/features/subscriptions/components/BillingModal").then((m) => ({ default: m.BillingModal })))
 import { AnnouncementBanner } from "@/components/platform/AnnouncementBanner"
 import { useAdminNotices } from "./useAdminNotices"
 import { STATUS_META, useBilling } from "@/features/subscriptions/billing"
@@ -145,16 +143,14 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
     return watchConnection(getSocket(), () => void useAdminStore.getState().resyncOrders(liveSlug))
   }, [liveSlug])
 
-  const setSettings = useConsoleUi((s) => s.setSettings)
-  const setBilling = useConsoleUi((s) => s.setBilling)
   const billing = useBilling()
 
   // Settings and billing are owner/manager screens (the API refuses other roles), so other roles don't see them
   const canAdminOutlet = user?.role === "SUPER_OWNER" || user?.role === "STORE_MANAGER" || user?.role === "PLATFORM_SUPER_ADMIN"
   const menuEntries: MenuEntry[] = [
     ...(canAdminOutlet ? [
-      { label: "Settings", icon: Settings, shortcut: "G S", onSelect: () => setSettings(true) },
-      { label: "Plan & billing", icon: CreditCard, shortcut: "G B", onSelect: () => setBilling(true) },
+      { label: "Settings", icon: Settings, shortcut: "G S", onSelect: () => navigate("/admin/settings") },
+      { label: "Plan and billing", icon: CreditCard, shortcut: "G B", onSelect: () => navigate("/admin/subscription") },
     ] : []),
     { label: "Two-factor sign-in", icon: ShieldCheck, onSelect: () => navigate("/account/security") },
     { label: "Keyboard shortcuts", icon: Keyboard, shortcut: "?", onSelect: () => setShortcuts(true), divider: true },
@@ -347,7 +343,7 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
         {!collapsed && !billing.loading && billing.plan && (
           <button
             type="button"
-            onClick={() => setBilling(true)}
+            onClick={() => navigate("/admin/subscription")}
             className="group mb-2 flex w-full items-center gap-3 rounded-[20px] bg-surface-low p-3 text-left hover:bg-surface-high"
           >
             <ToneShape tone={STATUS_META[billing.status].tone === "good" ? "good" : STATUS_META[billing.status].tone === "bad" ? "stop" : "care"} className="h-7 w-7" />
@@ -355,7 +351,7 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
               <span className="block truncate text-sm font-semibold text-ink">{billing.plan.name}</span>
               <span className="block truncate text-sm text-ink-2">
                 {STATUS_META[billing.status].label}
-                {billing.daysLeft !== null && billing.status === "TRIAL" ? ` · ${billing.daysLeft}d left` : ""}
+                {billing.daysLeft !== null && billing.status === "TRIAL" ? `, ${billing.daysLeft} day${billing.daysLeft === 1 ? "" : "s"} left` : ""}
               </span>
             </span>
             <span className="text-sm font-semibold text-leaf">Manage</span>
@@ -453,8 +449,6 @@ export function AdminLayout() {
   const setCurrentOutlet = useAuthStore((s) => s.setCurrentOutlet)
   const user = useAuthStore((s) => s.user)
   const [addOutletOpen, setAddOutletOpen] = useState(false)
-  const settingsOpen = useConsoleUi((s) => s.settings)
-  const billingOpen = useConsoleUi((s) => s.billing)
   const notices = useAdminNotices((to) => navigate(to))
   const scrollRef = useRef<HTMLDivElement>(null)
 
@@ -594,11 +588,11 @@ export function AdminLayout() {
   const canAdminOutlet = user?.role === "SUPER_OWNER" || user?.role === "STORE_MANAGER" || user?.role === "PLATFORM_SUPER_ADMIN"
   const canAddOutlet = user?.role === "SUPER_OWNER" || user?.role === "PLATFORM_SUPER_ADMIN"
   if (canAdminOutlet) {
-    goTo.s = () => useConsoleUi.getState().setSettings(true)
-    goTo.b = () => useConsoleUi.getState().setBilling(true)
+    goTo.s = () => navigate("/admin/settings")
+    goTo.b = () => navigate("/admin/subscription")
   }
   const pageTitle = visibleNav.find((n) => location.pathname.startsWith(n.path))?.label ||
-    (location.pathname.startsWith("/admin/subscription") ? "Plan & billing" : location.pathname.startsWith("/admin/settings") ? "Settings" : "")
+    (location.pathname.startsWith("/admin/subscription") ? "Plan and billing" : location.pathname.startsWith("/admin/settings") ? "Settings" : "")
   const commandItems: CommandItem[] = [
     ...visibleNav.map((n) => ({
       id: n.path,
@@ -641,9 +635,8 @@ export function AdminLayout() {
         },
       })),
     ...(canAdminOutlet ? [
-      { id: "settings", label: "Settings", group: "Account", icon: Settings, shortcut: "G S", keywords: "outlet gst upi alerts", run: () => useConsoleUi.getState().setSettings(true) },
-      { id: "billing", label: "Plan & billing", group: "Account", icon: CreditCard, shortcut: "G B", keywords: "subscription invoice gst payment", run: () => useConsoleUi.getState().setBilling(true) },
-      { id: "billing-console", label: "Open billing console", group: "Account", icon: CreditCard, keywords: "invoices plans usage", run: () => navigate("/admin/subscription") },
+      { id: "settings", label: "Settings", group: "Account", icon: Settings, shortcut: "G S", keywords: "outlet gst upi alerts", run: () => navigate("/admin/settings") },
+      { id: "billing", label: "Plan and billing", group: "Account", icon: CreditCard, shortcut: "G B", keywords: "subscription invoice gst payment", run: () => navigate("/admin/subscription") },
     ] : []),
     ...(canAddOutlet ? [{ id: "add-outlet", label: "Add a new outlet", group: "Outlets", icon: Plus, keywords: "branch", run: () => setAddOutletOpen(true) }] : []),
     { id: "shortcuts", label: "Keyboard shortcuts", group: "Help", icon: Keyboard, shortcut: "?", run: () => useConsoleUi.getState().setShortcuts(true) },
@@ -654,7 +647,7 @@ export function AdminLayout() {
     { keys: "Ctrl K", label: "Open the command palette" },
     { keys: "?", label: "Show keyboard shortcuts" },
     ...visibleNav.filter((n) => GO_LABEL[n.path]).map((n) => ({ keys: GO_LABEL[n.path], label: `Go to ${n.label}` })),
-    ...(canAdminOutlet ? [{ keys: "G S", label: "Open settings" }, { keys: "G B", label: "Open plan & billing" }] : []),
+    ...(canAdminOutlet ? [{ keys: "G S", label: "Open settings" }, { keys: "G B", label: "Open plan and billing" }] : []),
     { keys: "Ctrl B", label: "Show or hide the sidebar" },
   ]
 
@@ -766,8 +759,6 @@ export function AdminLayout() {
       <ConsoleOverlays items={commandItems} goTo={goTo} shortcutRows={shortcutRows} />
       {/* Heavy dialogs load on first open instead of with the console */}
       <Suspense fallback={null}>
-        {settingsOpen && <SettingsModal />}
-        {billingOpen && <BillingModal />}
         {addOutletOpen && <AddOutletModal open onClose={() => setAddOutletOpen(false)} />}
       </Suspense>
     </SidebarProvider>

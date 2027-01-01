@@ -1,6 +1,12 @@
 import * as React from "react"
 import { useQuery } from "@/hooks/useQuery"
-import { Ban, Copy, KeyRound, Loader2, Plus, RotateCcw, UserPlus } from "lucide-react"
+import { Ban, Copy, Loader2, UserPlus, Users } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { ChoiceMark, choiceRow } from "@/components/ui/choice"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { EmptyState } from "@/components/ui/empty"
+import { selectClass } from "@/components/ui/field"
+import { Banner, StatusBadge } from "@/components/ui/status"
 import { api, errMsg } from "@/lib/api"
 import { toast } from "@/components/ui/toast"
 import { useAuthStore } from "@/stores/useAuthStore"
@@ -10,10 +16,10 @@ import { Card, Field, Input } from "./parts"
 import { useBilling } from "@/features/subscriptions/billing"
 
 const ROLES: { value: StaffMember["role"]; label: string; hint: string }[] = [
-  { value: "STORE_MANAGER", label: "Store manager", hint: "Menu, orders, reports, settings" },
-  { value: "CASHIER", label: "Cashier", hint: "Takes payments, sees tables and orders" },
-  { value: "STEWARD", label: "Steward", hint: "Runs the floor: orders, tables, payments" },
-  { value: "CHEF", label: "Chef", hint: "Kitchen display and stock toggles" },
+  { value: "STORE_MANAGER", label: "Manager", hint: "Everything except tax, UPI ID and plan" },
+  { value: "CASHIER", label: "Cashier", hint: "Floor, orders and taking money" },
+  { value: "STEWARD", label: "Steward", hint: "The floor: tables and taking orders" },
+  { value: "CHEF", label: "Chef", hint: "The kitchen screen only" },
 ]
 const roleLabel = (r: string) => ROLES.find((x) => x.value === r)?.label ?? r
 
@@ -30,7 +36,9 @@ export function TeamSection() {
   const error: string | null = team.error ? errMsg(team.error) : null
   const [busy, setBusy] = React.useState<string | null>(null)
   const [adding, setAdding] = React.useState(false)
-  const [temp, setTemp] = React.useState<{ email: string; password: string } | null>(null)
+  const [temp, setTemp] = React.useState<{ name: string; email: string; password: string } | null>(null)
+  const [off, setOff] = React.useState<StaffMember | null>(null)
+  const [pinFor, setPinFor] = React.useState<StaffMember | null>(null)
 
   const load = async () => team.reload()
 
@@ -47,124 +55,137 @@ export function TeamSection() {
     }
   }
 
-  if (!outlet?.id) return <Card title="Team"><p className="text-sm text-zinc-500">Select an outlet first.</p></Card>
+  if (!outlet?.id) return <Card title="Team"><p className="text-[15px] text-ink-2">Choose an outlet first.</p></Card>
+
+  const used = (rows ?? []).filter((m) => m.isActive && !String(m.email || "").toLowerCase().endsWith("@stations.pangat.app")).length
+  const full = seatLimit > 0 && used >= seatLimit
+  const resetPassword = async (m: StaffMember) => {
+    setBusy(m.id)
+    try {
+      const r = await api.staff.resetPassword(outlet.id, m.id)
+      setTemp({ name: m.name, email: r.email, password: r.temporaryPassword })
+    } catch (e) {
+      toast.error(errMsg(e))
+    } finally {
+      setBusy(null)
+    }
+  }
 
   return (
     <>
-      <Card title="Team" desc={`People who can sign in to ${outlet.name}. Each role only sees what it needs.`} error={error ?? undefined}>
-        {rows !== null && seatLimit > 0 && (() => {
-          const used = rows.filter((m) => m.isActive && !String(m.email || "").toLowerCase().endsWith("@stations.pangat.app")).length
-          return (
-            <p className={cn("text-xs tabular-nums", used >= seatLimit ? "text-amber-300" : "text-zinc-500")}>
-              {used} of {seatLimit} staff seats used{used >= seatLimit ? ". Upgrade your plan to add more people." : ""}
-            </p>
-          )
-        })()}
+      <Card
+        title="Team"
+        desc={rows !== null && seatLimit > 0 ? `${used} of ${seatLimit} places used${full ? ". Change your plan to add more people." : "."}` : "Each person sees only their own work."}
+        error={error ?? undefined}
+        actions={isOwner && rows !== null && rows.length > 0 && <Button type="button" onClick={() => setAdding(true)}><UserPlus className="h-5 w-5" /> Add team member</Button>}
+      >
         {rows === null ? (
-          <p className="flex items-center gap-2 text-sm text-zinc-500"><Loader2 className="h-4 w-4 animate-spin" /> Loading team…</p>
+          !error && <p role="status" className="flex items-center gap-2 text-[15px] text-ink-2"><Loader2 className="h-5 w-5 animate-spin" /> Loading your team…</p>
         ) : rows.length === 0 ? (
-          <p className="text-sm text-zinc-500">No staff yet. Add your manager, cashier, stewards and chefs.</p>
+          <EmptyState icon={Users} title="It’s just you for now" action={isOwner && <Button type="button" onClick={() => setAdding(true)}><UserPlus className="h-5 w-5" /> Add team member</Button>}>Add your cashier, stewards and chef. Each one sees only their own work.</EmptyState>
         ) : (
-          <ul className="-mx-1 divide-y divide-white/[0.06]">
+          <ul className="-my-4 divide-y divide-line">
             {rows.map((m) => (
-              <li key={m.id} className="flex flex-wrap items-center gap-3 px-1 py-3">
-                <div className="min-w-0 flex-1 basis-48">
-                  <p className={cn("truncate text-[15px] font-medium", m.isActive ? "text-white" : "text-zinc-500 line-through")}>{m.name}</p>
-                  <p className="truncate text-xs text-zinc-500">{m.email}</p>
+              <li key={m.id} className="py-4">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+                  <span aria-hidden className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-full font-heading text-base font-semibold", m.isActive ? "bg-mist text-on-mist" : "bg-ash-soft text-on-ash-soft")}>{m.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("")}</span>
+                  <div className="min-w-0 flex-1 basis-44">
+                    <p className="break-words text-base font-semibold leading-6">{m.name}</p>
+                    <p className="break-words text-sm leading-5 text-ink-2">{m.email}</p>
+                  </div>
+                  {!m.isActive && <StatusBadge tone="quiet" icon={Ban}>Switched off</StatusBadge>}
+                  {isOwner ? (
+                    <select aria-label={`Role for ${m.name}`} value={m.role} disabled={busy === m.id} onChange={(e) => void act(m.id, () => api.staff.update(outlet.id, m.id, { role: e.target.value as StaffMember["role"] }), "Job changed")} className={cn(selectClass, "h-11 w-auto text-[15px] font-semibold")}>
+                      {ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+                    </select>
+                  ) : (
+                    <span className="text-[15px] font-semibold">{roleLabel(m.role)}</span>
+                  )}
                 </div>
-                {isOwner ? (
-                  <select
-                    aria-label={`Role for ${m.name}`}
-                    value={m.role}
-                    disabled={busy === m.id}
-                    onChange={(e) => void act(m.id, () => api.staff.update(outlet.id, m.id, { role: e.target.value as StaffMember["role"] }), "Role updated")}
-                    className="h-10 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 text-sm text-zinc-200 outline-none focus:border-emerald-400/50"
-                  >
-                    {ROLES.map((r) => <option key={r.value} value={r.value} className="bg-zinc-900">{r.label}</option>)}
-                  </select>
-                ) : (
-                  <span className="rounded-full bg-white/[0.06] px-2.5 py-1 text-xs text-zinc-300">{roleLabel(m.role)}</span>
-                )}
-                {!m.isActive && <span className="rounded-full bg-rose-400/10 px-2 py-0.5 text-[13px] text-rose-300">Deactivated</span>}
                 {isOwner && (
-                  <div className="flex gap-1.5">
-                    {m.role === "CHEF" && (
-                      <button
-                        type="button"
-                        disabled={busy === m.id}
-                        onClick={() => {
-                          const pin = window.prompt(`Choose a 4 to 6 digit kitchen PIN for ${m.name}.\nThey will sign in on the kitchen screen with it, and what they do is recorded under their name.`)
-                          if (pin === null) return
-                          void act(m.id, () => api.staff.setPin(outlet.id, m.id, pin.trim()), "Personal PIN saved")
-                        }}
-                        className="flex h-10 items-center gap-1.5 rounded-lg border border-white/10 px-3 text-sm text-zinc-300 transition-colors hover:bg-white/[0.06] disabled:opacity-50"
-                      >
-                        <KeyRound className="h-3.5 w-3.5" /> {m.hasKitchenPin ? "Change PIN" : "Set PIN"}
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      disabled={busy === m.id}
-                      onClick={() =>
-                        void (async () => {
-                          setBusy(m.id)
-                          try {
-                            const r = await api.staff.resetPassword(outlet.id, m.id)
-                            setTemp({ email: r.email, password: r.temporaryPassword })
-                          } catch (e) {
-                            toast.error(errMsg(e))
-                          } finally {
-                            setBusy(null)
-                          }
-                        })()
-                      }
-                      className="flex h-10 items-center gap-1.5 rounded-lg border border-white/10 px-3 text-sm text-zinc-300 transition-colors hover:bg-white/[0.06] disabled:opacity-50"
-                    >
-                      <KeyRound className="h-3.5 w-3.5" /> Reset password
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy === m.id}
-                      onClick={() => void act(m.id, () => api.staff.update(outlet.id, m.id, { isActive: !m.isActive }), m.isActive ? "Account deactivated" : "Account reactivated")}
-                      className={cn("flex h-10 items-center gap-1.5 rounded-lg border px-3 text-sm transition-colors disabled:opacity-50", m.isActive ? "border-rose-400/25 text-rose-300 hover:bg-rose-400/10" : "border-emerald-400/25 text-emerald-300 hover:bg-emerald-400/10")}
-                    >
-                      {m.isActive ? <><Ban className="h-3.5 w-3.5" /> Deactivate</> : <><RotateCcw className="h-3.5 w-3.5" /> Reactivate</>}
-                    </button>
+                  <div className="-mb-1.5 mt-1.5 flex flex-wrap sm:pl-11">
+                    {m.role === "CHEF" && <Button type="button" variant="ghost" className="px-4" disabled={busy === m.id} onClick={() => setPinFor(m)}>{m.hasKitchenPin ? "Change PIN" : "Set PIN"}</Button>}
+                    <Button type="button" variant="ghost" className="px-4" disabled={busy === m.id} onClick={() => void resetPassword(m)}>Reset password</Button>
+                    {m.isActive
+                      ? <Button type="button" variant="ghost" className="px-4 text-kokum" disabled={busy === m.id} onClick={() => setOff(m)}>Switch off</Button>
+                      : <Button type="button" variant="ghost" className="px-4" disabled={busy === m.id} onClick={() => void act(m.id, () => api.staff.update(outlet.id, m.id, { isActive: true }), `${m.name} can sign in again`)}>Switch on</Button>}
                   </div>
                 )}
               </li>
             ))}
           </ul>
         )}
-
-        {isOwner && !adding && (
-          <button type="button" onClick={() => setAdding(true)} className="flex h-11 items-center gap-2 rounded-xl border border-dashed border-white/15 px-4 text-sm text-zinc-300 transition-colors hover:border-emerald-400/40 hover:text-white">
-            <UserPlus className="h-4 w-4" /> Add team member
-          </button>
-        )}
-        {!isOwner && <p className="text-xs text-zinc-500">Only the outlet owner can add or change team members.</p>}
-        {adding && <AddMember outletId={outlet.id} onDone={() => { setAdding(false); void load() }} onCancel={() => setAdding(false)} />}
+        {!isOwner && <p className="text-[15px] text-ink-2">Only the owner can add or change people.</p>}
       </Card>
 
-      {temp && (
-        <Card title="Temporary password" desc="Shown once. Share it privately; they should change it after signing in (Account section).">
-          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-300/25 bg-amber-300/[0.06] p-4">
-            <div className="min-w-0 flex-1 basis-56">
-              <p className="truncate text-xs text-zinc-400">{temp.email}</p>
-              <p className="mt-1 break-all tabular-nums text-base text-amber-100">{temp.password}</p>
-            </div>
-            <button type="button" onClick={() => { void navigator.clipboard?.writeText(temp.password); toast.success("Copied") }} className="flex h-10 items-center gap-1.5 rounded-lg border border-white/10 px-3 text-sm text-zinc-200 hover:bg-white/[0.06]">
-              <Copy className="h-3.5 w-3.5" /> Copy
-            </button>
-            <button type="button" onClick={() => setTemp(null)} className="h-10 rounded-lg px-3 text-sm text-zinc-400 hover:text-white">Done</button>
-          </div>
-        </Card>
-      )}
+      <AddMember open={adding} outletId={outlet.id} onDone={() => { setAdding(false); void load() }} onClose={() => setAdding(false)} />
+
+      <Dialog open={!!off} onOpenChange={() => setOff(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Switch off {off?.name}’s sign-in?</DialogTitle>
+            <DialogDescription>They are signed out everywhere now. Everything they did stays in your records, and you can switch it back on later.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => setOff(null)}>Keep it on</Button>
+            <Button type="button" variant="destructive" disabled={!!busy} onClick={() => { const m = off!; setOff(null); void act(m.id, () => api.staff.update(outlet.id, m.id, { isActive: false }), `${m.name} is signed out`) }}>Switch off</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <PinDialog key={pinFor?.id ?? "none"} member={pinFor} onClose={() => setPinFor(null)} onSave={(pin) => { const m = pinFor!; setPinFor(null); void act(m.id, () => api.staff.setPin(outlet.id, m.id, pin), "Personal PIN saved") }} />
+
+      <Dialog open={!!temp} onOpenChange={() => setTemp(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>New password for {temp?.name}</DialogTitle>
+            <DialogDescription>You see it only once. Tell them in private. They choose their own when they sign in as {temp?.email}.</DialogDescription>
+          </DialogHeader>
+          <p className="break-all rounded-[20px] bg-surface px-4 py-4 text-center font-heading text-2xl font-semibold">{temp?.password}</p>
+          <DialogFooter>
+            <Button type="button" variant="secondary" onClick={() => { void navigator.clipboard?.writeText(temp?.password ?? ""); toast.success("Copied") }}><Copy className="h-5 w-5" /> Copy</Button>
+            <Button type="button" onClick={() => setTemp(null)}>Done</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   )
 }
 
-function AddMember({ outletId, onDone, onCancel }: { outletId: string; onDone: () => void; onCancel: () => void }) {
+function PinDialog({ member, onClose, onSave }: { member: StaffMember | null; onClose: () => void; onSave: (pin: string) => void }) {
+  const [pin, setPin] = React.useState("")
+  const valid = /^\d{4,6}$/.test(pin)
+  return (
+    <Dialog open={!!member} onOpenChange={onClose}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Kitchen PIN for {member?.name}</DialogTitle>
+          <DialogDescription>They open the kitchen screen with it, and what they do there is kept under their name.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={(e) => { e.preventDefault(); if (valid) onSave(pin) }}>
+          <Field label="PIN" hint="4 to 6 numbers"><Input value={pin} onChange={(v) => setPin(v.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="off" autoFocus /></Field>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={onClose}>Not now</Button>
+            <Button type="submit" disabled={!valid}>Save PIN</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function AddMember({ open, outletId, onDone, onClose }: { open: boolean; outletId: string; onDone: () => void; onClose: () => void }) {
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Add a person</DialogTitle></DialogHeader>
+        <MemberForm outletId={outletId} onDone={onDone} onCancel={onClose} />
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function MemberForm({ outletId, onDone, onCancel }: { outletId: string; onDone: () => void; onCancel: () => void }) {
   const [form, setForm] = React.useState({ name: "", email: "", phone: "", password: "", role: "CASHIER" as StaffMember["role"] })
   const [saving, setSaving] = React.useState(false)
   const [err, setErr] = React.useState<string | null>(null)
@@ -188,28 +209,30 @@ function AddMember({ outletId, onDone, onCancel }: { outletId: string; onDone: (
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <form onSubmit={submit} className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Full name"><Input value={form.name} onChange={(v) => set("name", v)} autoFocus autoComplete="off" /></Field>
-        <Field label="Role">
-          <select value={form.role} onChange={(e) => set("role", e.target.value)} className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-base text-white outline-none focus:border-emerald-400/60">
-            {ROLES.map((r) => <option key={r.value} value={r.value} className="bg-zinc-900">{r.label}</option>)}
-          </select>
-          <span className="mt-1.5 block text-xs text-zinc-500">{ROLES.find((r) => r.value === form.role)?.hint}</span>
-        </Field>
-        <Field label="Email (their login)"><Input value={form.email} onChange={(v) => set("email", v)} type="email" autoCapitalize="none" autoComplete="off" /></Field>
         <Field label="Phone" optional><Input value={form.phone} onChange={(v) => set("phone", v)} inputMode="tel" /></Field>
       </div>
-      <Field label="Starting password" hint="At least 10 characters. They will be asked to choose their own password the first time they sign in.">
-        <Input value={form.password} onChange={(v) => set("password", v)} type="text" autoComplete="off" className="tabular-nums" />
-      </Field>
-      {err && <p role="alert" className="rounded-lg border border-rose-400/25 bg-rose-400/10 px-3 py-2 text-xs text-rose-300">{err}</p>}
-      <div className="flex justify-end gap-2">
-        <button type="button" onClick={onCancel} className="lp-btn lp-btn-ghost !h-10 !px-4 !text-sm">Cancel</button>
-        <button type="submit" disabled={!valid || saving} className="lp-btn lp-btn-primary !h-10 !px-5 !text-sm disabled:opacity-50">
-          {saving ? <><Loader2 className="h-4 w-4 animate-spin" /> Adding…</> : <><Plus className="h-4 w-4" /> Add member</>}
-        </button>
-      </div>
+      <Field label="Email (their login)"><Input value={form.email} onChange={(v) => set("email", v)} type="email" autoCapitalize="none" autoComplete="off" /></Field>
+      <fieldset>
+        <legend className="mb-1.5 text-[15px] font-semibold leading-5">Job</legend>
+        <div role="radiogroup" aria-label="Job" className="space-y-2">
+          {ROLES.map((r) => (
+            <label key={r.value} className={choiceRow(form.role === r.value)}>
+              <input type="radio" name="role" className="sr-only" checked={form.role === r.value} onChange={() => set("role", r.value)} />
+              <ChoiceMark on={form.role === r.value} />
+              <span className="min-w-0"><span className="block text-base font-semibold leading-6">{r.label}</span><span className="block text-sm leading-5">{r.hint}</span></span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <Field label="Starting password" hint="At least 10 characters. They choose their own when they first sign in."><Input value={form.password} onChange={(v) => set("password", v)} type="text" autoComplete="off" /></Field>
+      {err && <Banner tone="stop">{err}</Banner>}
+      <DialogFooter>
+        <Button type="button" variant="ghost" onClick={onCancel}>Not now</Button>
+        <Button type="submit" disabled={!valid || saving}>{saving && <Loader2 className="h-5 w-5 animate-spin" />} Add member</Button>
+      </DialogFooter>
     </form>
   )
 }

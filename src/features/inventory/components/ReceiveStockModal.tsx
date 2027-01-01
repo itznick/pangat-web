@@ -1,18 +1,14 @@
 import { useState } from "react"
 import { useOnChange } from "@/hooks/useOnChange"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { Field, selectClass } from "@/components/ui/field"
+import { Banner } from "@/components/ui/status"
 import { api, errMsg } from "@/lib/api"
-import { Loader2, PackagePlus, Plus, Trash2, AlertCircle } from "lucide-react"
+import { inr } from "@/lib/money"
+import { unitName } from "@/lib/units"
+import { Loader2, Plus, Trash2 } from "lucide-react"
 import type { Ingredient } from "@/types/domain"
 
 interface Props {
@@ -82,11 +78,11 @@ export function ReceiveStockModal({
     // Validate rows
     for (const r of rows) {
       if (!r.ingredientId) {
-        setError("Every line item must have a selected ingredient")
+        setError("Pick an ingredient on every line")
         return
       }
       if (!parseFloat(r.quantity) || parseFloat(r.quantity) <= 0) {
-        setError("Quantity must be greater than zero for all items")
+        setError("Type how much came on every line")
         return
       }
     }
@@ -113,7 +109,7 @@ export function ReceiveStockModal({
       setInvoiceNumber("")
       setRows([{ ingredientId: ingredients[0]?.id || "", quantity: "1", costPerUnit: "", notes: "" }])
     } catch (err) {
-      setError(errMsg(err, "Failed to receive supplier shipment"))
+      setError(errMsg(err, "Could not save the delivery"))
     } finally {
       setLoading(false)
     }
@@ -121,161 +117,47 @@ export function ReceiveStockModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-[700px] w-full max-h-[85vh] overflow-y-auto">
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-zinc-900 dark:text-zinc-50">
-            <PackagePlus className="w-5 h-5 text-emerald-600" />
-            Receive Supplier Shipment
-          </DialogTitle>
-          <DialogDescription>
-            Record batch deliveries from suppliers, update unit costs, and automatically replenish stock levels.
-          </DialogDescription>
+          <DialogTitle>Receive a delivery</DialogTitle>
+          <DialogDescription>What came in is added to what you have.</DialogDescription>
         </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="space-y-4 pt-2">
-          {error && (
-            <div className="flex items-center gap-2 p-3 text-sm text-rose-700 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-lg">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="sup-name">Supplier / Vendor Name</Label>
-              <Input
-                id="sup-name"
-                placeholder="e.g. Metro Cash & Carry, Local Dairy"
-                value={supplierName}
-                onChange={(e) => setSupplierName(e.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="sup-inv">Supplier Invoice / Challan #</Label>
-              <Input
-                id="sup-inv"
-                placeholder="e.g. INV-2026-9812"
-                value={invoiceNumber}
-                onChange={(e) => setInvoiceNumber(e.target.value)}
-              />
-            </div>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {error && <Banner tone="stop">{error}</Banner>}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Supplier" optional htmlFor="sup-name"><Input id="sup-name" placeholder="Shree Dairy" value={supplierName} onChange={(e) => setSupplierName(e.target.value)} /></Field>
+            <Field label="Bill number" optional htmlFor="sup-inv"><Input id="sup-inv" value={invoiceNumber} onChange={(e) => setInvoiceNumber(e.target.value)} /></Field>
           </div>
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label className="text-xs font-bold text-zinc-500">
-                Delivery Line Items ({rows.length})
-              </Label>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleAddRow}
-                className="h-7 text-xs flex items-center gap-1"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                Add Item
-              </Button>
-            </div>
-
-            <div className="space-y-2">
-              {rows.map((row, idx) => {
-                return (
-                  <div
-                    key={idx}
-                    className="p-3 bg-zinc-100/70 dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-2"
-                  >
-                    <div>
-                      <select
-                        value={row.ingredientId}
-                        onChange={(e) => handleRowChange(idx, "ingredientId", e.target.value)}
-                        className="w-full h-9 px-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md text-sm text-zinc-900 dark:text-zinc-100"
-                        required
-                      >
-                        {ingredients.map((ing) => (
-                          <option key={ing.id} value={ing.id}>
-                            {ing.name} ({ing.unit})
-                          </option>
-                        ))}
+          <ul className="space-y-3">
+            {rows.map((row, idx) => {
+              const unit = ingredients.find((i) => i.id === row.ingredientId)?.unit
+              return (
+                <li key={idx} className="space-y-3 rounded-[20px] bg-surface p-4">
+                  <div className="flex items-end gap-2">
+                    <Field label="Ingredient" htmlFor={`rcv-ing-${idx}`} className="flex-1">
+                      <select id={`rcv-ing-${idx}`} value={row.ingredientId} onChange={(e) => handleRowChange(idx, "ingredientId", e.target.value)} className={selectClass} required>
+                        {ingredients.map((ing) => <option key={ing.id} value={ing.id}>{ing.name}</option>)}
                       </select>
-                    </div>
-
-                    <div className="grid grid-cols-[1fr_1fr_auto] items-center gap-2 sm:grid-cols-[6rem_7rem_1fr_auto]">
-                      <div>
-                        <Input
-                          type="number"
-                          step="any"
-                          min="0.001"
-                          placeholder="Qty"
-                          value={row.quantity}
-                          onChange={(e) => handleRowChange(idx, "quantity", e.target.value)}
-                          required
-                        />
-                      </div>
-
-                      <div>
-                        <Input
-                          type="number"
-                          step="any"
-                          min="0"
-                          placeholder="₹ / Unit"
-                          value={row.costPerUnit}
-                          onChange={(e) => handleRowChange(idx, "costPerUnit", e.target.value)}
-                        />
-                      </div>
-
-                      <div className="order-last col-span-full sm:order-none sm:col-span-1">
-                        <Input
-                          placeholder="Note / Batch"
-                          value={row.notes}
-                          onChange={(e) => handleRowChange(idx, "notes", e.target.value)}
-                        />
-                      </div>
-
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label="Remove this line"
-                        onClick={() => handleRemoveRow(idx)}
-                        disabled={rows.length === 1}
-                        className="text-zinc-400 hover:text-rose-600 h-9 w-9 shrink-0"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
+                    </Field>
+                    {rows.length > 1 && <Button type="button" variant="ghost" size="icon" aria-label="Remove this line" onClick={() => handleRemoveRow(idx)} className="mb-0.5 text-kokum"><Trash2 className="h-5 w-5" /></Button>}
                   </div>
-                )
-              })}
-            </div>
-          </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label={unit ? `Amount, in ${unitName(unit, 2)}` : "Amount"} htmlFor={`rcv-qty-${idx}`}><Input id={`rcv-qty-${idx}`} type="number" step="any" min="0.001" inputMode="decimal" value={row.quantity} onChange={(e) => handleRowChange(idx, "quantity", e.target.value)} required /></Field>
+                    <Field label={unit ? `Cost for 1 ${unitName(unit)}` : "Cost"} htmlFor={`rcv-cost-${idx}`}><Input id={`rcv-cost-${idx}`} type="number" step="any" min="0" inputMode="decimal" placeholder="₹" value={row.costPerUnit} onChange={(e) => handleRowChange(idx, "costPerUnit", e.target.value)} /></Field>
+                  </div>
+                  <Input aria-label="Note for this line" placeholder="Note, if any" value={row.notes} onChange={(e) => handleRowChange(idx, "notes", e.target.value)} />
+                </li>
+              )
+            })}
+          </ul>
+          <Button type="button" variant="ghost" onClick={handleAddRow} className="-ml-4"><Plus className="h-5 w-5" /> Add another line</Button>
 
-          {totalValue > 0 && (
-            <div className="p-3 bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/40 rounded-lg flex items-center justify-between text-sm">
-              <span className="text-emerald-800 dark:text-emerald-300 font-medium">Estimated Invoice Total:</span>
-              <span className="text-base font-bold text-emerald-700 dark:text-emerald-200">
-                ₹{totalValue.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </span>
-            </div>
-          )}
+          {totalValue > 0 && <p className="flex items-baseline justify-between text-base"><span>Bill total</span><b className="font-heading text-[22px] font-semibold tabular-nums">{inr(totalValue)}</b></p>}
 
-          <DialogFooter className="pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-              disabled={loading}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              disabled={loading}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white"
-            >
-              {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              Receive stock ({rows.length} {rows.length === 1 ? "item" : "items"})
-            </Button>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={loading}>Not now</Button>
+            <Button type="submit" disabled={loading}>{loading && <Loader2 className="h-5 w-5 animate-spin" />} Add to stock</Button>
           </DialogFooter>
         </form>
       </DialogContent>

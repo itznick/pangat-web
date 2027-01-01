@@ -1,5 +1,7 @@
 import * as React from "react"
 import { Eye, EyeOff, Loader2 } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Banner } from "@/components/ui/status"
 import { api, errMsg } from "@/lib/api"
 import { toast } from "@/components/ui/toast"
 import { useAuthStore } from "@/stores/useAuthStore"
@@ -58,33 +60,27 @@ export function AccountSection() {
 
   return (
     <>
-      <Card title="Your profile" desc={user?.email ? `Signed in as ${user.email}` : undefined}>
+      <Card title="You" desc={user?.email ? `Signed in as ${user.email}` : undefined}>
         <form onSubmit={saveProfile} className="space-y-5">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Name"><Input value={name} onChange={setName} autoComplete="name" /></Field>
             <Field label="Phone" optional><Input value={phone} onChange={setPhone} inputMode="tel" autoComplete="tel" /></Field>
           </div>
-          <button type="submit" disabled={savingProfile || name.trim().length < 2} className="lp-btn lp-btn-primary !h-10 !px-5 !text-sm disabled:opacity-50">
-            {savingProfile ? <><Loader2 className="h-4 w-4 animate-spin" /> Saving…</> : "Save profile"}
-          </button>
+          <Button type="submit" variant="secondary" disabled={savingProfile || name.trim().length < 2}>{savingProfile && <Loader2 className="h-5 w-5 animate-spin" />} Save profile</Button>
         </form>
       </Card>
 
-      <Card title="Change password" desc="You will stay signed in here; every other device is signed out.">
+      <Card title="Password" desc="You stay signed in here. Every other device is signed out.">
         <form onSubmit={savePassword} className="space-y-5">
           <Field label="Current password"><Input value={cur} onChange={setCur} type={show ? "text" : "password"} autoComplete="current-password" /></Field>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="New password" hint="At least 10 characters"><Input value={next} onChange={setNext} type={show ? "text" : "password"} autoComplete="new-password" /></Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="New password" hint="At least 10 characters. Three random words work well."><Input value={next} onChange={setNext} type={show ? "text" : "password"} autoComplete="new-password" /></Field>
             <Field label="Repeat new password"><Input value={again} onChange={setAgain} type={show ? "text" : "password"} autoComplete="new-password" /></Field>
           </div>
-          {pwError && <p role="alert" className="rounded-lg border border-rose-400/25 bg-rose-400/10 px-3 py-2 text-xs text-rose-300">{pwError}</p>}
-          <div className="flex flex-wrap items-center gap-3">
-            <button type="submit" disabled={savingPw || !cur || !next || !again} className="lp-btn lp-btn-primary !h-10 !px-5 !text-sm disabled:opacity-50">
-              {savingPw ? <><Loader2 className="h-4 w-4 animate-spin" /> Updating…</> : "Update password"}
-            </button>
-            <button type="button" onClick={() => setShow((v) => !v)} className="flex h-10 items-center gap-2 text-sm text-zinc-400 hover:text-white">
-              {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />} {show ? "Hide" : "Show"} passwords
-            </button>
+          {pwError && <Banner tone="stop">{pwError}</Banner>}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="submit" variant="secondary" disabled={savingPw || !cur || !next || !again}>{savingPw && <Loader2 className="h-5 w-5 animate-spin" />} Update password</Button>
+            <Button type="button" variant="ghost" onClick={() => setShow((v) => !v)}>{show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />} {show ? "Hide" : "Show"} passwords</Button>
           </div>
         </form>
       </Card>

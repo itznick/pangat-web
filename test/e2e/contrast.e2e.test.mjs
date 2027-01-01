@@ -94,7 +94,7 @@ const SCREENS = () => [
   ['orders', '/admin/orders', true, ['Cancel']],
   ['tables', '/admin/tables', true, ['Add table', /^T01/, /^T04/]],
   ['dishes', '/admin/menu', true, ['Add dish', 'Categories', 'Import from a sheet', /^Edit/]],
-  ['inventory', '/admin/inventory', true, [/Add Ingredient/, /Receive/, /Adjust/]],
+  ['inventory', '/admin/inventory', true, [/Add ingredient/, /Receive/, /^Correct/]],
   ['reports', '/admin/reports', true, []],
   ['feedback', '/admin/feedback', true, []],
   ['subscription', '/admin/subscription', true, []],

@@ -77,7 +77,7 @@ describe('what the screens send and show', () => {
     assert.match(tracking, /order\.paymentStatus === "PENDING" && order\.orderStatus !== "CANCELLED" && order\.onlinePayment\?\.available/)
   })
   it('only the owner can connect or disconnect; a manager may switch the outlet on; a disconnect asks first', () => {
-    assert.match(settings, /isOwner \? \(\s*<button[^>]*onClick=\{\(\) => void connect\(\)\}/)
+    assert.match(settings, /isOwner \? \(\s*<Button[^>]*onClick=\{\(\) => void connect\(\)\}/)
     assert.match(settings, /Only the owner can connect a Razorpay account/)
     assert.match(settings, /confirmDisconnect/)
     assert.match(settings, /canManage \?/)

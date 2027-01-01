@@ -1,18 +1,13 @@
 import { useState } from "react"
 import { useOnChange } from "@/hooks/useOnChange"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { Field } from "@/components/ui/field"
+import { Banner } from "@/components/ui/status"
 import { api, errMsg } from "@/lib/api"
-import { Loader2, Pencil, AlertCircle } from "lucide-react"
+import { unitName } from "@/lib/units"
+import { Archive, Loader2 } from "lucide-react"
 import type { Ingredient } from "@/types/domain"
 
 interface Props {
@@ -65,73 +60,37 @@ export function EditIngredientModal({ ingredient, restaurantId, onOpenChange, on
     const min = Number(minimumStock)
     const cost = Number(costPerUnit)
     if (!name.trim()) return setError("Enter the ingredient name")
-    if (!Number.isFinite(min) || min < 0) return setError("The alert threshold cannot be negative")
-    if (!Number.isFinite(cost) || cost < 0) return setError("The cost cannot be negative")
+    if (!Number.isFinite(min) || min < 0) return setError("The warning amount cannot be below zero")
+    if (!Number.isFinite(cost) || cost < 0) return setError("The cost cannot be below zero")
     void save({ name: name.trim(), minimumStock: min, costPerUnit: cost })
   }
 
   return (
     <Dialog open={!!ingredient} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-[440px] w-full max-h-[90vh] overflow-y-auto">
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-zinc-900 dark:text-zinc-50">
-            <Pencil className="w-5 h-5 text-emerald-600" />
-            Edit {ingredient.name}
-          </DialogTitle>
-          <DialogDescription>
-            Change the name, the low-stock alert or the cost. To change the quantity, use Adjust or Receive stock.
-          </DialogDescription>
+          <DialogTitle>Edit {ingredient.name}</DialogTitle>
+          <DialogDescription>To change how much you have, use Correct or Receive delivery.</DialogDescription>
         </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="space-y-4 pt-2">
-          {error && (
-            <div role="alert" className="flex items-center gap-2 p-3 text-sm text-rose-700 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-lg">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />
-              <span>{error}</span>
-            </div>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {error && <Banner tone="stop">{error}</Banner>}
+          <Field label="Name" htmlFor="edit-ing-name"><Input id="edit-ing-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required /></Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={`Warn me at (${unitName(ingredient.unit, 2)})`} htmlFor="edit-ing-min"><Input id="edit-ing-min" type="number" step="any" min="0" inputMode="decimal" value={minimumStock} onChange={(e) => setMinimumStock(e.target.value)} /></Field>
+            <Field label={`Cost for 1 ${unitName(ingredient.unit)} (₹)`} htmlFor="edit-ing-cost"><Input id="edit-ing-cost" type="number" step="any" min="0" inputMode="decimal" value={costPerUnit} onChange={(e) => setCostPerUnit(e.target.value)} /></Field>
+          </div>
+          {archived ? (
+            <Banner tone="quiet" icon={Archive} title="This ingredient is put away" actions={<Button type="button" variant="secondary" disabled={loading} onClick={() => save({ isActive: true })}>Bring it back</Button>} />
+          ) : confirmArchive ? (
+            <Banner tone="care" title={`Put ${ingredient.name} away?`} actions={<><Button type="button" variant="ghost" disabled={loading} onClick={() => setConfirmArchive(false)}>Keep it</Button><Button type="button" variant="destructive" disabled={loading} onClick={() => save({ isActive: false })}>Put away</Button></>}>
+              It leaves this list and can no longer be added to recipes. You can bring it back later.
+            </Banner>
+          ) : (
+            <Button type="button" variant="ghost" onClick={() => setConfirmArchive(true)} className="-ml-4 text-kokum"><Archive className="h-5 w-5" /> Put this ingredient away</Button>
           )}
-
-          <div className="space-y-1.5">
-            <Label htmlFor="edit-ing-name">Ingredient name</Label>
-            <Input id="edit-ing-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-ing-min">Alert threshold ({ingredient.unit})</Label>
-              <Input id="edit-ing-min" type="number" step="any" min="0" value={minimumStock} onChange={(e) => setMinimumStock(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-ing-cost">Cost per {ingredient.unit} (₹)</Label>
-              <Input id="edit-ing-cost" type="number" step="any" min="0" value={costPerUnit} onChange={(e) => setCostPerUnit(e.target.value)} />
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-3 text-sm">
-            {archived ? (
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-zinc-600 dark:text-zinc-400">This ingredient is archived.</span>
-                <Button type="button" size="sm" variant="outline" disabled={loading} onClick={() => save({ isActive: true })}>Restore</Button>
-              </div>
-            ) : confirmArchive ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-zinc-700 dark:text-zinc-300">Archive it? It leaves the list and can no longer be added to recipes.</span>
-                <Button type="button" size="sm" variant="outline" disabled={loading} onClick={() => setConfirmArchive(false)}>Keep it</Button>
-                <Button type="button" size="sm" disabled={loading} onClick={() => save({ isActive: false })} className="bg-rose-600 hover:bg-rose-700 text-white">Archive</Button>
-              </div>
-            ) : (
-              <button type="button" onClick={() => setConfirmArchive(true)} className="text-rose-600 hover:underline underline-offset-4">
-                Archive this ingredient
-              </button>
-            )}
-          </div>
-
-          <DialogFooter className="pt-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>Cancel</Button>
-            <Button type="submit" disabled={loading} className="bg-emerald-600 hover:bg-emerald-700 text-white">
-              {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              Save changes
-            </Button>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={loading}>Not now</Button>
+            <Button type="submit" disabled={loading}>{loading && <Loader2 className="h-5 w-5 animate-spin" />} Save changes</Button>
           </DialogFooter>
         </form>
       </DialogContent>

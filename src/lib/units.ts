@@ -13,3 +13,13 @@ export function compatibleUnits(unit: UnitOfMeasure | string | undefined | null)
     default: return ["KG", "GRAM", "LITRE", "ML", "PIECE", "PACKET"]
   }
 }
+
+const UNIT: Record<UnitOfMeasure, [one: string, many: string]> = {
+  KG: ["kg", "kg"], GRAM: ["g", "g"], LITRE: ["litre", "litres"], ML: ["ml", "ml"], PIECE: ["piece", "pieces"], PACKET: ["packet", "packets"],
+}
+/** "1 piece", "30 pieces", "0.5 kg": an amount in the words people use */
+export const amount = (n: number | string, unit?: UnitOfMeasure | string | null) => `${Number(n)} ${unitName(unit, Number(n))}`.trim()
+export const unitName = (unit?: UnitOfMeasure | string | null, n = 1) => {
+  const u = UNIT[unit as UnitOfMeasure]
+  return u ? u[Math.abs(n) === 1 || (Math.abs(n) > 0 && Math.abs(n) < 1) ? 0 : 1] : (unit ?? "")
+}

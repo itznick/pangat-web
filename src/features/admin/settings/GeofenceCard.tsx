@@ -3,6 +3,9 @@ import { ExternalLink, Loader2, LocateFixed, Ruler } from "lucide-react"
 import type { OutletGeofence } from "@/types/domain"
 import { LocationError, distanceMeters, locate, parseCoordinates } from "@/lib/geolocation"
 import { GEOFENCE_RADIUS, geofencePoint } from "./operations"
+import { Banner } from "@/components/ui/status"
+import { buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { Card, Field, Input, Switch } from "./parts"
 
 const show = (g: OutletGeofence) => {
@@ -55,7 +58,7 @@ export function GeofenceCard({ value, onChange, delivery, error }: { value: Outl
     }
   }
 
-  const button = "inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-3.5 text-sm text-zinc-200 transition-colors hover:bg-white/[0.09] disabled:opacity-50"
+  const button = cn(buttonVariants({ variant: "secondary" }), "whitespace-normal")
 
   return (
     <Card title="Ordering area" desc="Stop fake orders from a photo of your table QR code: guests must be at your restaurant to place an order." error={error}>
@@ -79,27 +82,27 @@ export function GeofenceCard({ value, onChange, delivery, error }: { value: Outl
               }}
             />
           </Field>
-          {text.trim() && !parseCoordinates(text) && <p role="alert" className="!mt-2 text-xs text-rose-300">We couldn’t read a location from that. Short links don’t contain it: open the link and copy the numbers, like 18.536208, 73.893974.</p>}
+          {text.trim() && !parseCoordinates(text) && <p role="alert" className="!mt-2 text-sm font-semibold text-kokum">We couldn’t read a location from that. Short links don’t contain it: open the link and copy the numbers, like 18.536208, 73.893974.</p>}
           <div className="flex flex-wrap gap-2">
             <button type="button" className={button} disabled={busy !== null} onClick={() => void read("set")}>
-              {busy === "set" ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4 text-emerald-400" />} I’m at the restaurant: use my location
+              {busy === "set" ? <Loader2 className="h-5 w-5 animate-spin" /> : <LocateFixed className="h-5 w-5" />} I’m at the restaurant: use my location
             </button>
             {point && (
               <>
                 <a className={button} href={`https://www.google.com/maps/search/?api=1&query=${point.latitude},${point.longitude}`} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink className="h-4 w-4 text-emerald-400" /> Check on the map
+                  <ExternalLink className="h-5 w-5" /> Check on the map
                 </a>
                 <button type="button" className={button} disabled={busy !== null} onClick={() => void read("check")}>
-                  {busy === "check" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ruler className="h-4 w-4 text-emerald-400" />} Could I order from here?
+                  {busy === "check" ? <Loader2 className="h-5 w-5 animate-spin" /> : <Ruler className="h-5 w-5" />} Could I order from here?
                 </button>
               </>
             )}
           </div>
-          {note && <p role="status" className={note.tone === "good" ? "text-sm text-emerald-300" : "text-sm text-amber-200"}>{note.text}</p>}
+          {note && <Banner tone={note.tone === "good" ? "good" : "care"}>{note.text}</Banner>}
           <Field label="How close guests must be" hint="100 m suits most restaurants. Phones indoors can be 20 to 80 m off, and we allow for that error, so avoid going very low.">
             <div className="flex items-center gap-2">
               <Input value={value.radiusMeters ? String(value.radiusMeters) : ""} onChange={(v) => onChange({ radiusMeters: Number(v.replace(/\D/g, "").slice(0, 5)) || 0 })} inputMode="numeric" aria-label="How close guests must be, in metres" className="!w-24 text-center" />
-              <span className="text-sm text-zinc-500">metres ({GEOFENCE_RADIUS.min} to {GEOFENCE_RADIUS.max.toLocaleString("en-IN")})</span>
+              <span className="text-[15px] text-ink-2">metres ({GEOFENCE_RADIUS.min} to {GEOFENCE_RADIUS.max.toLocaleString("en-IN")})</span>
             </div>
           </Field>
           <Switch
@@ -108,8 +111,8 @@ export function GeofenceCard({ value, onChange, delivery, error }: { value: Outl
             label="Check takeaway orders too"
             desc={value.includeTakeaway ? "Guests order takeaway at the restaurant." : "Guests can order takeaway ahead from anywhere, so a fake takeaway order is possible."}
           />
-          {delivery && <p className="rounded-lg border border-amber-300/20 bg-amber-300/[0.07] px-3 py-2 text-sm text-amber-200">Delivery is on, and delivery orders are not checked because they always come from elsewhere. If you don’t deliver, switch it off under Order types &amp; payments.</p>}
-          <p className="text-sm leading-relaxed text-zinc-500">Your staff can always take an order from the console for a guest whose phone can’t share its location.</p>
+          {delivery && <Banner tone="care">Delivery is on, and delivery orders are not checked because they always come from elsewhere. If you don’t deliver, switch it off under Order types and payments.</Banner>}
+          <p className="text-[15px] leading-[22px] text-ink-2">Your staff can always take an order from the console for a guest whose phone can’t share its location.</p>
         </>
       )}
     </Card>

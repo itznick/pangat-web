@@ -1,7 +1,11 @@
 import * as React from "react"
 import { Loader2 } from "lucide-react"
 import { api, errMsg, type BillingProfile } from "@/lib/api"
+import { Button } from "@/components/ui/button"
+import { selectClass } from "@/components/ui/field"
+import { Banner } from "@/components/ui/status"
 import { toast } from "@/components/ui/toast"
+import { Field, Input } from "@/features/admin/settings/parts"
 
 /** GST state / UT codes (the first two digits of a GSTIN). */
 export const GST_STATES: [string, string][] = [
@@ -12,8 +16,6 @@ export const GST_STATES: [string, string][] = [
   ["31", "Lakshadweep"], ["32", "Kerala"], ["33", "Tamil Nadu"], ["34", "Puducherry"], ["35", "Andaman & Nicobar Islands"], ["36", "Telangana"],
   ["37", "Andhra Pradesh"], ["38", "Ladakh"], ["97", "Other Territory"], ["99", "Centre Jurisdiction"],
 ]
-
-const field = "h-10 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-[15px] text-white placeholder:text-zinc-500 focus:border-emerald-400/50 focus:outline-none disabled:opacity-60"
 
 /**
  * The details Pangat's own tax invoices are addressed to. They decide the place of supply (CGST+SGST in the same state as Pangat,
@@ -48,38 +50,26 @@ export function BillingProfileCard({ canEdit }: { canEdit: boolean }) {
   }
 
   return (
-    <section className="console-card rounded-2xl p-6" aria-labelledby="invoice-details-heading">
-      <h2 id="invoice-details-heading" className="font-heading text-base font-semibold text-white">Invoice details</h2>
-      <p className="mt-1 text-sm leading-relaxed text-zinc-500">
-        Used on Pangat&rsquo;s GST invoices to you. The state decides the tax split: same state as Pangat (state code {profile?.supplierStateCode ?? "27"}) is CGST + SGST, any other state is IGST.
-      </p>
+    <section className="rounded-3xl bg-surface-low p-5 sm:p-6" aria-labelledby="invoice-details-heading">
+      <h2 id="invoice-details-heading" className="font-heading text-xl font-semibold leading-[26px]">Details on your invoices</h2>
+      <p className="mt-1 text-[15px] leading-[22px] text-ink-2">These go on the GST invoices Pangat sends you. Your state decides which kind of GST is shown.</p>
       {!profile && !err ? (
-        <div className="mt-4 flex justify-center py-4"><Loader2 className="h-5 w-5 animate-spin text-zinc-500" /></div>
+        <p role="status" className="mt-5 flex items-center gap-2 text-[15px] text-ink-2"><Loader2 className="h-5 w-5 animate-spin" /> Loading…</p>
       ) : (
-        <form onSubmit={save} className="mt-4 space-y-3">
-          <label className="block text-[13px] text-zinc-400">Legal / business name
-            <input className={`${field} mt-1`} value={form.legalName} maxLength={200} disabled={!canEdit} onChange={(e) => setForm({ ...form, legalName: e.target.value })} />
-          </label>
-          <label className="block text-[13px] text-zinc-400">Billing address
-            <textarea className={`${field} mt-1 h-20 py-2`} value={form.address} maxLength={500} disabled={!canEdit} onChange={(e) => setForm({ ...form, address: e.target.value })} />
-          </label>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block text-[13px] text-zinc-400">State
-              <select className={`${field} mt-1`} value={form.stateCode} disabled={!canEdit} onChange={(e) => setForm({ ...form, stateCode: e.target.value })}>
-                <option value="">Not set</option>
-                {GST_STATES.map(([c, n]) => <option key={c} value={c}>{c} · {n}</option>)}
-              </select>
-            </label>
-            <label className="block text-[13px] text-zinc-400">GSTIN (optional)
-              <input className={`${field} mt-1 tabular-nums uppercase`} value={form.gstin} maxLength={15} disabled={!canEdit} placeholder="27AAAAA0000A1Z5" onChange={(e) => setForm({ ...form, gstin: e.target.value })} />
-            </label>
-          </div>
-          {err && <p role="alert" className="text-sm text-rose-300">{err}</p>}
-          {canEdit ? (
-            <button type="submit" disabled={busy} className="lp-btn lp-btn-ghost !h-10 !w-full !text-sm disabled:opacity-60">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save invoice details"}</button>
-          ) : (
-            <p className="text-[13px] text-zinc-500">Only the owner can change these details.</p>
-          )}
+        <form onSubmit={save} className="mt-5 space-y-4">
+          <Field label="Business name"><Input value={form.legalName} maxLength={200} disabled={!canEdit} onChange={(legalName) => setForm({ ...form, legalName })} /></Field>
+          <Field label="Address"><textarea className="h-24 w-full resize-none" value={form.address} maxLength={500} disabled={!canEdit} onChange={(e) => setForm({ ...form, address: e.target.value })} /></Field>
+          <Field label="State">
+            <select className={selectClass} value={form.stateCode} disabled={!canEdit} onChange={(e) => setForm({ ...form, stateCode: e.target.value })}>
+              <option value="">Not chosen</option>
+              {GST_STATES.map(([c, n]) => <option key={c} value={c}>{c} {n}</option>)}
+            </select>
+          </Field>
+          <Field label="GSTIN" optional><Input className="uppercase" value={form.gstin} maxLength={15} disabled={!canEdit} placeholder="27AAAAA0000A1Z5" onChange={(gstin) => setForm({ ...form, gstin })} /></Field>
+          {err && <Banner tone="stop">{err}</Banner>}
+          {canEdit
+            ? <Button type="submit" variant="secondary" disabled={busy}>{busy && <Loader2 className="h-5 w-5 animate-spin" />} Save details</Button>
+            : <p className="text-[15px] text-ink-2">Only the owner can change these.</p>}
         </form>
       )}
     </section>

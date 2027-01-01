@@ -377,7 +377,7 @@ describe('UAT · owner runs the team (settings → team)', () => {
     await page.getByRole('button', { name: 'Add team member' }).click()
     await page.getByLabel('Full name').fill('Chitra Cashier')
     await page.getByLabel('Email (their login)').fill(staffEmail)
-    await page.locator('form').getByLabel('Role').selectOption('CASHIER')
+    await page.getByRole('radio', { name: /Cashier/ }).check({ force: true })
     await page.getByLabel('Starting password').fill('Lotus-Bell-Pune-77') // a starting password is temporary and must not contain the person's name
     await page.getByRole('button', { name: 'Add member' }).click()
     await page.getByText(staffEmail).waitFor()
@@ -402,8 +402,9 @@ describe('UAT · owner runs the team (settings → team)', () => {
     assert.equal(await cp.getByRole('link', { name: 'Menu' }).count(), 0, 'cashier must not see Menu')
 
     // owner deactivates; the cashier's open session ends on the next request
-    await page.getByRole('button', { name: 'Deactivate' }).last().click()
-    await page.getByText('Deactivated', { exact: true }).first().waitFor()
+    await page.locator('li', { hasText: staffEmail }).getByRole('button', { name: 'Switch off' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Switch off' }).click()
+    await page.getByText('Switched off', { exact: true }).first().waitFor()
     await cp.reload()
     await cp.waitForURL('**/login')
   })
@@ -412,7 +413,7 @@ describe('UAT · owner runs the team (settings → team)', () => {
 describe('UAT · owner reads the numbers and tunes tax', () => {
   it('reports page renders KPIs for the chosen period', async () => {
     const page = await openPage(DESKTOP, '/admin/reports', { signedIn: true })
-    await page.getByText('Net sales').waitFor()
+    await page.getByText('Paid orders').waitFor()
     await page.getByRole('button', { name: '30 days' }).click()
     await page.getByText('Best sellers').waitFor()
     assert.deepEqual(page.problems, [])
