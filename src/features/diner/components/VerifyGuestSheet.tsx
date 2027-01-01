@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react"
-import { AlertCircle, ArrowLeft, Loader2, Mail, ShieldCheck, X } from "lucide-react"
+import { ArrowLeft, Loader2, Mail, ShieldCheck } from "lucide-react"
+import { Banner } from "@/components/ui/status"
+import { CloseButton } from "@/components/ui/close-button"
 import { Drawer, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
 import { Button } from "@/components/ui/button"
 import { ConsentCheckbox } from "@/features/legal/ConsentCheckbox"
@@ -21,9 +23,9 @@ interface VerifyGuestSheetProps {
 }
 
 const RESEND_SECONDS = 60
-const field = "w-full h-12 rounded-xl border bg-zinc-900 px-4 text-base text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-1 transition-colors"
-const fieldOk = "border-zinc-700 focus:border-emerald-500/70 focus:ring-emerald-500/40"
-const fieldBad = "border-rose-500/80 bg-rose-950/10 focus:ring-rose-500/40"
+const field = "h-14 w-full rounded-[14px] px-4 text-base text-ink placeholder:text-ink-2"
+const fieldOk = ""
+const fieldBad = "ring-2 ring-inset ring-kokum"
 
 /** After "Place order": who is ordering? The guest gives a mobile number and email, types the emailed code, and the order goes out. */
 export function VerifyGuestSheet({ open, onClose, restaurantSlug, restaurantName, consentGiven = false, placing = false, onVerified }: VerifyGuestSheetProps) {
@@ -130,18 +132,16 @@ export function VerifyGuestSheet({ open, onClose, restaurantSlug, restaurantName
       <DrawerHeader className="shrink-0 pb-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <DrawerTitle className="text-lg font-bold">{step === "code" ? "Enter the code" : "One quick check"}</DrawerTitle>
-            <p className="mt-1 text-sm leading-snug text-zinc-400">
+            <DrawerTitle>{step === "code" ? "Enter the code" : "One quick check"}</DrawerTitle>
+            <p className="mt-1 text-[15px] leading-[22px] text-ink-2">
               {step === "code" ? (
-                <>We emailed a 6-digit code to <span className="break-all font-semibold text-zinc-200">{cleanEmail}</span>. Your order goes to the kitchen as soon as you enter it.</>
+                <>We emailed a 6-digit code to <span className="break-all font-semibold text-ink">{cleanEmail}</span>. Your order goes to the kitchen as soon as you enter it.</>
               ) : (
                 <>We’ll email you a code so {restaurantName || "the restaurant"} knows the order is really yours. You do this once per visit.</>
               )}
             </p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close and go back to checkout" className="-mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200">
-            <X className="h-4 w-4" />
-          </button>
+          <CloseButton onClick={onClose} label="Close and go back to checkout" />
         </div>
       </DrawerHeader>
 
@@ -157,22 +157,22 @@ export function VerifyGuestSheet({ open, onClose, restaurantSlug, restaurantName
           {step === "details" ? (
             <>
               <div>
-                <label htmlFor="vg-mobile" className="mb-1.5 block text-sm font-semibold text-zinc-300">Mobile number</label>
+                <label htmlFor="vg-mobile" className="mb-1.5 block text-[15px] font-semibold text-ink">Mobile number</label>
                 <div className="relative">
-                  <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-base font-semibold text-zinc-400">+91</span>
+                  <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-base font-semibold text-ink-2">+91</span>
                   <input ref={phoneRef} id="vg-mobile" type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="10-digit number" value={phone} onChange={(e) => setPhone(mobileDigits(e.target.value))} aria-invalid={tried && !phoneOk} aria-describedby={tried && !phoneOk ? "vg-mobile-error" : undefined} className={cn(field, "pl-14", tried && !phoneOk ? fieldBad : fieldOk)} />
                 </div>
-                {tried && !phoneOk && <p id="vg-mobile-error" className="mt-1.5 text-xs text-rose-400">Enter your 10-digit mobile number.</p>}
+                {tried && !phoneOk && <p id="vg-mobile-error" className="mt-1.5 text-sm font-semibold text-kokum">Enter your 10-digit mobile number.</p>}
               </div>
               <div>
-                <label htmlFor="vg-email" className="mb-1.5 block text-sm font-semibold text-zinc-300">Email</label>
+                <label htmlFor="vg-email" className="mb-1.5 block text-[15px] font-semibold text-ink">Email</label>
                 <input id="vg-email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={180} placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={tried && !emailOk} aria-describedby={tried && !emailOk ? "vg-email-error" : undefined} className={cn(field, tried && !emailOk ? fieldBad : fieldOk)} />
-                {tried && !emailOk && <p id="vg-email-error" className="mt-1.5 text-xs text-rose-400">Enter an email address you can open now. The code goes there.</p>}
+                {tried && !emailOk && <p id="vg-email-error" className="mt-1.5 text-sm font-semibold text-kokum">Enter an email address you can open now. The code goes there.</p>}
               </div>
               {!consentGiven && (
-                <div className={cn("rounded-xl border p-3", tried && !consent ? "border-rose-500/50 bg-rose-950/30" : "border-zinc-800 bg-zinc-900/40")}>
+                <div className={cn("rounded-[20px] p-4", tried && !consent ? "bg-kokum-soft text-on-kokum-soft" : consent ? "bg-mist" : "bg-surface-high")}>
                   <ConsentCheckbox checked={consent} onChange={setConsent} purpose="by this restaurant and Pangat only to confirm, prepare and bill this order" />
-                  {tried && !consent && <p className="mt-1.5 text-xs text-rose-300">Please tick to continue. We need your agreement to use your details.</p>}
+                  {tried && !consent && <p className="mt-1.5 text-sm font-semibold">Please tick to continue. We need your agreement to use your details.</p>}
                 </div>
               )}
             </>
@@ -195,43 +195,40 @@ export function VerifyGuestSheet({ open, onClose, restaurantSlug, restaurantName
                     if (v.length === 6) void confirm(v)
                   }}
                   aria-invalid={Boolean(error)}
-                  className={cn(field, "h-16 pl-[calc(1rem+0.4em)] text-center tabular-nums text-3xl font-semibold disabled:opacity-60", error ? fieldBad : fieldOk)}
+                  className={cn(field, "h-[72px] text-center font-heading text-4xl font-semibold tracking-[.3em] tabular-nums disabled:opacity-60", error ? fieldBad : fieldOk)}
                 />
               </div>
-              <p className="text-sm leading-relaxed text-zinc-400">
+              <p className="text-[15px] leading-[22px] text-ink-2">
                 Nothing yet? It can take a minute. Check your spam folder too.{" "}
                 {wait > 0 ? (
-                  <span className="whitespace-nowrap text-zinc-500">New code in {wait}s</span>
+                  <span className="whitespace-nowrap">New code in {wait}s</span>
                 ) : (
-                  <button type="button" onClick={() => void send()} disabled={working} className="min-h-10 font-semibold text-emerald-400 underline underline-offset-2 disabled:opacity-50">Send a new code</button>
+                  <button type="button" onClick={() => void send()} disabled={working} className="min-h-11 font-semibold text-leaf underline underline-offset-2 disabled:opacity-50">Send a new code</button>
                 )}
               </p>
-              <button type="button" onClick={changeDetails} disabled={working} className="-ml-1 inline-flex min-h-10 items-center gap-1.5 px-1 text-sm font-semibold text-zinc-300 hover:text-zinc-100 disabled:opacity-50">
+              <button type="button" onClick={changeDetails} disabled={working} className="-ml-3 inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-[15px] font-semibold text-leaf hover:bg-surface-mid disabled:opacity-50">
                 <ArrowLeft className="h-3.5 w-3.5" /> Change number or email
               </button>
             </>
           )}
         </DrawerContent>
 
-        <DrawerFooter className="shrink-0 space-y-2.5 border-t border-zinc-800/80 pt-3 pb-6 sm:pb-4">
+        <DrawerFooter className="shrink-0 space-y-2.5 pb-6 sm:pb-5">
           {error && (
-            <p role="alert" className="flex items-start gap-2 rounded-xl border border-rose-500/50 bg-rose-950/40 p-3 text-sm leading-snug text-rose-200">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
-              <span className="min-w-0 break-words">{error}</span>
-            </p>
+            <Banner tone="stop"><span className="break-words">{error}</span></Banner>
           )}
-          <Button type="submit" disabled={working || (step === "code" && code.length !== 6)} className="h-13 w-full rounded-xl bg-emerald-600 text-sm font-bold text-white hover:bg-emerald-500">
+          <Button type="submit" disabled={working || (step === "code" && code.length !== 6)} size="lg" className="w-full">
             {placing ? (
-              <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Sending your order…</>
+              <><Loader2 className="h-5 w-5 animate-spin" /> Sending your order…</>
             ) : busy ? (
-              <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> {step === "code" ? "Checking…" : "Sending the code…"}</>
+              <><Loader2 className="h-5 w-5 animate-spin" /> {step === "code" ? "Checking…" : "Sending the code…"}</>
             ) : step === "code" ? (
-              <><ShieldCheck className="mr-2 h-4 w-4" /> Confirm and send order</>
+              <><ShieldCheck className="h-5 w-5" /> Confirm and send order</>
             ) : (
-              <><Mail className="mr-2 h-4 w-4" /> Email me the code</>
+              <><Mail className="h-5 w-5" /> Email me the code</>
             )}
           </Button>
-          {step === "details" && <p className="text-center text-xs text-zinc-500">Your order has not been sent yet.</p>}
+          {step === "details" && <p className="text-center text-sm text-ink-2">Your order has not been sent yet.</p>}
         </DrawerFooter>
       </form>
     </Drawer>

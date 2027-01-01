@@ -1,7 +1,13 @@
-import { memo, useState } from "react"
+import { memo } from "react"
 import { Plus, Star } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { MenuItem } from "@/types/domain"
+import { DishPlate } from "@/components/food/DishPlate"
+import { VegMark } from "@/components/food/VegMark"
+import { Button } from "@/components/ui/button"
+import { Stepper } from "@/components/ui/stepper"
+import { StatusBadge } from "@/components/ui/status"
+import { MAX_LINE_QTY, useCartStore } from "@/stores/useCartStore"
 
 interface MenuItemCardProps {
   item: MenuItem
@@ -13,93 +19,55 @@ interface MenuItemCardProps {
   onAdd: (item: MenuItem) => void
 }
 
-function MenuItemCardBase({ item, isOutOfStock = false, orderingClosed = false, browseOnly = false, onAdd }: MenuItemCardProps) {
-  const [pressed, setPressed] = useState(false)
-  const available = item.isAvailable && !isOutOfStock
+const price = (n: number) => `₹${Number.isInteger(Number(n)) ? Number(n) : Number(n).toFixed(2)}`
 
-  const handleAdd = () => {
-    if (!available || orderingClosed || browseOnly) return
-    setPressed(true)
-    onAdd(item)
-    setTimeout(() => setPressed(false), 300)
+/** Add, then a stepper once the dish is in the order. A dish with choices always opens its choices, so it only shows how many are in. */
+function AddControl({ item, onAdd }: { item: MenuItem; onAdd: (item: MenuItem) => void }) {
+  const count = useCartStore((s) => s.entries.reduce((n, e) => (e.menuItemId === item.id ? n + e.quantity : n), 0))
+  const only = useCartStore((s) => {
+    const lines = s.entries.filter((e) => e.menuItemId === item.id)
+    return lines.length === 1 ? lines[0]._localId : null
+  })
+  const less = useCartStore((s) => s.decrementItem)
+  const addLabel = `Add ${item.name} to order`
+
+  if (count > 0 && only && item.modifiers.length === 0) {
+    return <Stepper value={count} onLess={() => less(only)} onMore={() => onAdd(item)} moreDisabled={count >= MAX_LINE_QTY} lessLabel={`Remove one ${item.name}`} moreLabel={addLabel} />
   }
-
   return (
-    <div
-      className={cn(
-        "flex gap-3 p-4 bg-zinc-900 rounded-2xl border border-zinc-800 transition-all duration-200",
-        !available && "opacity-50",
-        available && "hover:border-zinc-700 hover:bg-zinc-800/80"
-      )}
-    >
-      {/* Emoji thumbnail */}
-      <div className="flex-shrink-0 w-16 h-16 overflow-hidden rounded-xl bg-zinc-800 flex items-center justify-center text-3xl border border-zinc-700">
-        {item.imageUrl || "🍽️"}
-      </div>
+    <span className="flex items-center gap-2.5">
+      {count > 0 && <span className="text-sm text-ink-2 tabular-nums">{count} added</span>}
+      <Button type="button" variant="secondary" onClick={() => onAdd(item)} aria-label={addLabel} className="touch-manipulation px-4">
+        <Plus className="h-[18px] w-[18px]" />
+        Add
+      </Button>
+    </span>
+  )
+}
 
-      {/* Content */}
-      <div className="flex-1 min-w-0">
-        <div className="flex items-start gap-2 mb-0.5">
-          {/* Veg / Non-Veg indicator */}
-          <div
-            className={cn(
-              "mt-0.5 flex-shrink-0 w-4 h-4 rounded-md border-2 flex items-center justify-center",
-              item.isVeg ? "border-emerald-500" : "border-rose-500"
-            )}
-          >
-            <div
-              className={cn(
-                "w-2 h-2 rounded-full",
-                item.isVeg ? "bg-emerald-500" : "bg-rose-500"
-              )}
-            />
-          </div>
-
-          <h3 className="min-w-0 flex-1 text-sm font-semibold text-zinc-100 leading-tight break-words">
-            {item.name}
-            {item.isPopular && (
-              <span className="ml-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[13px] font-bold">
-                <Star className="h-2.5 w-2.5 fill-current" />
-                Popular
-              </span>
-            )}
-          </h3>
-        </div>
-
-        <p className="text-xs text-zinc-500 line-clamp-2 leading-relaxed mb-2 break-words">
-          {item.description}
-        </p>
-
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-base font-bold text-zinc-100">
-            ₹{Number.isInteger(Number(item.price)) ? Number(item.price) : Number(item.price).toFixed(2)}
-          </span>
-
-          {available && orderingClosed ? (
-            <span className="px-3 py-1.5 rounded-lg bg-zinc-800 border border-zinc-700 text-zinc-400 text-xs font-medium">Paused</span>
-          ) : available && browseOnly ? null : available ? (
-            <button
-              type="button"
-              onClick={handleAdd}
-              aria-label={`Add ${item.name} to order`}
-              className={cn(
-                "flex min-h-10 min-w-[76px] touch-manipulation items-center justify-center gap-1 px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold",
-                "transition-all duration-200 hover:bg-emerald-500",
-                "shadow-md shadow-emerald-600/30",
-                pressed && "scale-95 bg-emerald-700"
-              )}
-            >
-              <Plus className={cn("h-3.5 w-3.5 transition-transform duration-200", pressed && "rotate-90")} />
-              Add
-            </button>
-          ) : (
-            <span className="px-3 py-1.5 rounded-lg bg-zinc-800 border border-zinc-700 text-zinc-500 text-xs font-medium">
-              Sold Out
-            </span>
-          )}
+function MenuItemCardBase({ item, isOutOfStock = false, orderingClosed = false, browseOnly = false, onAdd }: MenuItemCardProps) {
+  const available = item.isAvailable && !isOutOfStock
+  return (
+    <article className="flex gap-3.5 rounded-3xl bg-surface-low p-3.5">
+      <DishPlate name={item.name} className={cn("mt-0.5", !available && "opacity-45 grayscale")} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <h3 className={cn("break-words text-[17px] font-semibold leading-[22px] text-ink", !available && "text-ink-2")}>
+          <VegMark veg={item.isVeg} className="mr-1.5 inline-block -translate-y-px align-[-2px]" />
+          {item.name}
+        </h3>
+        {item.description && <p className="mt-0.5 line-clamp-2 break-words text-[15px] leading-5 text-ink-2">{item.description}</p>}
+        {item.isPopular && available && (
+          <p className="mt-1 flex items-center gap-1 text-sm font-semibold text-on-haldi-soft">
+            <Star className="h-3.5 w-3.5 fill-haldi text-haldi" aria-hidden />
+            Popular
+          </p>
+        )}
+        <div className="mt-auto flex min-h-11 flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-1.5">
+          <span className={cn("font-heading text-lg font-semibold tabular-nums text-ink", !available && "text-ink-2")}>{price(item.price)}</span>
+          {!available ? <StatusBadge tone="quiet">Sold out</StatusBadge> : orderingClosed || browseOnly ? null : <AddControl item={item} onAdd={onAdd} />}
         </div>
       </div>
-    </div>
+    </article>
   )
 }
 

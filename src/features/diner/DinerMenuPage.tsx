@@ -3,7 +3,12 @@ import { useOnChange } from "@/hooks/useOnChange"
 import { usePolling } from "@/hooks/usePolling"
 import { keyFor, releaseKey } from "@/lib/idempotency"
 import { useParams, useNavigate, useSearchParams } from "react-router"
-import { Search, X, ChefHat, ArrowRight, Clock, WifiOff, QrCode } from "lucide-react"
+import { Search, X, ArrowRight, Moon, WifiOff, QrCode } from "lucide-react"
+import { Banner, ORDER_STATUS } from "@/components/ui/status"
+import { Button } from "@/components/ui/button"
+import { EmptyState } from "@/components/ui/empty"
+import { VegMark } from "@/components/food/VegMark"
+import { cn } from "@/lib/utils"
 import { DinerTopBar } from "./components/DinerTopBar"
 import { CategoryNav } from "./components/CategoryNav"
 import { MenuItemCard } from "./components/MenuItemCard"
@@ -34,6 +39,9 @@ const DEFAULT_RESTAURANT: Restaurant = {
   gstPercentage: 5,
   isVegOnly: false,
 }
+
+const DISHES = "grid gap-3 md:grid-cols-2"
+const IN_FLIGHT: Record<string, string> = { RECEIVED: "is with the kitchen", PREPARING: "is being cooked", READY: "is ready", DISPATCHED: "is on its way", SERVED: "has been served" }
 
 export function DinerMenuPage() {
   const { restaurantSlug = "", tableId: rawTableId } = useParams<{
@@ -95,7 +103,7 @@ export function DinerMenuPage() {
   useLayoutEffect(() => { useCartStore.getState().openOutlet(restaurantSlug.toLowerCase()) }, [restaurantSlug])
 
   const outOfStockIds = useKdsStore((s) => s.outOfStockIds)
-  const { dietaryFilter, addItem, toOrderItems, clearCart } = useCartStore()
+  const { dietaryFilter, setDietaryFilter, addItem, toOrderItems, clearCart } = useCartStore()
   const { order: activeOrder, placeOrder } = useOrderTrackingStore()
 
   // Load public menu from NestJS backend API
@@ -354,69 +362,88 @@ export function DinerMenuPage() {
     )
   }, hasInFlightOrder ? 20_000 : null, { immediate: true })
 
+  const dishCard = (item: MenuItem) => (
+    <MenuItemCard key={item.id} item={item} isOutOfStock={outOfStockIds.has(item.id)} orderingClosed={orderingClosed} browseOnly={wrongTableLink} onAdd={handleAddItem} />
+  )
+
   return (
     <div className="min-h-dvh bg-surface">
-      <div className="max-w-md mx-auto relative min-h-dvh bg-zinc-950 sm:border-x sm:border-white/[0.06]">
+      <div className="relative mx-auto min-h-dvh max-w-lg md:max-w-4xl">
         <DinerTopBar
-          cafeName={restaurant.name || (isLoading ? "Loading…" : notFound ? "Restaurant not found" : "Menu")}
+          cafeName={restaurant.name || (isLoading ? "Opening the menu…" : notFound ? "Restaurant not found" : "Menu")}
           tableId={notFound || unknownTable ? "" : (tableId ?? "Takeaway")}
-          unavailable={loadFailed && menuItems.length === 0}
-          vegOnly={Boolean(restaurant.isVegOnly)}
+          prepMinutes={orderingClosed ? null : prepMinutes}
+          unavailable={isLoading || (menuItems.length === 0 && (loadFailed || notFound))}
           closed={orderingClosed}
+          paused={ordering?.reason !== "closed"}
         />
 
-        {unknownTable && (
-          <div role="status" className="mx-4 mt-3 flex items-start gap-3 rounded-2xl border border-amber-300/25 bg-amber-300/[0.07] p-3.5">
-            <QrCode className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-amber-200">{wrongKey ? `This link can’t order for table ${scannedTable}` : `We don’t have a table “${scannedTable}”`}</p>
-              <p className="mt-0.5 text-sm leading-snug text-zinc-400">
-                {checks?.tableKey
-                  ? "You can look through the menu. To order, scan the QR code on your table, or ask a staff member to take your order."
-                  : "You can still order. Choose dine-in at checkout and enter the number shown on your table, or ask a staff member."}
-              </p>
-            </div>
-          </div>
-        )}
+        <div className="space-y-3 px-4 pt-3 empty:hidden">
+          {unknownTable && (
+            <Banner tone="care" icon={QrCode} title={wrongKey ? `This link can’t order for table ${scannedTable}` : `We don’t have a table “${scannedTable}”`}>
+              {checks?.tableKey
+                ? "You can look through the menu. To order, scan the QR code on your table, or ask a staff member to take your order."
+                : "You can still order. Choose dine-in at checkout and enter the number shown on your table, or ask a staff member."}
+            </Banner>
+          )}
+          {orderingClosed && (
+            <Banner tone={ordering?.reason === "closed" ? "quiet" : "care"} icon={ordering?.reason === "closed" ? Moon : undefined} title={ordering?.reason === "closed" ? "We’re closed right now" : "Ordering is paused"}>
+              {ordering?.message}
+            </Banner>
+          )}
+          {/* An order already on its way (kept on this phone) */}
+          {hasInFlightOrder && (
+            <Banner
+              tone={ORDER_STATUS[activeOrder.orderStatus]?.tone === "good" ? "good" : "hand"}
+              icon={ORDER_STATUS[activeOrder.orderStatus]?.icon}
+              title={`Your order ${activeOrder.id.slice(-3).toUpperCase()} ${IN_FLIGHT[activeOrder.orderStatus] ?? "is with the kitchen"}`}
+              actions={
+                <Button type="button" variant="secondary" size="sm" className="min-h-11 bg-surface-low text-ink" onClick={() => navigate(`/r/${restaurantSlug}/order/${activeOrder.id}${activeOrder.trackingToken ? `?token=${activeOrder.trackingToken}` : ""}`)}>
+                  See my order
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              }
+            />
+          )}
+        </div>
 
-        {orderingClosed ? (
-          <div role="status" className="mx-4 mt-3 flex items-start gap-3 rounded-2xl border border-amber-300/25 bg-amber-300/[0.07] p-3.5">
-            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-300/15 text-amber-200">
-              <Clock className="h-4 w-4" />
-            </span>
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-amber-200">{ordering?.reason === "closed" ? "We’re closed right now" : "Ordering is paused"}</p>
-              <p className="mt-0.5 text-sm leading-snug text-zinc-400">{ordering?.message}</p>
+        {/* Search, and the veg filter next to it */}
+        {!(menuItems.length === 0 && !isLoading) && (
+          <div className="flex flex-wrap items-center gap-2 px-4 pb-1 pt-3">
+            <div className="relative min-w-0 flex-1 basis-44">
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search dishes…"
+                aria-label="Search dishes"
+                enterKeyHint="search"
+                className="h-12 w-full rounded-[14px] pl-12 pr-12 text-base text-ink placeholder:text-ink-2"
+              />
+              {searchQuery && (
+                <button type="button" onClick={() => setSearchQuery("")} aria-label="Clear search" className="absolute right-0.5 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full text-ink-2 hover:bg-surface-mid">
+                  <X className="h-5 w-5" />
+                </button>
+              )}
             </div>
-          </div>
-        ) : (
-          prepMinutes ? <p className="mx-4 mt-3 flex items-center gap-1.5 text-xs text-zinc-500"><Clock className="h-3.5 w-3.5" /> Usually ready in about {prepMinutes} min</p> : null
-        )}
-
-        {/* In-flight Active Order Reminder Banner (Session Persistence) */}
-        {hasInFlightOrder && (
-          <div className="mx-4 mt-3 p-3 rounded-xl bg-mist border border-emerald-500/40 flex items-center justify-between ">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center">
-                <ChefHat className="h-4 w-4 text-emerald-400" />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-zinc-100">
-                  Active Order #{activeOrder.id.slice(-3).toUpperCase()} in progress
-                </p>
-                <p className="text-[13px] text-emerald-400 capitalize">
-                  Status: {activeOrder.orderStatus.toLowerCase()}
-                </p>
-              </div>
+            <div className="flex gap-1.5" role="group" aria-label="Show only">
+              {(restaurant.isVegOnly ? [["VEG", "Veg"]] as const : [["VEG", "Veg"], ["NON_VEG", "Non-veg"]] as const).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={dietaryFilter === value}
+                  onClick={() => setDietaryFilter(dietaryFilter === value ? "ALL" : value)}
+                  className={cn(
+                    "inline-flex min-h-12 min-w-12 items-center justify-center gap-2 text-[15px] sm:px-3.5 font-semibold transition-[border-radius,background-color] duration-200",
+                    dietaryFilter === value ? "rounded-full bg-mist text-on-mist" : "rounded-[14px] text-ink ring-1 ring-inset ring-line hover:bg-surface-mid",
+                  )}
+                >
+                  <span aria-hidden className="contents"><VegMark veg={value === "VEG"} className="h-5 w-5 sm:h-4 sm:w-4" /></span>
+                  <span className="max-sm:sr-only">{label}</span>
+                </button>
+              ))}
             </div>
-            <button
-              type="button"
-              onClick={() => navigate(`/r/${restaurantSlug}/order/${activeOrder.id}${activeOrder.trackingToken ? `?token=${activeOrder.trackingToken}` : ""}`)}
-              className="flex min-h-10 shrink-0 items-center gap-1 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors"
-            >
-              <span>Track</span>
-              <ArrowRight className="h-3 w-3" />
-            </button>
           </div>
         )}
 
@@ -431,56 +458,21 @@ export function DinerMenuPage() {
           />
         )}
 
-        {/* Instant In-Menu Search Bar */}
-        <div className="px-4 pt-3 pb-1">
-          <div className="relative flex items-center">
-            <Search className="absolute left-3.5 h-4 w-4 text-zinc-500 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search dishes…"
-              aria-label="Search dishes"
-              enterKeyHint="search"
-              className="w-full h-11 pl-10 pr-9 rounded-xl bg-zinc-900/90 border border-zinc-800 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/40 transition-all"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                aria-label="Clear search"
-                className="absolute right-1.5 flex h-9 w-9 items-center justify-center rounded-full text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition-colors"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-          {searchQuery && (
-            <div className="flex items-center justify-between text-xs text-zinc-400 px-1 pt-2">
-              <span>Found {filteredItems.length} {filteredItems.length === 1 ? "dish" : "dishes"} for "{searchQuery}"</span>
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                className="min-h-9 px-1 text-emerald-400 hover:underline font-medium"
-              >
-                Clear search
-              </button>
-            </div>
-          )}
-        </div>
-
         {/* Menu list */}
-        <div className="px-4 py-3 pb-32 space-y-4">
+        <div className="space-y-6 px-4 pb-32 pt-2">
+          {searchQuery && filteredItems.length > 0 && (
+            <p role="status" className="text-[15px] text-ink-2">{filteredItems.length} {filteredItems.length === 1 ? "dish" : "dishes"} for “{searchQuery}”</p>
+          )}
           {isLoading && menuItems.length === 0 ? (
             // T-050: dish-shaped placeholders while the menu loads, so the page looks ready at once
-            <div className="space-y-3" role="status" aria-label="Loading the menu">
+            <div className={DISHES} role="status" aria-label="Loading the menu">
               {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="flex gap-3 rounded-2xl border border-white/[0.06] bg-zinc-900/60 p-3 animate-pulse">
-                  <div className="h-16 w-16 shrink-0 rounded-xl bg-zinc-800" />
-                  <div className="flex-1 space-y-2 py-1">
-                    <div className="h-3.5 w-2/3 rounded-md bg-zinc-800" />
-                    <div className="h-3 w-full rounded-md bg-zinc-800/70" />
-                    <div className="h-3 w-1/4 rounded-md bg-zinc-800" />
+                <div key={i} className="flex animate-pulse gap-3.5 rounded-3xl bg-surface-low p-3.5">
+                  <div className="h-[72px] w-[72px] shrink-0 rounded-full bg-surface-high" />
+                  <div className="flex-1 space-y-2.5 py-1">
+                    <div className="h-4 w-2/3 rounded-md bg-surface-high" />
+                    <div className="h-3.5 w-full rounded-md bg-surface-mid" />
+                    <div className="h-4 w-1/4 rounded-md bg-surface-high" />
                   </div>
                 </div>
               ))}
@@ -488,84 +480,36 @@ export function DinerMenuPage() {
           ) : activeCategoryId === "all" && !searchQuery && groupedItems ? (
             Object.entries(groupedItems).map(([category, items]) => (
               <section key={category}>
-                <h2 className="text-xs font-bold text-zinc-400 mb-3 px-0.5">
-                  {category}
-                </h2>
-                <div className="space-y-3">
-                  {items.map((item) => (
-                    <MenuItemCard
-                      key={item.id}
-                      item={item}
-                      isOutOfStock={outOfStockIds.has(item.id)}
-                      orderingClosed={orderingClosed}
-                      browseOnly={wrongTableLink}
-                      onAdd={handleAddItem}
-                    />
-                  ))}
-                </div>
+                <h2 className="mb-2.5 break-words font-heading text-xl font-semibold leading-[26px] text-ink">{category}</h2>
+                <div className={DISHES}>{items.map(dishCard)}</div>
               </section>
             ))
           ) : (
-            <div className="space-y-3">
-              {filteredItems.map((item) => (
-                <MenuItemCard
-                  key={item.id}
-                  item={item}
-                  isOutOfStock={outOfStockIds.has(item.id)}
-                  orderingClosed={orderingClosed}
-                  browseOnly={wrongTableLink}
-                  onAdd={handleAddItem}
-                />
-              ))}
-            </div>
+            <div className={DISHES}>{filteredItems.map(dishCard)}</div>
           )}
 
           {!isLoading && notFound && menuItems.length === 0 && (
-            <div role="alert" className="py-16 text-center">
-              <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900 text-zinc-400">
-                <QrCode className="h-5 w-5" />
-              </span>
-              <p className="font-semibold text-zinc-200">This menu link doesn’t match a restaurant</p>
-              <p className="mx-auto mt-1 max-w-xs text-sm text-zinc-500">Scan the QR code on your table again, or ask a staff member for the right link.</p>
-            </div>
+            <EmptyState role="alert" tone="stop" icon={QrCode} title="This menu link doesn’t match a restaurant">
+              Scan the QR code on your table again, or ask a staff member for the right link.
+            </EmptyState>
           )}
 
           {!isLoading && loadFailed && !notFound && menuItems.length === 0 && (
-            <div role="alert" className="py-16 text-center">
-              <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900 text-zinc-400">
-                <WifiOff className="h-5 w-5" />
-              </span>
-              <p className="font-semibold text-zinc-200">We couldn’t load the menu</p>
-              <p className="mt-1 text-sm text-zinc-500">Check your internet connection and try again.</p>
-              <button
-                type="button"
-                onClick={() => setReloadKey((k) => k + 1)}
-                className="mt-4 min-h-11 rounded-xl bg-emerald-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-emerald-500"
-              >
-                Try again
-              </button>
-            </div>
+            <EmptyState role="alert" tone="stop" icon={WifiOff} title="We couldn’t load the menu" action={<Button type="button" size="lg" onClick={() => setReloadKey((k) => k + 1)}>Try again</Button>}>
+              Check your internet connection and try again. Staff can also take your order.
+            </EmptyState>
           )}
 
-          {!isLoading && !(loadFailed && menuItems.length === 0) && filteredItems.length === 0 && (
-            <div className="text-center py-16">
-              <p className="text-4xl mb-3">🍽️</p>
-              <p className="text-zinc-300 font-semibold">No dishes found</p>
-              <p className="text-zinc-500 text-sm mt-1">
-                {searchQuery
-                  ? `No matches for "${searchQuery}". Try a different keyword.`
-                  : "Try adjusting your category or veg/non-veg filter."}
-              </p>
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  className="mt-3 min-h-10 px-3.5 py-1.5 rounded-lg bg-zinc-800 text-xs font-semibold text-emerald-400 border border-zinc-700 hover:bg-zinc-700 transition-colors"
-                >
-                  Clear Search
-                </button>
+          {!isLoading && !((loadFailed || notFound) && menuItems.length === 0) && filteredItems.length === 0 && (
+            <EmptyState
+              icon={Search}
+              title={searchQuery ? `No dishes found for “${searchQuery}”` : "No dishes found"}
+              action={(searchQuery || activeCategoryId !== "all" || dietaryFilter !== "ALL") && (
+                <Button type="button" variant="secondary" onClick={() => { setSearchQuery(""); setActiveCategoryId("all"); setDietaryFilter("ALL") }}>Show full menu</Button>
               )}
-            </div>
+            >
+              {searchQuery ? "Try another word, or look at the full menu." : menuItems.length ? "Nothing here matches your filter." : "The restaurant has not added any dishes yet."}
+            </EmptyState>
           )}
         </div>
 

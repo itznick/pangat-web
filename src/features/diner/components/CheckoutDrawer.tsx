@@ -2,31 +2,15 @@ import { billTotals, fromPaise, linePaise, rupees, toPaise } from "@/lib/money"
 import { useEffect, useRef, useState } from "react"
 import { useOnChange } from "@/hooks/useOnChange"
 import { ConsentCheckbox } from "@/features/legal/ConsentCheckbox"
-import {
-  X,
-  Minus,
-  Plus,
-  Smartphone,
-  IndianRupee,
-  Receipt,
-  Leaf,
-  Drumstick,
-  Zap,
-  Store,
-  AlertCircle,
-  Wallet,
-  Sparkles,
-  Utensils,
-  ShoppingBag,
-  Bike,
-  Loader2,
-  MapPin,
-  QrCode,
-  ShieldCheck,
-} from "lucide-react"
+import { AlertCircle, Bike, Loader2, MapPin, Plus, QrCode, ShieldCheck, ShoppingBag, Utensils } from "lucide-react"
+import { DishPlate } from "@/components/food/DishPlate"
+import { VegMark } from "@/components/food/VegMark"
+import { Banner } from "@/components/ui/status"
+import { ChoiceMark, choiceRow } from "@/components/ui/choice"
+import { CloseButton } from "@/components/ui/close-button"
+import { Stepper } from "@/components/ui/stepper"
 import { Drawer, DrawerHeader, DrawerTitle, DrawerContent, DrawerFooter } from "@/components/ui/drawer"
 import { Button } from "@/components/ui/button"
-import { Separator } from "@/components/ui/separator"
 import { useCartStore, MAX_LINE_QTY } from "@/stores/useCartStore"
 import { cn } from "@/lib/utils"
 import { maskMobile, mobileDigits } from "@/lib/guestPass"
@@ -179,6 +163,8 @@ export function CheckoutDrawer({
   // instead of a form that cannot work
   const scanToOrder = wrongTableLink || (!typeAllowed("DINE_IN") && !typeAllowed("TAKEAWAY") && !typeAllowed("DELIVERY") && ops.orderTypes.dineIn)
 
+  const offeredTypes = (["DINE_IN", "TAKEAWAY", "DELIVERY"] as OrderType[]).filter(typeAllowed)
+
   const bodyRef = useRef<HTMLDivElement>(null)
 
   // Removing the last dish closes checkout instead of leaving an empty sheet with a disabled button
@@ -226,627 +212,242 @@ export function CheckoutDrawer({
 
   return (
     <Drawer open={open} onClose={onClose} className="flex max-h-[94dvh] flex-col">
-      <DrawerHeader className="shrink-0 border-b border-zinc-800/80 pb-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
-              <Receipt className="h-4 w-4 text-emerald-400" />
-            </div>
-            <div>
-              <DrawerTitle className="text-base font-bold text-zinc-100">Checkout & Order</DrawerTitle>
-              <p className="text-[13px] text-zinc-500 font-medium">Check your items before you order</p>
-            </div>
+      <DrawerHeader className="shrink-0 pb-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <DrawerTitle>Your order</DrawerTitle>
+            <p className="text-[15px] leading-5 text-ink-2">{orderType === "DINE_IN" ? (tableId ? `Table ${tableId}` : "Eating here") : orderType === "TAKEAWAY" ? "Takeaway. Collect at the counter" : "Delivery"}</p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close checkout"
-            className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 transition-colors"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <CloseButton onClick={onClose} label="Close checkout" />
         </div>
       </DrawerHeader>
 
-      <DrawerContent ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 sm:px-4 py-4 space-y-5 sm:space-y-6">
-        {/* Order Type Selection */}
-        <div className="space-y-2">
-          {!wrongTableLink && <span className="text-xs font-bold text-zinc-300">
-            How would you like it?
-          </span>}
-          <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(1, (["DINE_IN", "TAKEAWAY", "DELIVERY"] as OrderType[]).filter(typeAllowed).length)}, minmax(0, 1fr))` }}>
-            {typeAllowed("DINE_IN") && <button
-              type="button"
-              onClick={() => {
-                setOrderType("DINE_IN");
-                if (paymentMethod === "COD") setPaymentMethod("PAY_AT_COUNTER");
-              }}
-              className={cn(
-                "p-2.5 rounded-xl border text-xs font-bold flex flex-col items-center gap-1.5 transition-all",
-                orderType === "DINE_IN"
-                  ? "bg-emerald-500/15 border-emerald-500 text-emerald-300 ring-1 ring-emerald-500/40"
-                  : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
-              )}
-            >
-              <Utensils className="h-4 w-4" />
-              <span>Dine-In</span>
-            </button>}
-            {typeAllowed("TAKEAWAY") && <button
-              type="button"
-              onClick={() => {
-                setOrderType("TAKEAWAY");
-                if (paymentMethod === "COD") setPaymentMethod("PAY_AT_COUNTER");
-              }}
-              className={cn(
-                "p-2.5 rounded-xl border text-xs font-bold flex flex-col items-center gap-1.5 transition-all",
-                orderType === "TAKEAWAY"
-                  ? "bg-amber-500/15 border-amber-500 text-amber-300 ring-1 ring-amber-500/40"
-                  : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
-              )}
-            >
-              <ShoppingBag className="h-4 w-4" />
-              <span>Takeaway</span>
-            </button>}
-            {typeAllowed("DELIVERY") && <button
-              type="button"
-              onClick={() => {
-                setOrderType("DELIVERY");
-                if (paymentMethod === "PAY_AT_COUNTER") setPaymentMethod("COD");
-              }}
-              className={cn(
-                "p-2.5 rounded-xl border text-xs font-bold flex flex-col items-center gap-1.5 transition-all",
-                orderType === "DELIVERY"
-                  ? "bg-purple-500/15 border-purple-500 text-purple-300 ring-1 ring-purple-500/40"
-                  : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
-              )}
-            >
-              <Bike className="h-4 w-4" />
-              <span>Delivery</span>
-            </button>}
+      <DrawerContent ref={bodyRef} className="min-h-0 flex-1 space-y-7 overflow-y-auto overscroll-contain px-4 pb-5 pt-1 sm:px-5">
+        {/* The food */}
+        <section aria-label="Your food" className="divide-y divide-line">
+          {entries.map((entry) => (
+            <div key={entry._localId} className="flex gap-3 py-3 first:pt-0">
+              <DishPlate name={entry.name} className="h-14 w-14" />
+              <div className="min-w-0 flex-1">
+                <p className="break-words text-base font-semibold leading-[22px]">
+                  <VegMark veg={entry.isVeg} className="mr-1.5 inline-block h-3.5 w-3.5 align-[-1px]" />
+                  {entry.name}
+                </p>
+                {entry.selectedModifiers.length > 0 && <p className="text-[15px] leading-5 text-ink-2">{entry.selectedModifiers.map((m) => m.name).join(", ")}</p>}
+                {entry.notes && <p className="break-words text-[15px] leading-5 text-ink-2">Note: {entry.notes}</p>}
+                <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-base font-semibold tabular-nums">₹{rupees(fromPaise(linePaise(entry.price, entry.selectedModifiers.map((m) => m.price), entry.quantity)))}</span>
+                  <Stepper
+                    value={entry.quantity}
+                    onLess={() => decrementItem(entry._localId)}
+                    onMore={() => incrementItem(entry._localId)}
+                    moreDisabled={entry.quantity >= MAX_LINE_QTY}
+                    lessLabel={`Remove one ${entry.name}`}
+                    moreLabel={`Add one more ${entry.name}`}
+                  />
+                </div>
+              </div>
+            </div>
+          ))}
+          <div className="pt-2">
+            <Button type="button" variant="ghost" onClick={onClose} className="-ml-3 px-3"><Plus className="h-[18px] w-[18px]" /> Add something else</Button>
           </div>
+        </section>
+
+        {/* Where it goes */}
+        <section className="space-y-3">
+          {offeredTypes.length > 1 && (
+            <>
+              <h3 className={HEAD}>How would you like it?</h3>
+              <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${offeredTypes.length}, minmax(0, 1fr))` }}>
+                {offeredTypes.map((type) => {
+                  const { label, icon: Icon } = ORDER_TYPES[type]
+                  const on = orderType === type
+                  return (
+                    <button
+                      key={type}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => {
+                        setOrderType(type)
+                        if (type !== "DELIVERY" && paymentMethod === "COD") setPaymentMethod("PAY_AT_COUNTER")
+                        if (type === "DELIVERY" && paymentMethod === "PAY_AT_COUNTER") setPaymentMethod("COD")
+                      }}
+                      className={cn("flex min-h-16 flex-col items-center justify-center gap-1 px-2 text-[15px] font-semibold transition-[border-radius,background-color] duration-200", on ? "rounded-[28px] bg-mist text-on-mist" : "rounded-[14px] bg-surface-high text-ink")}
+                    >
+                      <Icon className="h-5 w-5" />
+                      {label}
+                    </button>
+                  )
+                })}
+              </div>
+            </>
+          )}
 
           {(ops.orderTypes.dineIn || wrongTableLink) && !typeAllowed("DINE_IN") && (
-            <p className="flex items-start gap-2 rounded-xl border border-zinc-800 bg-zinc-900/60 p-3 text-xs leading-snug text-zinc-400">
-              <QrCode className="mt-px h-4 w-4 shrink-0 text-emerald-400" />
-              <span>Eating here? Scan the QR code on your table to order for it.</span>
-            </p>
+            <Banner tone={scanToOrder ? "turn" : "quiet"} icon={QrCode}>Eating here? Scan the QR code on your table to order for it.</Banner>
           )}
-          {orderType === "DINE_IN" && typeAllowed("DINE_IN") && (
-            tableId ? (
-              <p className="text-[13px] text-zinc-400 bg-zinc-900/60 p-2 rounded-lg border border-zinc-800">
-                Serving to Table: <span className="font-bold text-emerald-400">{tableId}</span>
-              </p>
-            ) : (
-              <div className="space-y-1 bg-zinc-900/40 p-3 rounded-xl border border-zinc-800">
-                <label htmlFor="co-table" className="text-xs font-semibold text-zinc-300 block">
-                  Table Number <span className="text-rose-400">*</span>
-                </label>
-                <input
-                  id="co-table"
-                  type="text"
-                  placeholder="e.g. T01 or 1"
-                  value={tableNumber}
-                  aria-invalid={hasAttemptedSubmit && !isTableValid}
-                  onChange={(e) => setTableNumber(e.target.value)}
-                  className={cn(
-                    "w-full h-10 px-3 rounded-xl bg-zinc-900 border text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none transition-all",
-                    hasAttemptedSubmit && !isTableValid
-                      ? "border-rose-500/80 bg-rose-950/10"
-                      : "border-zinc-700 focus:border-emerald-500/70"
-                  )}
-                />
-                {hasAttemptedSubmit && !isTableValid && (
-                  <p className="text-[13px] text-rose-400">Please enter your table number.</p>
-                )}
-              </div>
-            )
+          {orderType === "DINE_IN" && typeAllowed("DINE_IN") && !tableId && (
+            <Field id="co-table" label="Table number" error={hasAttemptedSubmit && !isTableValid ? "Enter the number shown on your table." : undefined}>
+              <input id="co-table" type="text" placeholder="T01" value={tableNumber} aria-invalid={hasAttemptedSubmit && !isTableValid} onChange={(e) => setTableNumber(e.target.value)} className={inputClass(hasAttemptedSubmit && !isTableValid)} />
+            </Field>
           )}
-        </div>
+        </section>
 
         {/* Customer details for Takeaway and Delivery */}
-        {orderType !== "DINE_IN" && (
-          <div className="space-y-3 bg-zinc-900/40 p-3.5 rounded-2xl border border-zinc-800/80">
-            <div>
-              <label htmlFor="co-name" className="text-xs font-semibold text-zinc-300 block mb-1">
-                {orderType === "TAKEAWAY" ? "Pickup Customer Name *" : "Customer Name *"}
-              </label>
-              <input
-                id="co-name"
-                type="text"
-                placeholder="e.g. Priya Sharma"
-                value={customerName}
-                aria-invalid={hasAttemptedSubmit && !isNameValid}
-                autoComplete="name"
-                onChange={(e) => setCustomerName(e.target.value)}
-                className={cn(
-                  "w-full h-10 px-3 rounded-xl bg-zinc-900 border text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none transition-all",
-                  hasAttemptedSubmit && !isNameValid
-                    ? "border-rose-500/80 bg-rose-950/10"
-                    : "border-zinc-700 focus:border-emerald-500/70"
-                )}
-              />
-            </div>
-
+        {orderType !== "DINE_IN" && typeAllowed(orderType) && (
+          <section className="space-y-4">
+            <h3 className={HEAD}>{orderType === "TAKEAWAY" ? "Who is collecting?" : "Where should it go?"}</h3>
+            <Field id="co-name" label="Name" error={hasAttemptedSubmit && !isNameValid ? (orderType === "TAKEAWAY" ? "Tell us who will collect it." : "Tell us who it is for.") : undefined}>
+              <input id="co-name" type="text" value={customerName} aria-invalid={hasAttemptedSubmit && !isNameValid} autoComplete="name" onChange={(e) => setCustomerName(e.target.value)} className={inputClass(hasAttemptedSubmit && !isNameValid)} />
+            </Field>
             {orderType === "DELIVERY" && (
               <>
-                <div>
-                  <label htmlFor="co-address" className="text-xs font-semibold text-zinc-300 block mb-1">
-                    Delivery Address *
-                  </label>
-                  <textarea
-                    id="co-address"
-                    rows={2}
-                    placeholder="Flat/House number, Building, Street, Landmark"
-                    value={deliveryAddress}
-                    aria-invalid={hasAttemptedSubmit && !isAddressValid}
-                    autoComplete="street-address"
-                    onChange={(e) => setDeliveryAddress(e.target.value)}
-                    className={cn(
-                      "w-full p-2.5 rounded-xl bg-zinc-900 border text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none transition-all resize-none",
-                      hasAttemptedSubmit && !isAddressValid
-                        ? "border-rose-500/80 bg-rose-950/10"
-                        : "border-zinc-700 focus:border-emerald-500/70"
-                    )}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="co-notes" className="text-xs font-semibold text-zinc-300 block mb-1">
-                    Delivery Instructions (Optional)
-                  </label>
-                  <input
-                    id="co-notes"
-                    type="text"
-                    placeholder="e.g. Leave with security, gate code 1234"
-                    value={deliveryInstructions}
-                    onChange={(e) => setDeliveryInstructions(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500/70"
-                  />
-                </div>
+                <Field id="co-address" label="Address" error={hasAttemptedSubmit && !isAddressValid ? "Enter the full address." : undefined}>
+                  <textarea id="co-address" rows={2} placeholder="Flat or house number, building, street, landmark" value={deliveryAddress} aria-invalid={hasAttemptedSubmit && !isAddressValid} autoComplete="street-address" onChange={(e) => setDeliveryAddress(e.target.value)} className={cn(inputClass(hasAttemptedSubmit && !isAddressValid), "h-auto resize-none py-3")} />
+                </Field>
+                <Field id="co-notes" label="Help the rider find you" optional>
+                  <input id="co-notes" type="text" placeholder="Leave with security, gate code 1234" value={deliveryInstructions} onChange={(e) => setDeliveryInstructions(e.target.value)} className={inputClass(false)} />
+                </Field>
               </>
             )}
-          </div>
+          </section>
         )}
 
-        {/* Cart Items List */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between text-xs font-bold text-zinc-400 px-0.5">
-            <span>Items Ordered</span>
-            <span className="text-zinc-500 font-medium">
-              {entries.length} {entries.length === 1 ? "item" : "items"}
-            </span>
+        {/* How to pay */}
+        <section className="space-y-3">
+          <h3 className={HEAD}>How will you pay?</h3>
+          <div role="radiogroup" aria-label="Payment method" className="space-y-2">
+            {ops.payments.upi && <PayOption {...radioProps("UPI_INSTANT")} on={paymentMethod === "UPI_INSTANT"} title="UPI" line="Google Pay, PhonePe, Paytm or any UPI app" />}
+            {ops.payments.online && (
+              <PayOption {...radioProps("ONLINE")} on={paymentMethod === "ONLINE"} title="Pay online" line="UPI, card or netbanking. Safe payment by Razorpay" />
+            )}
+            {orderType === "DELIVERY"
+              ? ops.payments.cod && <PayOption {...radioProps("COD")} on={paymentMethod === "COD"} title="Cash on delivery" line="Pay the rider by cash or UPI" />
+              : ops.payments.payAtCounter && <PayOption {...radioProps("PAY_AT_COUNTER")} on={paymentMethod === "PAY_AT_COUNTER"} title="Pay at Counter" line="Cash, card or QR, before you leave" />}
           </div>
+        </section>
 
-          <div className="space-y-2.5">
-            {entries.map((entry) => {
-              return (
-                <div
-                  key={entry._localId}
-                  className="flex items-start gap-2.5 sm:gap-3 p-2.5 rounded-xl bg-zinc-900/40 border border-zinc-800/60"
-                >
-                  {/* Dietary indicator */}
-                  <div className="mt-0.5 flex-shrink-0">
-                    {entry.isVeg ? (
-                      <span className="inline-flex p-1 rounded-md bg-emerald-500/10 border border-emerald-500/20">
-                        <Leaf className="h-3.5 w-3.5 text-emerald-500" />
-                      </span>
-                    ) : (
-                      <span className="inline-flex p-1 rounded-md bg-rose-500/10 border border-rose-500/20">
-                        <Drumstick className="h-3.5 w-3.5 text-rose-500" />
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-zinc-100 leading-snug break-words">{entry.name}</p>
-                    {entry.selectedModifiers.length > 0 && (
-                      <p className="text-xs text-zinc-400 mt-0.5">
-                        {entry.selectedModifiers.map((m) => m.name).join(", ")}
-                      </p>
-                    )}
-                    {entry.notes && (
-                      <p className="text-xs text-amber-400/90 mt-0.5 italic">"{entry.notes}"</p>
-                    )}
-                  </div>
-
-                  {/* Quantity controls */}
-                  <div className="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
-                    <button
-                      type="button"
-                      aria-label={`Remove one ${entry.name}`}
-                      onClick={() => decrementItem(entry._localId)}
-                      className="w-10 h-10 rounded-lg bg-zinc-800 border border-zinc-700 flex items-center justify-center hover:bg-zinc-700 transition-colors touch-manipulation"
-                    >
-                      <Minus className="h-3 w-3 text-zinc-300" />
-                    </button>
-                    <span className="text-xs sm:text-sm font-bold text-zinc-100 w-5 sm:w-6 text-center tabular-nums">
-                      {entry.quantity}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={`Add one more ${entry.name}`}
-                      onClick={() => incrementItem(entry._localId)}
-                      disabled={entry.quantity >= MAX_LINE_QTY}
-                      className="w-10 h-10 rounded-lg bg-zinc-800 border border-zinc-700 flex items-center justify-center hover:bg-zinc-700 transition-colors touch-manipulation"
-                    >
-                      <Plus className="h-3 w-3 text-zinc-300" />
-                    </button>
-                  </div>
-
-                  <span className="text-xs sm:text-sm font-bold text-zinc-100 ml-1 min-w-[48px] sm:min-w-[54px] text-right">
-                    ₹{rupees(fromPaise(linePaise(entry.price, entry.selectedModifiers.map((m) => m.price), entry.quantity)))}
-                  </span>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-
-        {/* Bill Breakdown Card */}
-        <div className="bg-zinc-900/80 rounded-2xl p-4 border border-zinc-800 space-y-2.5 ">
-          <div className="flex justify-between text-sm">
-            <span className="text-zinc-400">Subtotal</span>
-            <span className="text-zinc-200 font-medium">₹{Number(subtotal || 0).toFixed(2)}</span>
-          </div>
+        {/* The bill */}
+        <section aria-label="Bill" className="space-y-2 text-base">
+          <BillLine label="Food" amount={subtotal} />
           {offersServiceCharge && (
-            <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-zinc-800 bg-zinc-950/40 p-3">
-              <input
-                type="checkbox"
-                checked={addServiceCharge}
-                onChange={(e) => setAddServiceCharge(e.target.checked)}
-                className="mt-0.5 h-5 w-5 shrink-0 accent-emerald-500"
-              />
+            <label className={choiceRow(addServiceCharge)}>
+              <input type="checkbox" checked={addServiceCharge} onChange={(e) => setAddServiceCharge(e.target.checked)} className="h-5 w-5 shrink-0 accent-leaf" />
               <span className="min-w-0 flex-1">
-                <span className="flex justify-between gap-2 text-sm">
-                  <span className="text-zinc-300">Add {serviceChargePercentage}% service charge</span>
-                  <span className={cn("font-medium tabular-nums", addServiceCharge ? "text-zinc-200" : "text-zinc-500")}>
-                    ₹{Number(addServiceCharge ? serviceCharge : billTotals(toPaise(subtotal), 0, serviceChargePercentage).serviceCharge).toFixed(2)}
-                  </span>
+                <span className="flex justify-between gap-2">
+                  <span>Add {serviceChargePercentage}% service charge</span>
+                  <span className="tabular-nums">₹{Number(addServiceCharge ? serviceCharge : billTotals(toPaise(subtotal), 0, serviceChargePercentage).serviceCharge).toFixed(2)}</span>
                 </span>
-                <span className="mt-0.5 block text-[13px] leading-snug text-zinc-500">
-                  Optional, and only added if you tick it. You can also remove it before you pay.
-                </span>
+                <span className="block text-sm leading-5">Your choice. You can also remove it before you pay.</span>
               </span>
             </label>
           )}
-          {orderType === "DELIVERY" && (
-            <div className="flex justify-between text-sm">
-              <span className="text-purple-300 flex items-center gap-1">
-                <Bike className="h-3 w-3 text-purple-400" />
-                Delivery Fee
-              </span>
-              <span className="text-purple-300 font-medium">₹{deliveryFee.toFixed(2)}</span>
-            </div>
-          )}
+          {orderType === "DELIVERY" && <BillLine label="Delivery" amount={deliveryFee} />}
           {/* GST is charged on the food, the service charge and the delivery fee together, so it comes after them */}
-          <div className="flex justify-between text-sm">
-            <span className="text-zinc-400 flex items-center gap-1">
-              <IndianRupee className="h-3 w-3 text-zinc-500" />
-              Taxes & GST ({gstPercentage}%)
-            </span>
-            <span className="text-zinc-200 font-medium">₹{Number(gst || 0).toFixed(2)}</span>
-          </div>
+          <BillLine label={`GST (${gstPercentage}%)`} amount={gst} />
           {orderType === "DELIVERY" && !isMinOrderMet && (
-            <p role="alert" data-problem className="text-xs text-amber-300">
-              The minimum order for delivery is ₹{deliveryMin.toFixed(2)}. Add ₹{(deliveryMin - subtotal).toFixed(2)} more or choose takeaway.
-            </p>
+            <Banner role="alert" data-problem tone="care">The minimum order for delivery is ₹{deliveryMin.toFixed(2)}. Add ₹{(deliveryMin - subtotal).toFixed(2)} more, or choose takeaway.</Banner>
           )}
-          <Separator className="bg-zinc-800/90 my-1" />
-          <div className="flex justify-between items-center pt-0.5">
-            <div>
-              <span className="text-sm font-bold text-zinc-100">Total Payable</span>
-              <p className="text-[13px] text-zinc-500">Includes all applicable charges</p>
-            </div>
-            <span className="text-lg font-bold text-emerald-400">₹{finalTotal.toFixed(2)}</span>
+          <div className="flex items-baseline justify-between border-t border-line pt-2.5 font-heading text-xl font-semibold tabular-nums">
+            <span>Total</span>
+            <span>₹{finalTotal.toFixed(2)}</span>
           </div>
-        </div>
-
-        {/* Payment Selector */}
-        <div className="space-y-3 pt-1">
-          <div className="flex items-center justify-between px-0.5">
-            <span className="text-xs font-bold text-zinc-300 flex items-center gap-1.5">
-              <Wallet className="h-3.5 w-3.5 text-emerald-400" />
-              Select Payment Method
-            </span>
-            <span className="text-[13px] text-zinc-500 font-medium">Choose preferred mode</span>
-          </div>
-
-          <div role="radiogroup" aria-label="Payment method" className="grid grid-cols-1 gap-3.5">
-            {/* Option 1: UPI Instant Pay */}
-            {ops.payments.upi && (
-            <div
-              {...radioProps("UPI_INSTANT")}
-              className={cn(
-                "p-4 rounded-2xl border transition-all duration-200 cursor-pointer relative outline-none focus-visible:ring-2 focus-visible:ring-emerald-400",
-                paymentMethod === "UPI_INSTANT"
-                  ? "bg-mist border-emerald-500 ring-1 ring-emerald-500/50  "
-                  : "bg-zinc-900/50 border-zinc-800/90 hover:border-zinc-700 hover:bg-zinc-900/80"
-              )}
-            >
-              <div className="flex items-start gap-3.5">
-                <div
-                  className={cn(
-                    "w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all mt-0.5 flex-shrink-0",
-                    paymentMethod === "UPI_INSTANT"
-                      ? "border-emerald-400 bg-emerald-500"
-                      : "border-zinc-600 bg-transparent"
-                  )}
-                >
-                  {paymentMethod === "UPI_INSTANT" && (
-                    <div className="w-2 h-2 rounded-full bg-black" />
-                  )}
-                </div>
-
-                <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center flex-shrink-0">
-                  <Zap className="h-5 w-5 text-emerald-400" />
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-bold text-zinc-100 flex items-center gap-1.5">
-                      UPI Instant Pay
-                    </p>
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[13px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex-shrink-0">
-                      <Sparkles className="h-2.5 w-2.5" />
-                      Recommended
-                    </span>
-                  </div>
-                  <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                    Opens your UPI app: Google Pay, PhonePe, Paytm, CRED or BHIM.
-                  </p>
-                </div>
-              </div>
-            </div>
-            )}
-
-            {/* Pay online (card / UPI / netbanking) into the restaurant's own Razorpay account */}
-            {ops.payments.online && (
-              <div
-                role="radio"
-                aria-checked={paymentMethod === "ONLINE"}
-                tabIndex={0}
-                onClick={() => setPaymentMethod("ONLINE")}
-                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setPaymentMethod("ONLINE") } }}
-                className={cn(
-                  "p-4 rounded-2xl border transition-all duration-200 cursor-pointer relative",
-                  paymentMethod === "ONLINE"
-                    ? "bg-neel-soft border-sky-500 ring-1 ring-sky-500/50  "
-                    : "bg-zinc-900/50 border-zinc-800/90 hover:border-zinc-700 hover:bg-zinc-900/80"
-                )}
-              >
-                <div className="flex items-start gap-3.5">
-                  <div className={cn("w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all mt-0.5 flex-shrink-0", paymentMethod === "ONLINE" ? "border-sky-400 bg-sky-500" : "border-zinc-600 bg-transparent")}>
-                    {paymentMethod === "ONLINE" && <div className="w-2 h-2 rounded-full bg-black" />}
-                  </div>
-                  <div className="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center flex-shrink-0">
-                    <Wallet className="h-5 w-5 text-sky-400" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-bold text-zinc-100">Pay online</p>
-                    <p className="text-xs text-zinc-400 mt-1 leading-relaxed">UPI, cards or netbanking, paid securely through Razorpay. Your order is marked paid automatically.</p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Option 2: Pay at Counter OR Cash on Delivery (COD) depending on fulfillment */}
-            {orderType === "DELIVERY" ? (ops.payments.cod && (
-              <div
-                {...radioProps("COD")}
-                className={cn(
-                  "p-4 rounded-2xl border transition-all duration-200 cursor-pointer relative outline-none focus-visible:ring-2 focus-visible:ring-emerald-400",
-                  paymentMethod === "COD"
-                    ? "bg-mist border-purple-500 ring-1 ring-purple-500/50  "
-                    : "bg-zinc-900/50 border-zinc-800/90 hover:border-zinc-700 hover:bg-zinc-900/80"
-                )}
-              >
-                <div className="flex items-start gap-3.5">
-                  <div
-                    className={cn(
-                      "w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all mt-0.5 flex-shrink-0",
-                      paymentMethod === "COD"
-                        ? "border-purple-400 bg-purple-500"
-                        : "border-zinc-600 bg-transparent"
-                    )}
-                  >
-                    {paymentMethod === "COD" && (
-                      <div className="w-2 h-2 rounded-full bg-black" />
-                    )}
-                  </div>
-
-                  <div className="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center flex-shrink-0">
-                    <Bike className="h-5 w-5 text-purple-400" />
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-bold text-zinc-100 flex items-center gap-1.5">
-                        Cash on Delivery (COD)
-                      </p>
-                      <span className="px-2 py-0.5 rounded-full text-[13px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30 flex-shrink-0">
-                        Doorstep Pay
-                      </span>
-                    </div>
-                    <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                      Pay via cash or UPI QR directly to the delivery partner upon arrival at your doorstep.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )) : (ops.payments.payAtCounter && (
-              <div
-                {...radioProps("PAY_AT_COUNTER")}
-                className={cn(
-                  "p-4 rounded-2xl border transition-all duration-200 cursor-pointer relative outline-none focus-visible:ring-2 focus-visible:ring-emerald-400",
-                  paymentMethod === "PAY_AT_COUNTER"
-                    ? "bg-haldi-soft border-amber-500 ring-1 ring-amber-500/50  "
-                    : "bg-zinc-900/50 border-zinc-800/90 hover:border-zinc-700 hover:bg-zinc-900/80"
-                )}
-              >
-                <div className="flex items-start gap-3.5">
-                  <div
-                    className={cn(
-                      "w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all mt-0.5 flex-shrink-0",
-                      paymentMethod === "PAY_AT_COUNTER"
-                        ? "border-amber-400 bg-amber-500"
-                        : "border-zinc-600 bg-transparent"
-                    )}
-                  >
-                    {paymentMethod === "PAY_AT_COUNTER" && (
-                      <div className="w-2 h-2 rounded-full bg-black" />
-                    )}
-                  </div>
-
-                  <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center flex-shrink-0">
-                    <Store className="h-5 w-5 text-amber-400" />
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-bold text-zinc-100 flex items-center gap-1.5">
-                        Pay at Counter
-                      </p>
-                      <span className="px-2 py-0.5 rounded-full text-[13px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 flex-shrink-0">
-                        Cash / Card
-                      </span>
-                    </div>
-                    <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                      Your order goes to the kitchen right away. Pay at the counter by cash, card or QR.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        </section>
 
         {/* Who is ordering: confirmed with a code after "Place order", so there is nothing to type here */}
         {verifiesGuest && guest && (
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-900/40 py-1.5 pl-3.5 pr-1.5">
-            <p className="flex min-w-0 items-center gap-2 text-sm text-zinc-300">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" />
-              <span>Ordering as <span className="font-semibold tabular-nums text-zinc-100">{maskMobile(guest.phone)}</span></span>
+          <div className="flex items-center justify-between gap-3 rounded-full bg-surface-mid py-1 pl-5 pr-1.5">
+            <p className="flex min-w-0 items-center gap-2 text-[15px]">
+              <ShieldCheck className="h-5 w-5 shrink-0 text-leaf" />
+              <span>Ordering as <span className="font-semibold tabular-nums">{maskMobile(guest.phone)}</span></span>
             </p>
-            <button type="button" onClick={onForgetGuest} className="min-h-10 shrink-0 rounded-full px-3 text-sm font-semibold text-emerald-400 hover:bg-zinc-800">Not you?</button>
+            <Button type="button" variant="ghost" onClick={onForgetGuest} className="shrink-0 px-3">Not you?</Button>
           </div>
         )}
 
-        {/* Mobile Number Input Section */}
-        {!verifiesGuest && <div className="space-y-2 pt-1">
-          <label htmlFor="co-mobile" className="flex flex-col gap-0.5 text-xs font-semibold text-zinc-300">
-            <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-              <Smartphone className="h-3.5 w-3.5 text-emerald-400" />
-              Mobile Number {orderType === "DELIVERY" ? <span className="text-rose-400">*</span> : <span className="text-zinc-500 font-normal">(Optional)</span>}
-            </span>
-            <span className="text-[13px] leading-snug text-zinc-500 font-normal pl-5">
-              {orderType === "DELIVERY" ? "Required for delivery agent" : "Optional: only used if the restaurant needs to reach you about this order"}
-              {" "}
-              <a href="/privacy" target="_blank" rel="noopener noreferrer" className="inline-block py-1.5 text-emerald-400 underline underline-offset-2">Privacy Notice</a>
-            </span>
-          </label>
-          <div className="relative">
-            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-zinc-400">
-              +91
-            </span>
-            <input
-              type="tel"
-              id="co-mobile"
-              inputMode="numeric"
-              placeholder="Enter 10-digit mobile number"
-              value={mobile}
-              aria-invalid={hasAttemptedSubmit && !isMobileValid}
-              autoComplete="tel-national"
-              onChange={(e) => setMobile(mobileDigits(e.target.value))}
-              className={cn(
-                "w-full h-12 pl-13 pr-4 rounded-xl bg-zinc-900 border text-sm text-zinc-100 placeholder:text-zinc-500 font-medium focus:outline-none transition-all",
-                hasAttemptedSubmit && !isMobileValid
-                  ? "border-rose-500/80 focus:ring-1 focus:ring-rose-500/40 bg-rose-950/10"
-                  : "border-zinc-700 focus:border-emerald-500/70 focus:ring-1 focus:ring-emerald-500/40"
-              )}
-            />
-          </div>
-
-          {hasAttemptedSubmit && !isMobileValid && (
-            <p className="flex items-center gap-1.5 text-xs text-rose-400 mt-1 px-1">
-              <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" />
-              {orderType === "DELIVERY"
-                ? "Please enter a valid 10-digit mobile number for delivery."
-                : "Please enter a valid 10-digit mobile number or leave blank."}
-            </p>
-          )}
-        </div>}
+        {!verifiesGuest && (
+          <Field
+            id="co-mobile"
+            label="Mobile number"
+            optional={orderType !== "DELIVERY"}
+            hint={<>{orderType === "DELIVERY" ? "The rider may call you on it." : "Only used if the restaurant needs to reach you about this order."}{" "}<a href="/privacy" target="_blank" rel="noopener noreferrer" className="inline-block py-1 font-semibold text-leaf underline underline-offset-2">Privacy Notice</a></>}
+            error={hasAttemptedSubmit && !isMobileValid ? (orderType === "DELIVERY" ? "Enter your 10-digit mobile number." : "Enter a 10-digit mobile number, or leave it empty.") : undefined}
+          >
+            <div className="relative">
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-base font-semibold text-ink-2">+91</span>
+              <input type="tel" id="co-mobile" inputMode="numeric" placeholder="10-digit number" value={mobile} aria-invalid={hasAttemptedSubmit && !isMobileValid} autoComplete="tel-national" onChange={(e) => setMobile(mobileDigits(e.target.value))} className={cn(inputClass(hasAttemptedSubmit && !isMobileValid), "pl-14")} />
+            </div>
+          </Field>
+        )}
 
         {collectsPersonalData && (
-          <div aria-invalid={hasAttemptedSubmit && !isConsentValid} tabIndex={-1} className={cn("rounded-xl border p-3", hasAttemptedSubmit && !isConsentValid ? "border-rose-500/50 bg-rose-950/30" : "border-zinc-800 bg-zinc-900/40")}>
+          <div aria-invalid={hasAttemptedSubmit && !isConsentValid} tabIndex={-1} className={cn("rounded-[20px] p-4", hasAttemptedSubmit && !isConsentValid ? "bg-kokum-soft text-on-kokum-soft" : consent ? "bg-mist" : "bg-surface-high")}>
             <ConsentCheckbox checked={consent} onChange={setConsent} purpose="by this restaurant and Pangat only to prepare, deliver and bill this order" />
-            {hasAttemptedSubmit && !isConsentValid && <p className="mt-1.5 text-[13px] text-rose-300">Please tick to continue. We need your agreement to use your details.</p>}
+            {hasAttemptedSubmit && !isConsentValid && <p className="mt-1.5 text-sm font-semibold">Please tick to continue. We need your agreement to use your details.</p>}
           </div>
         )}
-
       </DrawerContent>
 
-      <DrawerFooter className="shrink-0 space-y-2.5 border-t border-zinc-800/80 pt-3 pb-6 sm:pb-4">
+      <DrawerFooter className="shrink-0 space-y-2.5 px-4 pb-6 sm:px-5 sm:pb-5">
         {errorMessage && (
-          <div role="alert" className="p-3 rounded-xl bg-rose-950/40 border border-rose-500/50 flex items-start gap-2.5 text-xs text-rose-300">
-            <AlertCircle className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
-            <div className="min-w-0">
-              <p className="font-bold text-rose-200">Your order was not placed</p>
-              <p className="mt-0.5 text-rose-300/90 break-words">{errorMessage}</p>
-            </div>
-          </div>
+          <Banner tone="stop" title="Your order was not placed"><span className="break-words">{errorMessage}</span></Banner>
         )}
         {needsLocation(operations, orderType) && !orderingClosed && !errorMessage && (
-          <p className="flex items-start gap-2 text-[13px] leading-snug text-zinc-400">
-            <MapPin className="mt-px h-3.5 w-3.5 shrink-0 text-emerald-400" />
+          <p className="flex items-start gap-2 text-sm leading-5 text-ink-2">
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-leaf" />
             <span>This restaurant takes orders from guests who are there. Your phone will ask to share your location; we use it once to check and don’t keep it.</span>
           </p>
         )}
-        <Button
-          className={cn(
-            "w-full h-12 sm:h-13 text-xs sm:text-sm font-bold rounded-xl min-h-[44px] touch-manipulation",
-            paymentMethod === "UPI_INSTANT"
-              ? "bg-leaf text-on-leaf border border-emerald-500/50"
-              : paymentMethod === "ONLINE"
-              ? "bg-leaf text-on-leaf border border-sky-500/50"
-              : paymentMethod === "COD"
-              ? "bg-leaf text-on-leaf border border-purple-500/50"
-              : "bg-haldi text-on-haldi border border-amber-500/50",
-            "whitespace-normal leading-tight text-center transition-all duration-200 "
-          )}
-          onClick={handleSubmit}
-          disabled={entries.length === 0 || isSubmitting || orderingClosed || scanToOrder}
-        >
+        <Button size="lg" className="w-full touch-manipulation whitespace-normal text-center leading-tight" onClick={handleSubmit} disabled={entries.length === 0 || isSubmitting || orderingClosed || scanToOrder}>
           {orderingClosed ? (
             "Ordering is paused right now"
           ) : scanToOrder ? (
             "Scan your table’s QR code to order"
           ) : isSubmitting ? (
             <>
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-5 w-5 animate-spin" />
               {isLocating ? "Checking you’re at the restaurant…" : "Placing your order…"}
             </>
-          ) : paymentMethod === "UPI_INSTANT" ? (
-            <>
-              <Zap className="h-4 w-4 mr-1.5" />
-              Proceed to UPI Pay • ₹{finalTotal.toFixed(2)}
-            </>
-          ) : paymentMethod === "ONLINE" ? (
-            <>
-              <Wallet className="h-4 w-4 mr-1.5" />
-              Place order & pay online • ₹{finalTotal.toFixed(2)}
-            </>
-          ) : paymentMethod === "COD" ? (
-            <>
-              <Bike className="h-4 w-4 mr-1.5" />
-              Place delivery order (cash) • ₹{finalTotal.toFixed(2)}
-            </>
           ) : (
-            <>
-              <Store className="h-4 w-4 mr-1.5" />
-              Place order • ₹{finalTotal.toFixed(2)}
-            </>
+            `${paymentMethod === "ONLINE" ? "Place order and pay" : "Place order"}. ₹${finalTotal.toFixed(2)}`
           )}
         </Button>
       </DrawerFooter>
     </Drawer>
   )
+}
+
+const HEAD = "font-heading text-lg font-semibold leading-6"
+const ORDER_TYPES: Record<OrderType, { label: string; icon: React.ElementType }> = {
+  DINE_IN: { label: "Dine-In", icon: Utensils },
+  TAKEAWAY: { label: "Takeaway", icon: ShoppingBag },
+  DELIVERY: { label: "Delivery", icon: Bike },
+}
+const inputClass = (bad: boolean) => cn("h-14 w-full rounded-[14px] px-4 text-base text-ink placeholder:text-ink-2", bad && "ring-2 ring-inset ring-kokum")
+
+function Field({ id, label, optional, hint, error, children }: { id: string; label: string; optional?: boolean; hint?: React.ReactNode; error?: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-[15px] font-semibold">{label}{optional && <span className="font-normal text-ink-2"> Optional</span>}</label>
+      {children}
+      {error ? <p className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold text-kokum"><AlertCircle className="h-4 w-4 shrink-0" />{error}</p> : hint ? <p className="mt-1 text-sm leading-5 text-ink-2">{hint}</p> : null}
+    </div>
+  )
+}
+
+function PayOption({ on, title, line, ...radio }: { on: boolean; title: string; line: string } & React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div {...radio} className={choiceRow(on)}>
+      <ChoiceMark on={on} />
+      <span className="min-w-0">
+        <span className="block text-base font-semibold leading-[22px]">{title}</span>
+        <span className="block text-sm leading-[18px]">{line}</span>
+      </span>
+    </div>
+  )
+}
+
+function BillLine({ label, amount }: { label: string; amount: number }) {
+  return <div className="flex justify-between gap-3"><span className="text-ink-2">{label}</span><span className="tabular-nums">₹{Number(amount || 0).toFixed(2)}</span></div>
 }

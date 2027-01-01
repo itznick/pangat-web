@@ -39,42 +39,26 @@ export function CategoryNav({ categories, activeId, onChange }: CategoryNavProps
     if (a.left < b.left || a.right > b.right) box.scrollTo({ left: box.scrollLeft + (a.left - b.left) - (b.width - a.width) / 2, behavior: "smooth" })
   }, [activeId])
 
+  const chip = (id: string, name: string) => (
+    <button
+      key={id}
+      type="button"
+      aria-pressed={activeId === id}
+      onClick={() => onChange(id)}
+      className={cn(
+        "min-h-11 shrink-0 whitespace-nowrap px-4 text-[15px] font-semibold transition-[border-radius,background-color] duration-200",
+        activeId === id ? "rounded-full bg-mist text-on-mist" : "rounded-xl text-ink ring-1 ring-inset ring-line hover:bg-surface-mid",
+      )}
+    >
+      {name}
+    </button>
+  )
+
   return (
-    <div style={{ top }} className="sticky z-20 bg-zinc-950/95 border-b border-zinc-800">
-      <div
-        ref={scrollRef}
-        className="flex items-center gap-2 px-4 py-3 overflow-x-auto scrollbar-hide"
-        style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
-      >
-        <button
-          type="button"
-          aria-pressed={activeId === "all"}
-          onClick={() => onChange("all")}
-          className={cn(
-            "flex-shrink-0 min-h-10 px-4 py-2 rounded-full text-sm font-medium border transition-all duration-200 whitespace-nowrap",
-            activeId === "all"
-              ? "bg-emerald-600 border-emerald-600 text-white  "
-              : "bg-transparent border-zinc-700 text-zinc-400 hover:border-zinc-600 hover:text-zinc-200"
-          )}
-        >
-          All
-        </button>
-        {categories.map((cat) => (
-          <button
-            key={cat.id}
-            type="button"
-            aria-pressed={activeId === cat.id}
-            onClick={() => onChange(cat.id)}
-            className={cn(
-              "flex-shrink-0 min-h-10 px-4 py-2 rounded-full text-sm font-medium border transition-all duration-200 whitespace-nowrap",
-              activeId === cat.id
-                ? "bg-emerald-600 border-emerald-600 text-white  "
-                : "bg-transparent border-zinc-700 text-zinc-400 hover:border-zinc-600 hover:text-zinc-200"
-            )}
-          >
-            {cat.name}
-          </button>
-        ))}
+    <div style={{ top }} className="sticky z-20 bg-surface">
+      <div ref={scrollRef} className="flex items-center gap-2 overflow-x-auto px-4 py-2.5" style={{ scrollbarWidth: "none" }}>
+        {chip("all", "All")}
+        {categories.map((cat) => chip(cat.id, cat.name))}
       </div>
     </div>
   )

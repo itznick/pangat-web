@@ -84,8 +84,8 @@ html.dark ::-webkit-scrollbar-thumb:hover {
     --font-heading: "Anek Latin Variable", "Anek Devanagari Variable", system-ui, sans-serif;
     --font-sans: "Google Sans Flex Variable", "Anek Devanagari Variable", system-ui, sans-serif;
     /* 13px is the smallest text anywhere */
-    --text-xs: 0.8125rem; --text-xs--line-height: 1.125rem;
-    --text-sm: 0.875rem; --text-sm--line-height: 1.25rem;
+    --text-xs: 0.875rem; --text-xs--line-height: 1.25rem;
+    --text-sm: 0.9375rem; --text-sm--line-height: 1.375rem;
     /* depth comes from shades; only floating things cast a shadow */
     --shadow-2xs: 0 0 #0000; --shadow-xs: 0 0 #0000; --shadow-sm: 0 0 #0000; --shadow-md: 0 0 #0000;
     --shadow-lg: var(--float); --shadow-xl: var(--float); --shadow-2xl: var(--float);
@@ -594,3 +594,6 @@ html.dark ::-webkit-scrollbar-thumb:hover {
 :is(input, textarea, select)[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--kokum); }
 :is(input[type="checkbox"], input[type="radio"], input[type="range"]) { accent-color: var(--leaf); }
 @media (max-width: 767px) { :root:has([data-bottom-bar]) { --bottom-bar: 68px; } }
+
+/* the plate that is being worked on now */
+@keyframes plate-turn { 0%, 100% { transform: none } 50% { transform: scale(1.08) rotate(22deg) } }
