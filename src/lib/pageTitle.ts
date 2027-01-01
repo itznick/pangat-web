@@ -8,7 +8,7 @@ const EXACT: Record<string, string> = {
   '/terms': 'Terms of service',
 }
 const ADMIN: Record<string, string> = {
-  dashboard: 'Dashboard', tables: 'Floor & Tables', orders: 'Orders', menu: 'Menu', reports: 'Reports', feedback: 'Feedback',
+  dashboard: 'Dashboard', tables: 'Floor', orders: 'Orders', menu: 'Menu', reports: 'Reports', feedback: 'Feedback',
   settings: 'Settings', inventory: 'Inventory', support: 'Support', subscription: 'Subscription',
 }
 

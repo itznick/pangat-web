@@ -79,7 +79,6 @@ export function AdminSubscriptionPage() {
   return (
     <PageShell>
       <PageHeader
-        crumb="Plan & billing"
         title="Plan & billing"
         actions={
           <button onClick={b.refresh} disabled={b.loading} className="flex h-9 items-center gap-2 rounded-full border border-white/10 px-3 text-sm text-zinc-300 transition-colors hover:bg-white/[0.06] disabled:opacity-50">

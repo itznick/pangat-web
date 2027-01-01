@@ -37,7 +37,7 @@ before(async () => {
 })
 after(async () => { await ctx?.close(); await browser?.close() })
 
-const open = async () => { await page.getByRole('button', { name: /Import CSV/ }).click(); await page.getByRole('dialog').waitFor() }
+const open = async () => { await page.getByRole('button', { name: /Import from a sheet/ }).click(); await page.getByRole('dialog').waitFor() }
 const dlg = () => page.getByRole('dialog')
 
 describe('Menu import dialog', () => {

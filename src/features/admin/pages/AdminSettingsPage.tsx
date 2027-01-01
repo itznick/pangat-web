@@ -468,7 +468,7 @@ function Shell({ embedded, children }: { embedded: boolean; children: React.Reac
   if (embedded) return <div className="lp !bg-transparent text-zinc-100">{children}</div>
   return (
     <PageShell>
-      <PageHeader crumb="Settings" title="Settings" />
+      <PageHeader title="Settings" />
       <div className="lp !bg-transparent w-full flex-1 p-4 text-zinc-100 sm:p-6">{children}</div>
     </PageShell>
   )

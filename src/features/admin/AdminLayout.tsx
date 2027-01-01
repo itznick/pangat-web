@@ -70,17 +70,17 @@ const NAV_FEATURE: Record<string, string> = { "/admin/reports": "ANALYTICS", "/a
 
 const OPERATIONS_NAV = [
   { label: "Dashboard", short: "Today", path: "/admin/dashboard", icon: BarChart3, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
-  { label: "Floor & Tables", short: "Tables", path: "/admin/tables", icon: LayoutGrid, roles: ["SUPER_OWNER", "STORE_MANAGER", "STEWARD", "CASHIER"] },
-  { label: "Orders & Settlements", short: "Orders", path: "/admin/orders", icon: Receipt, roles: ["SUPER_OWNER", "STORE_MANAGER", "CASHIER"] },
+  { label: "Floor", short: "Floor", path: "/admin/tables", icon: LayoutGrid, roles: ["SUPER_OWNER", "STORE_MANAGER", "STEWARD", "CASHIER"] },
+  { label: "Orders", short: "Orders", path: "/admin/orders", icon: Receipt, roles: ["SUPER_OWNER", "STORE_MANAGER", "CASHIER"] },
   { label: "Reports", short: "Reports", path: "/admin/reports", icon: LineChart, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
 ] as const
 
-const SUPPORT_NAV = { label: "Help & support", short: "Help", path: "/admin/support", icon: LifeBuoy, roles: ["SUPER_OWNER", "STORE_MANAGER"] } as const
+const SUPPORT_NAV = { label: "Help", short: "Help", path: "/admin/support", icon: LifeBuoy, roles: ["SUPER_OWNER", "STORE_MANAGER"] } as const
 
 const MANAGEMENT_NAV = [
-  { label: "Menu & Modifiers", short: "Menu", path: "/admin/menu", icon: UtensilsCrossed, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
-  { label: "Inventory & Recipes", short: "Stock", path: "/admin/inventory", icon: Boxes, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
-  { label: "Feedback & Ratings", short: "Ratings", path: "/admin/feedback", icon: Star, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
+  { label: "Menu", short: "Menu", path: "/admin/menu", icon: UtensilsCrossed, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
+  { label: "Stock", short: "Stock", path: "/admin/inventory", icon: Boxes, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
+  { label: "Feedback", short: "Feedback", path: "/admin/feedback", icon: Star, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
   SUPPORT_NAV,
   // T-066: Settings (team, hours, payments, tax) had no sidebar entry, only the profile menu
   { label: "Settings", short: "Settings", path: "/admin/settings", icon: Settings, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
@@ -161,8 +161,8 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
     { label: "What’s new", icon: Sparkles, onSelect: () => setChangelog(true) },
     // the support desk is for owners and managers; other staff get the WhatsApp help every console page links to
     canSeeNav(SUPPORT_NAV, user?.role)
-      ? { label: "Help & support", icon: LifeBuoy, onSelect: () => navigate("/admin/support"), divider: true }
-      : { label: "Help & support", icon: LifeBuoy, href: SUPPORT_WHATSAPP, divider: true },
+      ? { label: "Help", icon: LifeBuoy, onSelect: () => navigate("/admin/support"), divider: true }
+      : { label: "Help", icon: LifeBuoy, href: SUPPORT_WHATSAPP, divider: true },
     { label: "Send feedback", icon: MessageSquareText, href: FEEDBACK_MAILTO },
     { label: "Sign out", icon: LogOut, danger: true, divider: true, onSelect: () => { logout(); navigate("/") } },
   ]
@@ -312,7 +312,7 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
                 <MonitorSpeaker className="h-5 w-5 flex-shrink-0" />
                 {!collapsed && (
                   <span className="truncate flex items-center justify-between w-full">
-                    <span>Kitchen KDS</span>
+                    <span>Kitchen screen</span>
                     {billing.isLocked("KDS") && <Lock className="!h-4 !w-4 shrink-0" aria-label="Not included in your plan" />}
                     <ExternalLink className="ml-1 !h-4 !w-4 opacity-70" />
                   </span>
@@ -323,7 +323,7 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
             {sampleTable && currentOutlet?.slug && (
             <SidebarMenuItem>
               <SidebarMenuButton
-                tooltip="Guest menu preview"
+                tooltip="Guest menu"
                 short="Preview"
                 href={guestMenuPath(currentOutlet.slug, sampleTable.qrToken ? sampleTable.tableNumber : null, sampleTable.qrToken)}
                 target="_blank"
@@ -331,7 +331,7 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
                 <Smartphone className="h-5 w-5 flex-shrink-0" />
                 {!collapsed && (
                   <span className="truncate flex items-center justify-between w-full">
-                    <span>Guest menu preview</span>
+                    <span>Guest menu</span>
                     <ExternalLink className="ml-1 !h-4 !w-4 opacity-70" />
                   </span>
                 )}
@@ -648,7 +648,7 @@ export function AdminLayout() {
     ...(canAddOutlet ? [{ id: "add-outlet", label: "Add a new outlet", group: "Outlets", icon: Plus, keywords: "branch", run: () => setAddOutletOpen(true) }] : []),
     { id: "shortcuts", label: "Keyboard shortcuts", group: "Help", icon: Keyboard, shortcut: "?", run: () => useConsoleUi.getState().setShortcuts(true) },
     { id: "changelog", label: "What’s new", group: "Help", icon: Sparkles, keywords: "changelog updates", run: () => useConsoleUi.getState().setChangelog(true) },
-    { id: "support", label: "Help & support", group: "Help", icon: LifeBuoy, keywords: "ticket contact issue bug complaint", run: () => (canSeeNav(SUPPORT_NAV, user?.role) ? navigate("/admin/support") : void window.open(SUPPORT_WHATSAPP, "_blank", "noopener")) },
+    { id: "support", label: "Help", group: "Help", icon: LifeBuoy, keywords: "ticket contact issue bug complaint", run: () => (canSeeNav(SUPPORT_NAV, user?.role) ? navigate("/admin/support") : void window.open(SUPPORT_WHATSAPP, "_blank", "noopener")) },
   ]
   const shortcutRows = [
     { keys: "Ctrl K", label: "Open the command palette" },

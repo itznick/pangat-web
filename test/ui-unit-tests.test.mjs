@@ -357,16 +357,16 @@ describe('QA Remediation — Priority 4: Dashboard, Analytics & Theme Harmonizat
     assert.equal(dinerOrder.paymentStatus, 'PENDING', 'Order must remain PENDING until verified by cashier or webhook');
   });
 
-  it('BUG-018: CASHIER role is authorized to see Floor & Tables and Orders & Settlements navigation', () => {
+  it('BUG-018: CASHIER role is authorized to see Floor and Orders navigation', () => {
     const navItems = [
       { label: "Dashboard", path: "/admin/dashboard", roles: ["SUPER_OWNER", "STORE_MANAGER"] },
-      { label: "Floor & Tables", path: "/admin/tables", roles: ["SUPER_OWNER", "STORE_MANAGER", "STEWARD", "CASHIER"] },
-      { label: "Orders & Settlements", path: "/admin/orders", roles: ["SUPER_OWNER", "STORE_MANAGER", "CASHIER"] },
+      { label: "Floor", path: "/admin/tables", roles: ["SUPER_OWNER", "STORE_MANAGER", "STEWARD", "CASHIER"] },
+      { label: "Orders", path: "/admin/orders", roles: ["SUPER_OWNER", "STORE_MANAGER", "CASHIER"] },
       { label: "Settings", path: "/admin/settings", roles: ["SUPER_OWNER", "STORE_MANAGER"] },
     ];
 
     const cashierItems = navItems.filter((i) => i.roles.includes('CASHIER')).map((i) => i.label);
-    assert.deepEqual(cashierItems, ["Floor & Tables", "Orders & Settlements"]);
+    assert.deepEqual(cashierItems, ["Floor", "Orders"]);
   });
 });
 

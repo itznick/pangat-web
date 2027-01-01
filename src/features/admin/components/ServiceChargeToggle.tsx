@@ -44,12 +44,12 @@ export function ServiceChargeToggle({ order, outletRate, role, className }: { or
       disabled={busy}
       title={included ? "Remove the optional service charge (the guest asked)" : "Add the optional service charge (only if the guest asked)"}
       className={cn(
-        "inline-flex min-h-9 items-center gap-1 rounded-lg border border-zinc-300 px-2.5 py-1 text-xs font-semibold text-zinc-700 transition-colors hover:border-emerald-500 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300",
+        "inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[15px] font-semibold text-leaf hover:bg-surface-mid disabled:opacity-50",
         className,
       )}
     >
       {busy && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
-      <span>{included ? `Remove service ₹${amount.toFixed(2)}` : `Add ${offered}% service`}</span>
+      <span>{included ? `Remove service charge (₹${amount.toFixed(2)})` : `Add ${offered}% service charge`}</span>
     </button>
   )
 }

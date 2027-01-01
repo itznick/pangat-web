@@ -57,7 +57,6 @@ export function AdminReportsPage() {
   return (
     <PageShell>
       <PageHeader
-        crumb="Reports"
         title="Reports"
         actions={
           <button type="button" onClick={load} disabled={loading} className="flex h-9 items-center gap-2 rounded-full border border-white/10 px-3 text-sm text-zinc-300 hover:bg-white/[0.06] disabled:opacity-50">

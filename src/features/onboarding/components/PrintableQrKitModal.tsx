@@ -27,7 +27,7 @@ export function PrintableQrKitModal({ open, onClose, brandName, outletName, slug
         if (!alive) return
         setTables(list)
         if (list.length > 0) return
-        toast.info('This outlet has no tables yet. Add them under Floor & Tables, then print the cards.')
+        toast.info('This outlet has no tables yet. Add them under Floor, then print the cards.')
         onClose()
       },
       (err) => {

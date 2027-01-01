@@ -2,45 +2,21 @@ import { inr } from "@/lib/money"
 import { toast } from "@/components/ui/toast"
 import { errMsg } from "@/lib/api"
 import { useState, useMemo } from "react"
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb"
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from "@/components/ui/table"
+import { PageHeader } from "@/components/console/PageHeader"
+import { FilterChips } from "@/components/ui/chips"
+import { EmptyState } from "@/components/ui/empty"
+import { ToneShape } from "@/components/ui/status"
+import { DishPlate } from "@/components/food/DishPlate"
+import { VegMark } from "@/components/food/VegMark"
 import { Switch } from "@/components/ui/switch"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
 import { Select } from "@/components/ui/select"
 import { useAdminStore } from "@/stores/useAdminStore"
 import { useAuthStore } from "@/stores/useAuthStore"
 import { MenuImportDialog } from "../components/MenuImportDialog"
-import {
-  Search,
-  Plus,
-  FileUp,
-  Pencil,
-  Leaf,
-  Drumstick,
-  Star,
-  Filter,
-  UtensilsCrossed,
-  FolderPlus,
-  Trash2,
-  X,
-  Layers,
-} from "lucide-react"
+import { FileUp, Pencil, Plus, Search, Star, Trash2, UtensilsCrossed, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { MenuItem, Modifier, ModifierOption } from "@/types/domain"
 
@@ -95,112 +71,81 @@ function ModifierBuilder({ modifiers, onChange }: ModifierBuilderProps) {
   }
 
   return (
-    <div className="space-y-3 pt-3 border-t border-slate-200 dark:border-zinc-800">
-      <div className="flex items-center justify-between">
+    <section className="space-y-3 border-t border-line pt-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <label className="text-xs font-semibold text-slate-800 dark:text-zinc-200">Customization & Modifiers</label>
-          <p className="text-[13px] text-zinc-500">Configure size variants, add-on toppings, spice levels</p>
+          <h3 className="font-heading text-lg font-semibold leading-6">Choices</h3>
+          <p className="text-sm leading-5 text-ink-2">Sizes, spice, things to add</p>
         </div>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={addGroup}
-          className="text-xs h-7 border-slate-300 dark:border-zinc-700 hover:border-emerald-500 text-slate-700 dark:text-zinc-300 hover:text-emerald-400 gap-1"
-        >
-          <Plus className="h-3 w-3" />
-          Add Modifier Group
-        </Button>
+        <Button type="button" variant="secondary" onClick={addGroup}><Plus className="h-[18px] w-[18px]" /> Add a choice</Button>
       </div>
 
-      {modifiers.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-200 dark:border-zinc-800 p-3 text-center text-xs text-zinc-500">
-          No modifiers added yet. Click above to add portion sizes, add-ons, or custom choices.
+      {modifiers.map((group, gIdx) => (
+        <div key={group.id || gIdx} className="space-y-3 rounded-[20px] bg-surface-mid p-4">
+          <div className="flex items-start gap-2">
+            <Input aria-label="What the guest chooses" placeholder="How spicy? Which size?" value={group.name} onChange={(e) => updateGroup(gIdx, { name: e.target.value })} />
+            <Button type="button" variant="ghost" size="icon" className="mt-0.5 shrink-0 text-ink-2" onClick={() => removeGroup(gIdx)} aria-label={`Remove ${group.name || "this choice"}`} title="Remove"><Trash2 className="h-5 w-5" /></Button>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <select aria-label="How many can they pick" value={group.type} onChange={(e) => updateGroup(gIdx, { type: e.target.value as 'SINGLE' | 'MULTIPLE' })} className="h-11 rounded-[14px] px-3 text-[15px] font-semibold">
+              <option value="SINGLE">Pick one</option>
+              <option value="MULTIPLE">Pick any number</option>
+            </select>
+            <label className="flex min-h-11 items-center gap-2.5 text-[15px] font-semibold"><Switch checked={group.isRequired} onCheckedChange={(v) => updateGroup(gIdx, { isRequired: v })} aria-label="Guests must choose" /> Guests must choose</label>
+          </div>
+          <ul className="space-y-2">
+            {group.options.map((opt, oIdx) => (
+              <li key={oIdx} className="flex items-center gap-2">
+                <Input aria-label="Option" placeholder="Large, extra pav" value={opt.name} onChange={(e) => updateOption(gIdx, oIdx, 'name', e.target.value)} />
+                <span className="shrink-0 text-[15px] text-ink-2">+₹</span>
+                <Input type="number" inputMode="decimal" aria-label={`Extra price for ${opt.name || "this option"}`} value={opt.price} onChange={(e) => updateOption(gIdx, oIdx, 'price', parseFloat(e.target.value) || 0)} className="w-24 shrink-0" />
+                <Button type="button" variant="ghost" size="icon" className="shrink-0 text-ink-2" onClick={() => removeOption(gIdx, oIdx)} aria-label={`Remove ${opt.name || "this option"}`}><X className="h-5 w-5" /></Button>
+              </li>
+            ))}
+          </ul>
+          <Button type="button" variant="ghost" className="px-3" onClick={() => addOption(gIdx)}><Plus className="h-[18px] w-[18px]" /> Add an option</Button>
         </div>
-      ) : (
-        <div className="space-y-3 max-h-60 overflow-y-auto pr-1">
-          {modifiers.map((group, gIdx) => (
-            <div key={group.id || gIdx} className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-950/70 border border-slate-200 dark:border-zinc-800 space-y-2.5">
-              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
-                <Input
-                  placeholder="Group Name (e.g. Size, Add-on Cheese, Spice)"
-                  value={group.name}
-                  onChange={(e) => updateGroup(gIdx, { name: e.target.value })}
-                  className="text-xs h-8 flex-1 min-w-[140px]"
-                />
-                <div className="flex items-center gap-1.5 w-full sm:w-auto justify-between sm:justify-start">
-                  <select
-                    value={group.type}
-                    onChange={(e) => updateGroup(gIdx, { type: e.target.value as 'SINGLE' | 'MULTIPLE' })}
-                    className="text-xs h-8 bg-[#ffffff] dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 rounded-lg px-2 text-slate-800 dark:text-zinc-200"
-                  >
-                    <option value="SINGLE">Single Choice</option>
-                    <option value="MULTIPLE">Multi Choice</option>
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => updateGroup(gIdx, { isRequired: !group.isRequired })}
-                    className={cn(
-                      "px-2 py-1 rounded-full text-[13px] font-semibold border transition-colors min-h-10",
-                      group.isRequired
-                        ? "bg-amber-500/15 border-amber-500/40 text-amber-300"
-                        : "bg-slate-100 dark:bg-zinc-800 border-slate-300 dark:border-zinc-700 text-zinc-500"
-                    )}
-                  >
-                    {group.isRequired ? "Required" : "Optional"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => removeGroup(gIdx)}
-                    className="p-1 rounded-md text-zinc-500 hover:text-rose-400 min-h-10 flex items-center justify-center"
-                    title="Remove group"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
+      ))}
+    </section>
+  )
+}
 
-              {/* Options list */}
-              <div className="space-y-1.5 pl-2 border-l-2 border-zinc-200 dark:border-zinc-700/60">
-                {group.options.map((opt, oIdx) => (
-                  <div key={oIdx} className="flex items-center gap-2 text-xs">
-                    <Input
-                      placeholder="Option (e.g., Large, Extra Pav)"
-                      value={opt.name}
-                      onChange={(e) => updateOption(gIdx, oIdx, 'name', e.target.value)}
-                      className="text-xs h-7 flex-1"
-                    />
-                    <div className="flex items-center gap-1 w-24">
-                      <span className="text-zinc-500 text-xs">+₹</span>
-                      <Input
-                        type="number"
-                        placeholder="0"
-                        value={opt.price}
-                        onChange={(e) => updateOption(gIdx, oIdx, 'price', parseFloat(e.target.value) || 0)}
-                        className="text-xs h-7 w-16"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => removeOption(gIdx, oIdx)}
-                      className="p-1 text-zinc-500 hover:text-rose-400"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </div>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => addOption(gIdx)}
-                  className="text-[13px] text-emerald-400 hover:text-emerald-300 font-medium flex items-center gap-1 mt-1"
-                >
-                  <Plus className="h-3 w-3" /> Add Choice
-                </button>
-              </div>
-            </div>
-          ))}
+interface DishForm { name: string; description: string; price: string | number; categoryId: string; isVeg: boolean; modifiers: Modifier[] }
+
+/** The same fields whether a dish is being added or changed. The picture is drawn from the name. */
+function DishFields<T extends DishForm>({ dish, onChange, categories, parsePrice }: { dish: T; onChange: (d: T) => void; categories: { value: string; label: string }[]; parsePrice?: boolean }) {
+  const label = "mb-1.5 block text-[15px] font-semibold"
+  return (
+    <div className="space-y-4">
+      <div className="flex items-end gap-4">
+        <DishPlate name={dish.name} className="h-[72px] w-[72px]" />
+        <div className="min-w-0 flex-1">
+          <label htmlFor="dish-name" className={label}>Name</label>
+          <Input id="dish-name" placeholder="Misal Pav" value={dish.name} onChange={(e) => onChange({ ...dish, name: e.target.value })} />
         </div>
-      )}
+      </div>
+      <div>
+        <label htmlFor="dish-about" className={label}>What is in it <span className="font-normal text-ink-2">Optional</span></label>
+        <Input id="dish-about" placeholder="Sprouted moth beans, spicy rassa, farsan, pav" value={dish.description} onChange={(e) => onChange({ ...dish, description: e.target.value })} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="dish-price" className={label}>Price (₹)</label>
+          <Input id="dish-price" type="number" inputMode="decimal" placeholder="120" value={dish.price} onChange={(e) => onChange({ ...dish, price: parsePrice ? parseFloat(e.target.value) || 0 : e.target.value })} />
+        </div>
+        <div>
+          <p className={label}>Category</p>
+          <Select value={dish.categoryId} onValueChange={(v) => onChange({ ...dish, categoryId: v })} options={categories} />
+        </div>
+      </div>
+      <div role="group" aria-label="Veg or non-veg" className="flex gap-2">
+        {[true, false].map((veg) => (
+          <button key={String(veg)} type="button" aria-pressed={dish.isVeg === veg} onClick={() => onChange({ ...dish, isVeg: veg })} className={cn("inline-flex min-h-12 flex-1 items-center justify-center gap-2.5 px-4 text-[15px] font-semibold", dish.isVeg === veg ? "rounded-full bg-mist text-on-mist" : "edge rounded-[14px] hover:bg-surface-mid")}>
+            <VegMark veg={veg} /> {veg ? "Veg" : "Non-veg"}
+          </button>
+        ))}
+      </div>
+      <ModifierBuilder modifiers={dish.modifiers} onChange={(modifiers) => onChange({ ...dish, modifiers })} />
     </div>
   )
 }
@@ -269,12 +214,12 @@ export function AdminMenuPage() {
 
   // An empty list has four different reasons; say the real one
   const emptyMenu = menuItems.length > 0
-    ? { title: "No dishes found", text: "No dish matches your search or category." }
+    ? { title: "Nothing matches", text: "No dish matches your search or category." }
     : menuLoading
       ? { title: "Loading your menu…", text: "" }
       : menuLoadFailed
         ? { title: "Your menu could not be loaded", text: "Nothing has been deleted. Check your connection and refresh the page." }
-        : { title: "No dishes yet", text: "Add your first dish, or import your menu from a CSV file." }
+        : { title: "No dishes yet", text: "Add your first dish, or bring your whole menu in from a sheet (CSV)." }
 
   const handleSavePrice = (id: string) => {
     if (!editingPrice || editingPrice.id !== id) return
@@ -402,372 +347,125 @@ export function AdminMenuPage() {
     }
   }
 
+  const startAdding = () => {
+    if (!newDish.categoryId && categories.length > 0) setNewDish((d) => ({ ...d, categoryId: categories[0].id }))
+    setShowAddDialog(true)
+  }
+  const soldOut = menuItems.filter((m) => !m.isAvailable).length
+
   return (
-    <div className="flex flex-col h-full overflow-auto bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
-      {/* Page header */}
-      <div className="sticky top-0 z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between px-4 sm:px-6 py-4 bg-white/95 dark:bg-zinc-950/95 border-b border-zinc-200 dark:border-zinc-800 gap-3">
-        <div>
-          <Breadcrumb>
-            <BreadcrumbList>
-              <BreadcrumbItem><BreadcrumbLink className="text-zinc-500 dark:text-zinc-400">Admin</BreadcrumbLink></BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem><BreadcrumbPage className="text-zinc-900 dark:text-zinc-100 font-medium">Menu & Modifiers</BreadcrumbPage></BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
-          <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100 mt-1">Menu Management</h1>
-        </div>
+    <div className="flex h-full flex-col overflow-auto bg-surface text-ink">
+      <PageHeader
+        title="Menu"
+        sub={menuItems.length > 0 && <span>{menuItems.length} {menuItems.length === 1 ? "dish" : "dishes"} in {categories.length} {categories.length === 1 ? "category" : "categories"}{soldOut > 0 && `, ${soldOut} sold out`}</span>}
+        actions={
+          <>
+            <Button variant="ghost" onClick={() => setShowImport(true)}><FileUp className="h-[18px] w-[18px]" /> Import from a sheet</Button>
+            <Button variant="secondary" onClick={() => setShowCategoryDialog(true)}>Categories</Button>
+            <Button onClick={startAdding}><Plus className="h-[18px] w-[18px]" /> Add dish</Button>
+          </>
+        }
+      />
 
-        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 w-full sm:w-auto justify-start sm:justify-end">
-          <Button
-            onClick={() => setShowCategoryDialog(true)}
-            variant="outline"
-            className="flex-1 sm:flex-none gap-1.5 border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white bg-white dark:bg-zinc-900 text-xs font-semibold min-h-10"
-          >
-            <FolderPlus className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span>Category</span>
-          </Button>
-
-          <Button
-            variant="outline"
-            onClick={() => setShowImport(true)}
-            className="flex-1 sm:flex-none gap-1.5 text-xs font-bold min-h-10 cursor-pointer"
-          >
-            <FileUp className="h-3.5 w-3.5" />
-            <span>Import CSV</span>
-          </Button>
-          <Button
-            onClick={() => {
-              if (!newDish.categoryId && categories.length > 0) {
-                setNewDish((d) => ({ ...d, categoryId: categories[0].id }))
-              }
-              setShowAddDialog(true)
-            }}
-            className="flex-1 sm:flex-none gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer min-h-10"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Add Dish</span>
-          </Button>
-        </div>
-      </div>
-
-      <div className="flex-1 p-4 sm:p-6 space-y-4">
-        {/* Filters row */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 justify-between">
-          <div className="relative flex-1 w-full sm:max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
-            <Input
-              placeholder="Search dishes..."
-              className="pl-9 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 text-xs rounded-xl h-9 w-full"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
+      <div className="flex-1 space-y-4 p-4 sm:px-6">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+          <div className="relative w-full sm:w-72">
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-2" />
+            <Input aria-label="Search dishes" placeholder="Search dishes" className="rounded-full pl-12" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </div>
+          {categories.length > 1 && (
+            <FilterChips
+              label="Show a category"
+              className="min-w-0 max-sm:-mx-4 max-sm:px-4"
+              value={categoryFilter}
+              onChange={setCategoryFilter}
+              chips={[{ value: "all", label: "All", count: menuItems.length }, ...categories.map((c) => ({ value: c.id, label: c.name, count: menuItems.filter((m) => m.categoryId === c.id).length }))]}
             />
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap justify-between sm:justify-start">
-            <div className="flex items-center gap-2">
-              <Filter className="h-4 w-4 text-zinc-400" />
-              <Select
-                value={categoryFilter}
-                onValueChange={(v) => setCategoryFilter(v)}
-                options={[{ value: "all", label: "All Categories" }, ...categoryOpts]}
-                className="w-44 text-xs"
-              />
-            </div>
-
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">
-              {filtered.length} item{filtered.length !== 1 ? "s" : ""}
-            </p>
-          </div>
+          )}
         </div>
 
-        {/* Data table / Mobile Cards */}
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 overflow-hidden ">
-          <Table className="hidden md:table">
-            <TableHeader>
-              <TableRow className="border-b border-zinc-200/80 dark:border-zinc-800/80 hover:bg-transparent">
-                <TableHead className="w-10" />
-                <TableHead className="text-zinc-500 dark:text-zinc-400 font-semibold text-xs">Item</TableHead>
-                <TableHead className="text-zinc-500 dark:text-zinc-400 font-semibold text-xs">Category</TableHead>
-                <TableHead className="text-zinc-500 dark:text-zinc-400 font-semibold text-xs">Price</TableHead>
-                <TableHead className="text-zinc-500 dark:text-zinc-400 font-semibold text-xs">Modifiers</TableHead>
-                <TableHead className="text-zinc-500 dark:text-zinc-400 font-semibold text-xs">Available</TableHead>
-                <TableHead className="text-right text-zinc-500 dark:text-zinc-400 font-semibold text-xs">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.map((item) => {
-                const catName = categoryNameMap[item.categoryId] || item.categoryId
-                const modifierCount = item.modifiers?.length || 0
-
-                return (
-                  <TableRow key={item.id} className="border-b border-zinc-200/70 dark:border-zinc-800/60 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/50 transition-colors">
-                    {/* Emoji */}
-                    <TableCell>
-                      <span className="text-xl">{item.imageUrl}</span>
-                    </TableCell>
-
-                    {/* Name + dietary */}
-                    <TableCell>
-                      <div className="flex items-start gap-2">
-                        <div
-                          className={cn(
-                            "mt-1 flex-shrink-0 w-3.5 h-3.5 rounded-md border-2 flex items-center justify-center",
-                            item.isVeg ? "border-emerald-500" : "border-rose-500"
-                          )}
-                        >
-                          <div className={cn("w-1.5 h-1.5 rounded-full", item.isVeg ? "bg-emerald-500" : "bg-rose-500")} />
-                        </div>
-                        <div>
-                          <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-1">
-                            {item.name}
-                            {item.isPopular && <Star className="h-3 w-3 text-amber-500 fill-current" />}
-                          </p>
-                          <p className="text-[13px] text-zinc-500 dark:text-zinc-400 line-clamp-1 max-w-[220px]">{item.description}</p>
-                        </div>
-                      </div>
-                    </TableCell>
-
-                    {/* Category */}
-                    <TableCell>
-                      <span className="px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-xs text-zinc-700 dark:text-zinc-300 font-medium">
-                        {catName}
-                      </span>
-                    </TableCell>
-
-                    {/* Price inline edit */}
-                    <TableCell>
-                      {editingPrice?.id === item.id ? (
-                        <div className="flex items-center gap-1">
-                          <span className="text-zinc-400 text-sm">₹</span>
-                          <input
-                            type="number"
-                            className="w-20 bg-white dark:bg-zinc-800 border border-emerald-500 rounded-lg px-2 py-1 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none"
-                            value={editingPrice.value}
-                            onChange={(e) => setEditingPrice({ id: item.id, value: e.target.value })}
-                            onBlur={() => handleSavePrice(item.id)}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") handleSavePrice(item.id)
-                              if (e.key === "Escape") setEditingPrice(null)
-                            }}
-                            autoFocus
-                          />
-                        </div>
-                      ) : (
-                        <button
-                          onClick={() => setEditingPrice({ id: item.id, value: String(item.price) })}
-                          className="flex items-center gap-1 text-xs font-semibold text-zinc-800 dark:text-zinc-200 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors group tabular-nums"
-                        >
-                          {inr(item.price)}
-                          <Pencil className="h-3 w-3 text-zinc-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors" />
-                        </button>
-                      )}
-                    </TableCell>
-
-                    {/* Modifiers badge */}
-                    <TableCell>
-                      {modifierCount === 0 ? (
-                        <span className="text-xs text-zinc-500">—</span>
-                      ) : (
-                        <div className="flex flex-wrap items-center gap-1">
-                          <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-400 text-xs font-semibold flex items-center gap-1">
-                            <Layers className="h-3 w-3" />
-                            {modifierCount} {modifierCount === 1 ? "group" : "groups"}
-                          </span>
-                          <span className="text-[13px] text-zinc-500 dark:text-zinc-400 truncate max-w-[140px]">
-                            {item.modifiers.map((m) => m.name).filter(Boolean).join(", ")}
-                          </span>
-                        </div>
-                      )}
-                    </TableCell>
-
-                    {/* Availability toggle */}
-                    <TableCell>
-                      <Switch
-                        aria-label={`${item.name}: ${item.isAvailable ? "available, tap to hide" : "hidden, tap to make available"}`}
-                        checked={item.isAvailable}
-                        onCheckedChange={() => toggleMenuAvailability(item.id)}
-                      />
-                    </TableCell>
-
-                    {/* Actions */}
-                    <TableCell className="text-right">
-                      <button
-                        onClick={() => setEditingDish({ ...item, modifiers: item.modifiers || [] })}
-                        title="Edit dish details & modifiers"
-                        className="p-1.5 rounded-lg hover:bg-zinc-200/80 dark:hover:bg-zinc-800 text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-
-              {filtered.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={7} className="h-48 text-center">
-                    <div className="flex flex-col items-center justify-center text-zinc-500">
-                      <UtensilsCrossed className="h-8 w-8 mb-2 text-zinc-500" />
-                      <p className="text-sm font-semibold text-slate-700 dark:text-zinc-300">{emptyMenu.title}</p>
-                      <p className="text-xs text-zinc-500 mt-1 max-w-sm">
-                        {emptyMenu.text}
-                      </p>
-                      <Button
-                        size="sm"
-                        onClick={() => {
-                          setSearch("")
-                          setCategoryFilter("all")
-                        }}
-                        variant="outline"
-                        className="mt-3 text-xs border-slate-300 dark:border-zinc-700 text-slate-700 dark:text-zinc-300"
-                      >
-                        Clear Filters
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-
-          {/* Mobile Dishes Cards */}
-          <div className="block md:hidden divide-y divide-zinc-200/80 dark:divide-zinc-800/80">
+        {filtered.length === 0 ? (
+          <EmptyState
+            tone={menuLoadFailed && menuItems.length === 0 ? "care" : "quiet"}
+            icon={menuLoadFailed && menuItems.length === 0 ? undefined : UtensilsCrossed}
+            title={emptyMenu.title}
+            action={menuItems.length > 0 ? <Button variant="secondary" onClick={() => { setSearch(""); setCategoryFilter("all") }}>Show all dishes</Button> : !menuLoading && !menuLoadFailed && <Button onClick={startAdding}><Plus className="h-[18px] w-[18px]" /> Add your first dish</Button>}
+          >
+            {emptyMenu.text}
+          </EmptyState>
+        ) : (
+          <ul className="divide-y divide-line rounded-3xl bg-surface-low px-4 sm:px-5">
             {filtered.map((item) => {
-              const catName = categoryNameMap[item.categoryId] || item.categoryId
-              const modifierCount = item.modifiers?.length || 0
-
+              const choices = (item.modifiers ?? []).map((m) => m.name).filter(Boolean)
               return (
-                <div key={item.id} className="p-4 space-y-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-start gap-2.5">
-                      <span className="text-2xl mt-0.5">{item.imageUrl}</span>
-                      <div className="space-y-0.5">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <div
-                            className={cn(
-                              "w-3 h-3 rounded-md border-2 flex items-center justify-center shrink-0",
-                              item.isVeg ? "border-emerald-500" : "border-rose-500"
-                            )}
-                          >
-                            <div className={cn("w-1 h-1 rounded-full", item.isVeg ? "bg-emerald-500" : "bg-rose-500")} />
-                          </div>
-                          <span className="font-bold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-1">
-                            {item.name}
-                            {item.isPopular && <Star className="h-3 w-3 text-amber-500 fill-current" />}
-                          </span>
-                        </div>
-                        <p className="text-xs text-zinc-500 line-clamp-2">{item.description}</p>
-                      </div>
-                    </div>
-
-                    <span className="px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-[13px] text-zinc-600 dark:text-zinc-400 font-medium shrink-0">
-                      {catName}
-                    </span>
+                <li key={item.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 lg:flex-nowrap">
+                  <DishPlate name={item.name} className={cn("h-14 w-14", !item.isAvailable && "opacity-45 grayscale")} />
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-2 text-[17px] font-semibold leading-[22px]">
+                      <VegMark veg={item.isVeg} /><span className="min-w-0 break-words">{item.name}</span>
+                      {item.isPopular && <Star aria-label="Popular" className="h-4 w-4 shrink-0 fill-haldi text-haldi" />}
+                    </p>
+                    {item.description && <p className="line-clamp-2 text-[15px] leading-5 text-ink-2 lg:line-clamp-1">{item.description}</p>}
+                    {choices.length > 0 && <p className="line-clamp-1 text-sm leading-5 text-ink-2">Choices: {choices.join(", ")}</p>}
                   </div>
-
-                  {modifierCount > 0 && (
-                    <div className="flex items-center gap-1 text-[13px] text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/20">
-                      <Layers className="h-3 w-3 shrink-0" />
-                      <span className="font-semibold">{modifierCount} modifier{modifierCount > 1 ? "s" : ""}:</span>
-                      <span className="truncate text-zinc-600 dark:text-zinc-400">
-                        {item.modifiers.map((m) => m.name).filter(Boolean).join(", ")}
-                      </span>
-                    </div>
-                  )}
-
-                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-zinc-100 dark:border-zinc-800/60">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs text-zinc-500 font-medium">Price:</span>
-                      {/* the phone card edits the price in place too (the editor used to exist only in the desktop table) */}
-                      {editingPrice?.id === item.id ? (
-                        <input
-                          type="number"
-                          inputMode="decimal"
-                          aria-label={`Price of ${item.name}`}
-                          className="w-24 min-h-10 bg-white dark:bg-zinc-800 border border-emerald-500 rounded-lg px-2 text-base text-zinc-900 dark:text-zinc-100 focus:outline-none"
-                          value={editingPrice.value}
-                          onChange={(e) => setEditingPrice({ id: item.id, value: e.target.value })}
-                          onBlur={() => handleSavePrice(item.id)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") handleSavePrice(item.id)
-                            if (e.key === "Escape") setEditingPrice(null)
-                          }}
-                          autoFocus
-                        />
-                      ) : (
-                      <button
-                        type="button"
-                        onClick={() => setEditingPrice({ id: item.id, value: String(item.price) })}
-                        className="min-h-10 font-bold text-sm text-zinc-900 dark:text-white tabular-nums flex items-center gap-1 bg-zinc-100 dark:bg-zinc-800/80 px-2.5 rounded-md border border-zinc-200 dark:border-zinc-700"
-                      >
-                        {inr(item.price)}
-                        <Pencil className="h-2.5 w-2.5 text-zinc-400" />
-                      </button>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[13px] text-zinc-500">{item.isAvailable ? "On the menu" : "Sold out"}</span>
-                        <Switch
-                          aria-label={`${item.name}: ${item.isAvailable ? "available, tap to hide" : "hidden, tap to make available"}`}
-                          checked={item.isAvailable}
-                          onCheckedChange={() => toggleMenuAvailability(item.id)}
-                        />
-                      </div>
-
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setEditingDish({ ...item, modifiers: item.modifiers || [] })}
-                        className="h-8 text-xs px-2.5 border-zinc-200 dark:border-zinc-700"
-                      >
-                        <Pencil className="h-3 w-3 mr-1" />
-                        Edit
-                      </Button>
+                  <p className="hidden w-36 shrink-0 text-[15px] leading-5 text-ink-2 lg:block">{categoryNameMap[item.categoryId] || "No category"}</p>
+                  <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
+                    {editingPrice?.id === item.id ? (
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        aria-label={`Price of ${item.name}`}
+                        className="h-11 w-24 rounded-[14px] px-3 text-right text-base tabular-nums"
+                        value={editingPrice.value}
+                        onChange={(e) => setEditingPrice({ id: item.id, value: e.target.value })}
+                        onBlur={() => handleSavePrice(item.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") handleSavePrice(item.id)
+                          if (e.key === "Escape") setEditingPrice(null)
+                        }}
+                        autoFocus
+                      />
+                    ) : (
+                      <button type="button" title="Change the price" aria-label={`${inr(item.price)}, change the price of ${item.name}`} onClick={() => setEditingPrice({ id: item.id, value: String(item.price) })} className="-ml-3 min-h-11 min-w-20 rounded-full px-3 text-left sm:text-right text-[17px] font-semibold tabular-nums underline decoration-line underline-offset-4 hover:bg-surface-mid sm:ml-0">{inr(item.price)}</button>
+                    )}
+                    <div className="flex items-center gap-2">
+                      <span className={cn("flex w-[104px] items-center justify-end gap-1.5 text-sm font-semibold", item.isAvailable ? "text-ink-2" : "text-ink")}>{!item.isAvailable && <ToneShape tone="quiet" />}{item.isAvailable ? "On the menu" : "Sold out"}</span>
+                      <Switch aria-label={`${item.name}: ${item.isAvailable ? "available, tap to hide" : "hidden, tap to make available"}`} checked={item.isAvailable} onCheckedChange={() => toggleMenuAvailability(item.id)} />
+                      <Button variant="ghost" size="icon" title="Change this dish" aria-label={`Edit ${item.name}`} onClick={() => setEditingDish({ ...item, modifiers: item.modifiers || [] })}><Pencil className="h-5 w-5" /></Button>
                     </div>
                   </div>
-                </div>
+                </li>
               )
             })}
-
-            {filtered.length === 0 && (
-              <div className="py-12 px-4 text-center text-zinc-500 space-y-2">
-                <UtensilsCrossed className="h-8 w-8 mx-auto text-zinc-500" />
-                <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{emptyMenu.title}</p>
-                <p className="text-xs text-zinc-500 max-w-xs mx-auto">
-                  {emptyMenu.text}
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
+          </ul>
+        )}
       </div>
 
-      {/* Add New Category Dialog */}
+      {/* Categories */}
       <Dialog open={showCategoryDialog} onOpenChange={setShowCategoryDialog}>
-        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md w-full">
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Menu categories</DialogTitle>
+            <DialogTitle>Categories</DialogTitle>
+            <DialogDescription>Guests see them as tabs on the menu, in this order.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <div className="space-y-5">
             {categories.length > 0 && (
-              <ul className="max-h-56 space-y-1.5 overflow-y-auto rounded-xl border border-slate-200 dark:border-zinc-800 p-2">
+              <ul className="max-h-72 divide-y divide-line overflow-y-auto">
                 {categories.map((c) => {
                   const count = menuItems.filter((m) => m.categoryId === c.id).length
                   return (
-                    <li key={c.id} className="flex items-center gap-2">
+                    <li key={c.id} className="flex min-h-14 flex-wrap items-center gap-x-1 gap-y-1 py-1.5">
                       {renaming?.id === c.id ? (
                         <>
-                          <Input value={renaming.name} onChange={(e) => setRenaming({ id: c.id, name: e.target.value })} onKeyDown={(e) => e.key === "Enter" && void handleRenameCategory()} autoFocus className="h-10" aria-label={`Rename ${c.name}`} />
-                          <Button size="sm" disabled={busyAction || !renaming.name.trim()} onClick={() => void handleRenameCategory()} className="h-10 bg-emerald-600 text-white hover:bg-emerald-500">Save</Button>
-                          <Button size="sm" variant="ghost" onClick={() => setRenaming(null)} className="h-10 text-zinc-400">Cancel</Button>
+                          <Input value={renaming.name} onChange={(e) => setRenaming({ id: c.id, name: e.target.value })} onKeyDown={(e) => e.key === "Enter" && void handleRenameCategory()} autoFocus className="min-w-0 flex-1" aria-label={`Rename ${c.name}`} />
+                          <Button variant="secondary" disabled={busyAction || !renaming.name.trim()} onClick={() => void handleRenameCategory()}>Save</Button>
+                          <Button variant="ghost" onClick={() => setRenaming(null)}>Cancel</Button>
                         </>
                       ) : (
                         <>
-                          <span className="min-w-0 flex-1 truncate px-2 text-sm">{c.name} <span className="text-xs text-zinc-500">· {count} dish{count === 1 ? "" : "es"}</span></span>
-                          <Button size="sm" variant="ghost" onClick={() => setRenaming({ id: c.id, name: c.name })} className="h-10 text-zinc-400 hover:text-slate-900 dark:hover:text-white">Rename</Button>
-                          <Button size="sm" variant="ghost" disabled={busyAction || count > 0} title={count > 0 ? "Move or delete its dishes first" : undefined} onClick={() => void handleDeleteCategory(c.id, c.name)} className="h-10 text-rose-400 hover:text-rose-300 disabled:opacity-30">Delete</Button>
+                          <span className="min-w-0 flex-1 break-words text-base font-semibold">{c.name} <span className="block text-sm font-normal text-ink-2">{count} {count === 1 ? "dish" : "dishes"}</span></span>
+                          <Button variant="ghost" className="px-3" onClick={() => setRenaming({ id: c.id, name: c.name })}>Rename</Button>
+                          <Button variant="ghost" className="px-3 text-kokum" disabled={busyAction || count > 0} title={count > 0 ? "Move or delete its dishes first" : undefined} onClick={() => void handleDeleteCategory(c.id, c.name)}>Delete</Button>
                         </>
                       )}
                     </li>
@@ -776,29 +474,13 @@ export function AdminMenuPage() {
               </ul>
             )}
             <div>
-              <label className="text-xs font-semibold text-zinc-400 block mb-1.5">New category name</label>
-              <Input
-                placeholder="e.g., Cold Beverages, Chai & Snacks, Desserts"
-                value={newCategoryName}
-                onChange={(e) => setNewCategoryName(e.target.value)}
-                autoFocus
-              />
-              <p className="text-[13px] text-zinc-500 mt-1">
-                Categories group dishes on both customer digital menus and kitchen tickets.
-              </p>
+              <label htmlFor="new-category" className="mb-1.5 block text-[15px] font-semibold">New category</label>
+              <Input id="new-category" placeholder="Cold drinks, desserts" value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setShowCategoryDialog(false)} className="text-zinc-400">
-              Cancel
-            </Button>
-            <Button
-              className="bg-emerald-600 hover:bg-emerald-500 text-white"
-              disabled={!newCategoryName.trim() || isSubmittingCategory}
-              onClick={handleCreateCategory}
-            >
-              {isSubmittingCategory ? "Creating..." : "Create Category"}
-            </Button>
+            <Button variant="ghost" onClick={() => setShowCategoryDialog(false)}>Close</Button>
+            <Button disabled={!newCategoryName.trim() || isSubmittingCategory} onClick={handleCreateCategory}>{isSubmittingCategory ? "Adding…" : "Add category"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -813,228 +495,34 @@ export function AdminMenuPage() {
         />
       )}
       <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
-        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-xl w-full max-h-[90dvh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Add New Dish</DialogTitle>
-          </DialogHeader>
-
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-semibold text-zinc-400 block mb-1.5">Dish Name *</label>
-                <Input
-                  placeholder="e.g., Misal Pav"
-                  value={newDish.name}
-                  onChange={(e) => setNewDish({ ...newDish, name: e.target.value })}
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-zinc-400 block mb-1.5">Emoji Icon</label>
-                <Input
-                  placeholder="🍲"
-                  value={newDish.imageUrl}
-                  onChange={(e) => setNewDish({ ...newDish, imageUrl: e.target.value })}
-                  className="text-center text-xl"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="text-xs font-semibold text-zinc-400 block mb-1.5">Description</label>
-              <Input
-                placeholder="Spicy sprouted moth bean curry topped with farsan & lemon..."
-                value={newDish.description}
-                onChange={(e) => setNewDish({ ...newDish, description: e.target.value })}
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-semibold text-zinc-400 block mb-1.5">Base Price (₹) *</label>
-                <Input
-                  type="number"
-                  placeholder="120"
-                  value={newDish.price}
-                  onChange={(e) => setNewDish({ ...newDish, price: e.target.value })}
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-zinc-400 block mb-1.5">Category *</label>
-                <Select
-                  value={newDish.categoryId}
-                  onValueChange={(v) => setNewDish({ ...newDish, categoryId: v })}
-                  options={categoryOpts}
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="text-xs font-semibold text-zinc-400 block mb-1.5">Dietary Type</label>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setNewDish({ ...newDish, isVeg: true })}
-                  className={cn(
-                    "flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-sm font-medium transition-all",
-                    newDish.isVeg
-                      ? "border-emerald-500 bg-emerald-500/15 text-emerald-400"
-                      : "border-slate-300 dark:border-zinc-700 text-zinc-500 hover:border-slate-400 dark:hover:border-zinc-600"
-                  )}
-                >
-                  <Leaf className="h-3.5 w-3.5" />
-                  Vegetarian
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setNewDish({ ...newDish, isVeg: false })}
-                  className={cn(
-                    "flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-sm font-medium transition-all",
-                    !newDish.isVeg
-                      ? "border-rose-500 bg-rose-500/15 text-rose-400"
-                      : "border-slate-300 dark:border-zinc-700 text-zinc-500 hover:border-slate-400 dark:hover:border-zinc-600"
-                  )}
-                >
-                  <Drumstick className="h-3.5 w-3.5" />
-                  Non-Veg
-                </button>
-              </div>
-            </div>
-
-            {/* Modifiers Builder */}
-            <ModifierBuilder
-              modifiers={newDish.modifiers}
-              onChange={(mods) => setNewDish({ ...newDish, modifiers: mods })}
-            />
-          </div>
-
+        <DialogContent className="sm:max-w-xl">
+          <DialogHeader><DialogTitle>Add a dish</DialogTitle></DialogHeader>
+          <DishFields dish={newDish} onChange={setNewDish} categories={categoryOpts} />
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setShowAddDialog(false)} className="text-zinc-400">
-              Cancel
-            </Button>
-            <Button
-              className="bg-emerald-600 hover:bg-emerald-500 text-white"
-              onClick={handleCreateDish}
-              disabled={busyAction || !newDish.name.trim() || !newDish.price}
-            >
-              Add Dish
-            </Button>
+            <Button variant="ghost" onClick={() => setShowAddDialog(false)}>Cancel</Button>
+            <Button onClick={handleCreateDish} disabled={busyAction || !newDish.name.trim() || !newDish.price}>Add dish</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Edit Dish Dialog */}
       {editingDish && (
-        <Dialog open={Boolean(editingDish)} onOpenChange={(open) => !open && setEditingDish(null)}>
-          <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-xl w-full max-h-[90dvh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>Edit Dish Details</DialogTitle>
-            </DialogHeader>
-
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-semibold text-zinc-400 block mb-1.5">Dish Name *</label>
-                  <Input
-                    value={editingDish.name}
-                    onChange={(e) => setEditingDish({ ...editingDish, name: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-zinc-400 block mb-1.5">Emoji Icon</label>
-                  <Input
-                    value={editingDish.imageUrl}
-                    onChange={(e) => setEditingDish({ ...editingDish, imageUrl: e.target.value })}
-                    className="text-center text-xl"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-zinc-400 block mb-1.5">Description</label>
-                <Input
-                  value={editingDish.description}
-                  onChange={(e) => setEditingDish({ ...editingDish, description: e.target.value })}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-semibold text-zinc-400 block mb-1.5">Base Price (₹) *</label>
-                  <Input
-                    type="number"
-                    value={String(editingDish.price)}
-                    onChange={(e) => setEditingDish({ ...editingDish, price: parseFloat(e.target.value) || 0 })}
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-zinc-400 block mb-1.5">Category *</label>
-                  <Select
-                    value={editingDish.categoryId}
-                    onValueChange={(v) => setEditingDish({ ...editingDish, categoryId: v })}
-                    options={categoryOpts}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-zinc-400 block mb-1.5">Dietary Type</label>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setEditingDish({ ...editingDish, isVeg: true })}
-                    className={cn(
-                      "flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-sm font-medium transition-all",
-                      editingDish.isVeg
-                        ? "border-emerald-500 bg-emerald-500/15 text-emerald-400"
-                        : "border-slate-300 dark:border-zinc-700 text-zinc-500 hover:border-slate-400 dark:hover:border-zinc-600"
-                    )}
-                  >
-                    <Leaf className="h-3.5 w-3.5" />
-                    Vegetarian
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditingDish({ ...editingDish, isVeg: false })}
-                    className={cn(
-                      "flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-sm font-medium transition-all",
-                      !editingDish.isVeg
-                        ? "border-rose-500 bg-rose-500/15 text-rose-400"
-                        : "border-slate-300 dark:border-zinc-700 text-zinc-500 hover:border-slate-400 dark:hover:border-zinc-600"
-                    )}
-                  >
-                    <Drumstick className="h-3.5 w-3.5" />
-                    Non-Veg
-                  </button>
-                </div>
-              </div>
-
-              {/* Modifiers Builder */}
-              <ModifierBuilder
-                modifiers={editingDish.modifiers || []}
-                onChange={(mods) => setEditingDish({ ...editingDish, modifiers: mods })}
-              />
-            </div>
-
+        <Dialog open onOpenChange={(open) => { if (!open) { setEditingDish(null); setConfirmDeleteDish(false) } }}>
+          <DialogContent className="sm:max-w-xl">
+            <DialogHeader><DialogTitle>Change a dish</DialogTitle></DialogHeader>
+            <DishFields dish={editingDish} onChange={setEditingDish} categories={categoryOpts} parsePrice />
             <DialogFooter className="flex-wrap items-center">
               {confirmDeleteDish ? (
-                <div className="mr-auto flex items-center gap-2 text-sm">
-                  <span className="text-rose-300">Delete this dish?</span>
-                  <Button size="sm" disabled={busyAction} onClick={() => void handleDeleteDish()} className="h-10 bg-rose-600 text-white hover:bg-rose-500">Yes, delete</Button>
-                  <Button size="sm" variant="ghost" onClick={() => setConfirmDeleteDish(false)} className="h-10 text-zinc-400">No</Button>
+                <div className="mr-auto flex flex-wrap items-center gap-2 text-[15px] font-semibold">
+                  Delete this dish?
+                  <Button variant="destructive" disabled={busyAction} onClick={() => void handleDeleteDish()}>Yes, delete</Button>
+                  <Button variant="ghost" onClick={() => setConfirmDeleteDish(false)}>Keep it</Button>
                 </div>
               ) : (
-                <Button variant="ghost" onClick={() => setConfirmDeleteDish(true)} className="mr-auto h-10 text-rose-400 hover:text-rose-300">Delete dish</Button>
+                <Button variant="ghost" onClick={() => setConfirmDeleteDish(true)} className="mr-auto px-3 text-kokum">Delete dish</Button>
               )}
-              <Button variant="ghost" onClick={() => { setEditingDish(null); setConfirmDeleteDish(false) }} className="text-zinc-400">
-                Cancel
-              </Button>
-              <Button
-                className="bg-emerald-600 hover:bg-emerald-500 text-white"
-                onClick={handleSaveEditedDish}
-                disabled={busyAction}
-              >
-                Save Changes
-              </Button>
+              <Button variant="ghost" onClick={() => { setEditingDish(null); setConfirmDeleteDish(false) }}>Cancel</Button>
+              <Button onClick={handleSaveEditedDish} disabled={busyAction}>Save changes</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>

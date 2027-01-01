@@ -519,6 +519,9 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   box-shadow: none;
 }
 
+/* A choice that is not chosen: an outline inside the shape, so nothing moves when it is picked */
+.edge { box-shadow: inset 0 0 0 1.5px var(--line); }
+
 /* ScrollRow: fade the clipped edge(s) of a horizontally scrolling strip */
 .scroll-row { scrollbar-width: none; }
 .scroll-row::-webkit-scrollbar { display: none; }

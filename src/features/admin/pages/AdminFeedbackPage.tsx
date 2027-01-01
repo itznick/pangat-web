@@ -125,7 +125,6 @@ export function AdminFeedbackPage() {
   return (
     <PageShell>
       <PageHeader
-        crumb="Feedback & Ratings"
         title="Feedback & ratings"
         actions={
           <>

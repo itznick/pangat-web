@@ -2,14 +2,13 @@ import { lazy, Suspense, useEffect, useState } from "react"
 import { toast } from "@/components/ui/toast"
 import { api, errMsg } from "@/lib/api"
 import { LimitOverrideDialog, isLimitRefusal, useCanOverrideLimits } from "@/components/console/LimitOverrideDialog"
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb"
+import { PageHeader, PageShell } from "@/components/console/PageHeader"
+import { FilterChips } from "@/components/ui/chips"
+import { TableTile } from "../components/TableTile"
+import { nameOf, placeOf } from "@/lib/tableName"
+import { EmptyState } from "@/components/ui/empty"
+import { Banner, KnownStatus, ORDER_STATUS, PAYMENT_STATUS, TABLE_STATUS } from "@/components/ui/status"
+import { inr } from "@/lib/money"
 import {
   Dialog,
   DialogContent,
@@ -21,43 +20,14 @@ import {
 import { useAdminStore } from "@/stores/useAdminStore"
 import { useAuthStore } from "@/stores/useAuthStore"
 import { useBilling } from "@/features/subscriptions/billing"
-import { QrCode, RefreshCw, RotateCcwKey, LayoutGrid, CheckCircle2, Plus, Trash2, Loader2, AlertCircle, Printer } from "lucide-react"
+import { QrCode, RefreshCw, RotateCcwKey, LayoutGrid, Plus, Trash2, Loader2, Printer } from "lucide-react"
 import { cn, isSameTableNumber } from "@/lib/utils"
 import type { TableStatus } from "@/types/domain"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 const QrKitModal = lazy(() => import("../components/qr/QrKitModal").then((m) => ({ default: m.QrKitModal })))
 
-const STATUS_CONFIG: Record<TableStatus, { label: string; bg: string; border: string; text: string; badge: string }> = {
-  VACANT: {
-    label: "Vacant",
-    bg: "bg-white dark:bg-zinc-900/70 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/50 ",
-    border: "border-zinc-200 dark:border-zinc-800",
-    text: "text-zinc-700 dark:text-zinc-300 font-bold",
-    badge: "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700",
-  },
-  OCCUPIED: {
-    label: "Seated / to pay",
-    bg: "bg-rose-50/50 dark:bg-rose-950/20 hover:bg-rose-50/80 dark:hover:bg-rose-950/30 ",
-    border: "border-rose-200 dark:border-rose-900/40",
-    text: "text-rose-700 dark:text-rose-300 font-bold",
-    badge: "bg-rose-100 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-500/30",
-  },
-  PREPPING: {
-    label: "Prepping",
-    bg: "bg-amber-50/50 dark:bg-amber-950/20 hover:bg-amber-50/80 dark:hover:bg-amber-950/30 ",
-    border: "border-amber-200 dark:border-amber-900/40",
-    text: "text-amber-700 dark:text-amber-300 font-bold",
-    badge: "bg-amber-100 dark:bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-500/30",
-  },
-  SERVED: {
-    label: "Served / Paid",
-    bg: "bg-emerald-50/50 dark:bg-emerald-950/20 hover:bg-emerald-50/80 dark:hover:bg-emerald-950/30 ",
-    border: "border-emerald-200 dark:border-emerald-900/40",
-    text: "text-emerald-700 dark:text-emerald-300 font-bold",
-    badge: "bg-emerald-100 dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30",
-  },
-}
+/** T1, T01, OD02: a bare number is shown as a table number */
 
 export function AdminTablesPage() {
   const tables = useAdminStore((s) => s.tables)
@@ -68,7 +38,6 @@ export function AdminTablesPage() {
   const fetchDashboardData = useAdminStore((s) => s.fetchDashboardData)
 
   const [filterStatus, setFilterStatus] = useState<TableStatus | "all">("all")
-  const [notification, setNotification] = useState<string | null>(null)
   const [isRefreshing, setIsRefreshing] = useState(false)
 
   const currentOutlet = useAuthStore((s) => s.currentOutlet)
@@ -147,6 +116,7 @@ export function AdminTablesPage() {
   const [addError, setAddError] = useState<string | null>(null)
 
   // Delete Table Modal / Confirmation state
+  const [openId, setOpenId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
 
   const filtered = filterStatus === "all" ? effectiveTables : effectiveTables.filter((t) => t.status === filterStatus)
@@ -160,8 +130,7 @@ export function AdminTablesPage() {
   }
 
   const showNotification = (msg: string) => {
-    setNotification(msg)
-    setTimeout(() => setNotification(null), 3000)
+    toast.success(msg)
   }
 
   const handleStatusChange = async (tableId: string, tableNumber: string, status: TableStatus) => {
@@ -169,7 +138,7 @@ export function AdminTablesPage() {
     const table = tables.find((t) => t.id === tableId)
     const hasOpenOrder = activeOrders.some((o) => isSameTableNumber(o.tableNumber, table?.tableNumber) && o.orderStatus !== "COMPLETED" && o.orderStatus !== "CANCELLED")
     if (hasOpenOrder) {
-      toast.info(`Table ${tableNumber} has an open order, so its status follows that order. Settle or cancel the order to free the table.`)
+      toast.info(`Table ${tableNumber} has an open order, so its status follows that order. Mark the order paid or cancel it to free the table.`)
       return
     }
     if (status === "PREPPING" || status === "SERVED") {
@@ -177,7 +146,7 @@ export function AdminTablesPage() {
       return
     }
     await updateTableStatus(tableId, status)
-    showNotification(`Table ${tableNumber} updated to ${status}`)
+    showNotification(status === "VACANT" ? `Table ${tableNumber} is free` : `Table ${tableNumber} is held for seated guests`)
   }
 
   const handleRefresh = async () => {
@@ -221,7 +190,7 @@ export function AdminTablesPage() {
     try {
       const created = await addTable(newTableNum.trim())
       setAddModalOpen(false)
-      showNotification(`Table ${created.tableNumber} created successfully!`)
+      showNotification(`Table ${created.tableNumber} added`)
     } catch (err) {
       setLimitRefused(isLimitRefusal(err, "tables") ? (err.details as { limit?: number; current?: number }) : null)
       setAddError(errMsg(err, "Failed to create table"))
@@ -245,317 +214,149 @@ export function AdminTablesPage() {
     }
   }
 
+  const openOrdersOf = (tableNumber: string) => activeOrders.filter((o) => isSameTableNumber(o.tableNumber, tableNumber) && o.orderStatus !== "COMPLETED" && o.orderStatus !== "CANCELLED")
+  const open = effectiveTables.find((t) => t.id === openId)
+  const openOrders = open ? openOrdersOf(open.tableNumber) : []
+
   return (
-    <div className="flex flex-col min-h-full overflow-auto bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
-      {/* Page header */}
-      <div className="sticky top-0 z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between px-4 sm:px-6 py-4 bg-white/95 dark:bg-zinc-950/95 border-b border-zinc-200 dark:border-zinc-800 gap-3">
-        <div>
-          <Breadcrumb>
-            <BreadcrumbList>
-              <BreadcrumbItem><BreadcrumbLink>Admin</BreadcrumbLink></BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem><BreadcrumbPage>Floor & Tables</BreadcrumbPage></BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
-          <h1 className="text-xl font-semibold text-zinc-900 dark:text-zinc-100 mt-1">Floor & Table Management</h1>
-        </div>
-
-        <div className="flex items-center gap-2 sm:gap-3 flex-wrap w-full sm:w-auto justify-start sm:justify-end">
-          {notification && (
-            <span className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-lg animate-in fade-in">
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              {notification}
-            </span>
-          )}
-
-          <Button
-            size="sm"
-            onClick={() => setBatchPrintOpen(true)}
-            variant="outline"
-            className="flex-1 sm:flex-none gap-1.5 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-semibold cursor-pointer min-h-10"
-          >
-            <Printer className="h-3.5 w-3.5" />
-            <span>Print All QRs</span>
-          </Button>
-
-          {tableLimit > 0 && (
-            <span className={cn("self-center text-xs font-medium tabular-nums", atTableLimit ? "text-amber-600 dark:text-amber-300" : "text-zinc-500")}>
-              {tablesLoadFailed ? "–" : tables.length} of {tableLimit} tables
-              {atTableLimit && !canOverride && (
-                <> · <a href="/admin/subscription" className="underline underline-offset-2">Upgrade</a></>
-              )}
-            </span>
-          )}
-          {canEditFloor && (
-          <Button
-            size="sm"
-            onClick={handleOpenAddModal}
-            disabled={atTableLimit && !canOverride}
-            title={atTableLimit && !canOverride ? "Your plan's table limit is reached. Upgrade to add more." : undefined}
-            className="flex-1 sm:flex-none gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs min-h-10"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Add Table</span>
-          </Button>
-          )}
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleRefresh}
-            disabled={isRefreshing}
-            className="gap-2 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 text-xs min-h-10"
-          >
-            <RefreshCw className={cn("h-3.5 w-3.5", isRefreshing && "animate-spin")} />
-            <span>Refresh</span>
-          </Button>
-        </div>
-      </div>
-
-      <div className="flex-1 p-4 sm:p-6 space-y-5">
-        {/* Status filter pills */}
-        <div className="flex items-center gap-2 flex-wrap">
-          {(["all", "VACANT", "OCCUPIED", "PREPPING", "SERVED"] as const).map((status) => (
-            <button
-              key={status}
-              onClick={() => setFilterStatus(status)}
-              className={cn(
-                "px-3 py-1.5 rounded-full text-xs font-semibold border transition-all duration-200 capitalize cursor-pointer min-h-10",
-                filterStatus === status
-                  ? "bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-900 dark:border-zinc-100 "
-                  : "bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:border-zinc-300 dark:hover:border-zinc-700 hover:text-zinc-900 dark:hover:text-zinc-200 "
-              )}
-            >
-              {status === "all" ? "All Tables" : STATUS_CONFIG[status].label}
-              <span className="ml-1.5 text-[13px] opacity-70">
-                ({tablesLoadFailed ? "–" : counts[status]})
-              </span>
-            </button>
-          ))}
-        </div>
-
-        {oldCards && (
-          <div role="status" data-testid="old-cards" className="flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-500/30 dark:bg-amber-500/[0.07] sm:flex-row sm:items-center">
-            <QrCode className="hidden h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300 sm:block" />
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">Print new QR cards for your tables</p>
-              <p className="mt-0.5 text-sm leading-snug text-amber-900/80 dark:text-amber-100/80">Each table now has its own secure code, so nobody can order for another table by editing the link. Your old cards still open the menu but can’t take table orders.</p>
-            </div>
-            <div className="flex shrink-0 flex-wrap gap-2">
-              <Button size="sm" onClick={() => setBatchPrintOpen(true)} className="min-h-10 bg-emerald-600 text-xs font-semibold text-white hover:bg-emerald-500"><Printer className="mr-1.5 h-3.5 w-3.5" /> Print all cards</Button>
-              <Button size="sm" variant="outline" onClick={() => void confirmNewCards()} className="min-h-10 text-xs font-semibold">New cards are placed</Button>
-            </div>
-          </div>
+    <PageShell>
+      <PageHeader
+        title="Floor"
+        sub={tableLimit > 0 && (
+          <span>
+            {tablesLoadFailed ? "–" : tables.length} of {tableLimit} tables in your plan
+            {atTableLimit && !canOverride && <>. <a href="/admin/subscription" className="font-semibold text-leaf underline underline-offset-2">Get more tables</a></>}
+          </span>
         )}
-
-        {/* Table grid */}
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-3 sm:gap-4">
-          {filtered.map((table) => {
-            const config = STATUS_CONFIG[table.status]
-            const displayName =
-              /^\d+$/.test(table.tableNumber) ? `T${table.tableNumber}` : table.tableNumber
-            const isOutdoor = displayName.toUpperCase().startsWith("OD")
-
-            return (
-              <div
-                key={table.id}
-                className={cn(
-                  "rounded-2xl border p-4 flex flex-col justify-between gap-3.5 transition-all duration-200 relative group ",
-                  config.bg,
-                  config.border
-                )}
-              >
-                {/* Top: Table Identifier, Delete Button, and Status Badge */}
-                <div className="space-y-2.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <span className={cn("text-2xl font-bold tabular-nums block leading-tight", config.text)}>
-                        {displayName}
-                      </span>
-                      <span className="text-[13px] font-semibold text-zinc-500 block mt-0.5">
-                        {isOutdoor ? "Outdoor Table" : "Indoor Table"}
-                      </span>
-                    </div>
-
-                    {canEditFloor && (
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(table.id, displayName)}
-                      disabled={deletingId === table.id}
-                      className="md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 flex h-9 w-9 items-center justify-center -mr-2 -mt-2 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-all cursor-pointer"
-                      title="Delete table"
-                      aria-label={`Delete table ${displayName}`}
-                    >
-                      {deletingId === table.id ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin text-rose-400" />
-                      ) : (
-                        <Trash2 className="h-3.5 w-3.5" />
-                      )}
-                    </button>
-                    )}
-                  </div>
-
-                  <div className="flex items-center">
-                    <span className={cn(
-                      "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[13px] font-bold",
-                      config.badge
-                    )}>
-                      <span className="w-1.5 h-1.5 rounded-full bg-current opacity-80" />
-                      {config.label}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Middle: Prominent Full-Width QR Code Button */}
-                <button
-                  type="button"
-                  onClick={() => setSelectedQrTable(table.tableNumber)}
-                  className="w-full py-2 px-3 rounded-xl text-xs font-bold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 hover:text-emerald-300 border border-emerald-500/30 hover:border-emerald-500/50 transition-all cursor-pointer flex items-center justify-center gap-2 group/qr"
-                  title={`View, download and print QR code standee for ${displayName}`}
-                >
-                  <QrCode className="h-4 w-4 shrink-0 text-emerald-400 transition-transform group-hover/qr:scale-110" />
-                  <span className="truncate">QR code &amp; tent</span>
-                </button>
-                {canEditFloor && table.qrToken && (
-                  <button
-                    type="button"
-                    onClick={() => void handleRenewQr(table.id, table.tableNumber)}
-                    disabled={renewingId === table.id}
-                    title="Use this if the card was lost, or someone is ordering with a photo of it"
-                    aria-label={`New QR code for table ${displayName}`}
-                    className="-my-1.5 inline-flex min-h-9 items-center gap-1.5 self-start text-[13px] font-semibold text-zinc-500 underline-offset-2 hover:text-zinc-900 hover:underline disabled:opacity-60 dark:text-zinc-400 dark:hover:text-zinc-100"
-                  >
-                    {renewingId === table.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <RotateCcwKey className="h-3 w-3" />}
-                    Card lost or copied? New code
-                  </button>
-                )}
-
-                {/* Bottom: Quick status change selector */}
-                <div className="space-y-1">
-                  <label className="text-[13px] font-semibold text-zinc-500 block">
-                    Update Status
-                  </label>
-                  <select
-                    className="text-xs bg-white dark:bg-zinc-900 hover:bg-zinc-100/70 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 focus:border-emerald-500 rounded-xl px-2.5 py-1.5 text-zinc-900 dark:text-zinc-200 cursor-pointer focus:outline-none focus:ring-1 focus:ring-emerald-500 w-full font-medium transition-colors "
-                    value={table.status}
-                    onChange={(e) => handleStatusChange(table.id, displayName, e.target.value as TableStatus)}
-                  >
-                    <option value="VACANT">Vacant</option>
-                    <option value="OCCUPIED">Seated · to pay</option>
-                    <option value="PREPPING">Prepping</option>
-                    <option value="SERVED">Served · settled</option>
-                  </select>
-                </div>
-              </div>
-            )
-          })}
-        </div>
-
-        {filtered.length === 0 && (
-          <div className="py-20 flex flex-col items-center justify-center text-center bg-white dark:bg-zinc-900/50 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-8 ">
-            <LayoutGrid className="h-10 w-10 text-zinc-500 mb-3" />
-            <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-300">{tablesLoadFailed ? "Your tables could not be loaded" : "No tables found"}</h3>
-            <p className="text-xs text-zinc-500 mt-1 max-w-sm">
-              {tablesLoadFailed
-                ? "Nothing has been deleted. Check your connection and press Refresh."
-                : tables.length === 0
-                ? "No tables configured for this outlet yet. Click 'Add Table' above to generate your first table."
-                : "No tables currently match this filter. Select 'All Tables' to view the complete floor plan."}
-            </p>
-            {tablesLoadFailed ? null : tables.length === 0 ? (
-              canEditFloor && (
-              <Button
-                size="sm"
-                onClick={handleOpenAddModal}
-                className="mt-4 text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-semibold"
-              >
-                <Plus className="h-3.5 w-3.5 mr-1" />
-                Add Your First Table
-              </Button>
-              )
-            ) : (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setFilterStatus("all")}
-                className="mt-4 text-xs border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300"
-              >
-                Show All Tables
+        actions={
+          <>
+            <Button variant="ghost" size="icon" onClick={handleRefresh} disabled={isRefreshing} aria-label="Refresh" title="Refresh">
+              <RefreshCw className={cn("h-5 w-5", isRefreshing && "animate-spin")} />
+            </Button>
+            <Button variant="secondary" onClick={() => setBatchPrintOpen(true)}><Printer className="h-[18px] w-[18px]" /> Print QR cards</Button>
+            {canEditFloor && (
+              <Button onClick={handleOpenAddModal} disabled={atTableLimit && !canOverride} title={atTableLimit && !canOverride ? "Your plan's table limit is reached. Upgrade to add more." : undefined}>
+                <Plus className="h-[18px] w-[18px]" /> Add table
               </Button>
             )}
-          </div>
+          </>
+        }
+      />
+
+      <div className="flex-1 space-y-4 p-4 sm:px-6">
+        <FilterChips
+          label="Show tables"
+          value={filterStatus}
+          onChange={setFilterStatus}
+          chips={(["all", "VACANT", "OCCUPIED", "PREPPING", "SERVED"] as const).map((v) => ({ value: v, label: v === "all" ? "All" : TABLE_STATUS[v].label, count: tablesLoadFailed ? "–" : counts[v] }))}
+        />
+
+        {oldCards && (
+          <Banner
+            tone="care"
+            icon={QrCode}
+            data-testid="old-cards"
+            title="Print new QR cards for your tables"
+            actions={
+              <>
+                <Button onClick={() => setBatchPrintOpen(true)}>Print QR cards</Button>
+                <Button variant="ghost" onClick={() => void confirmNewCards()}>New cards are placed</Button>
+              </>
+            }
+          >
+            Each table now has its own secure code, so nobody can order for another table by editing the link. Your old cards still open the menu but can’t take table orders.
+          </Banner>
+        )}
+
+        {/* The floor: each tile says whose turn it is. Tap one for its order, QR card and everything else. */}
+        <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(168px,1fr))] sm:gap-3">
+          {filtered.map((table) => {
+            return (
+              <li key={table.id}>
+                <TableTile tableNumber={table.tableNumber} status={table.status} orders={openOrdersOf(table.tableNumber)} onOpen={() => setOpenId(table.id)} />
+              </li>
+            )
+          })}
+        </ul>
+
+        {filtered.length === 0 && (
+          <EmptyState
+            tone={tablesLoadFailed ? "care" : "quiet"}
+            icon={tablesLoadFailed ? undefined : LayoutGrid}
+            title={tablesLoadFailed ? "Your tables could not be loaded" : tables.length === 0 ? "No tables yet" : "No table is in this state right now"}
+            action={
+              tablesLoadFailed ? <Button onClick={handleRefresh} disabled={isRefreshing}>Try again</Button>
+              : tables.length === 0 ? canEditFloor && <Button onClick={handleOpenAddModal}><Plus className="h-[18px] w-[18px]" /> Add your first table</Button>
+              : <Button variant="secondary" onClick={() => setFilterStatus("all")}>Show all tables</Button>
+            }
+          >
+            {tablesLoadFailed ? "Nothing has been deleted. Check your connection, then try again." : tables.length === 0 ? "Each table gets its own QR card for guests to order with." : null}
+          </EmptyState>
         )}
       </div>
+
+      {/* One table: its order, and what can be done with it */}
+      <Dialog open={Boolean(open)} onOpenChange={(v) => { if (!v) setOpenId(null) }}>
+        {open && (
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="text-[28px] leading-9">{nameOf(open.tableNumber)}</DialogTitle>
+              <DialogDescription>{placeOf(open.tableNumber)} table</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <KnownStatus of={TABLE_STATUS} status={open.status} />
+              {openOrders.map((o) => (
+                <div key={o.id} className="space-y-2 rounded-[20px] bg-surface-mid p-4">
+                  <p className="flex items-baseline justify-between gap-3 text-[17px] font-semibold"><span className="tabular-nums">#{o.id.slice(-3).toUpperCase()}</span><span className="tabular-nums">{inr(o.totalAmount)}</span></p>
+                  <p className="text-[15px] leading-[22px] text-ink-2">{o.items.map((i) => `${i.quantity} × ${i.name}`).join(", ")}</p>
+                  <div className="flex flex-wrap gap-1.5"><KnownStatus of={ORDER_STATUS} status={o.orderStatus} /><KnownStatus of={PAYMENT_STATUS} status={o.paymentStatus} /></div>
+                </div>
+              ))}
+              {openOrders.length === 0 && (
+                <Button size="lg" className="w-full" onClick={() => { void handleStatusChange(open.id, nameOf(open.tableNumber), open.status === "VACANT" ? "OCCUPIED" : "VACANT"); setOpenId(null) }}>
+                  {open.status === "VACANT" ? "Guests are seated" : "Free this table"}
+                </Button>
+              )}
+              <div className="-mx-2 flex flex-col items-stretch">
+                <Button variant="ghost" className="justify-start px-3" onClick={() => { setOpenId(null); setSelectedQrTable(open.tableNumber) }}><QrCode className="h-5 w-5" /> QR card: see, download, print</Button>
+                {canEditFloor && open.qrToken && (
+                  <Button variant="ghost" className="justify-start px-3" title="Use this if the card was lost, or someone is ordering with a photo of it" disabled={renewingId === open.id} onClick={() => { setOpenId(null); void handleRenewQr(open.id, open.tableNumber) }}>
+                    {renewingId === open.id ? <Loader2 className="h-5 w-5 animate-spin" /> : <RotateCcwKey className="h-5 w-5" />} Card lost or copied? Make a new code
+                  </Button>
+                )}
+                {canEditFloor && (
+                  <Button variant="ghost" className="justify-start px-3 text-kokum" disabled={deletingId === open.id} onClick={() => { void handleDelete(open.id, nameOf(open.tableNumber)).then(() => setOpenId(null)) }}>
+                    {deletingId === open.id ? <Loader2 className="h-5 w-5 animate-spin" /> : <Trash2 className="h-5 w-5" />} Delete table
+                  </Button>
+                )}
+              </div>
+            </div>
+          </DialogContent>
+        )}
+      </Dialog>
 
       {/* Add Table Dialog */}
       <Dialog open={addModalOpen} onOpenChange={setAddModalOpen}>
-        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 p-6 ">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-base font-semibold text-zinc-900 dark:text-white flex items-center gap-2">
-              <Plus className="h-4 w-4 text-emerald-500" />
-              Add Floor Table
-            </DialogTitle>
-            <DialogDescription className="text-xs text-zinc-500 dark:text-zinc-400">
-              Create a new physical or virtual table. A unique diner QR code will be generated automatically.
-            </DialogDescription>
+            <DialogTitle>Add a table</DialogTitle>
+            <DialogDescription>It gets its own QR card, ready to print.</DialogDescription>
           </DialogHeader>
-
-          <form onSubmit={handleConfirmAdd} className="space-y-4 pt-2">
+          <form onSubmit={handleConfirmAdd} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
-                Table Identifier
-              </label>
-              <Input
-                value={newTableNum}
-                onChange={(e) => setNewTableNum(e.target.value.toUpperCase())}
-                placeholder="e.g. T13, OD05, VIP1"
-                className="bg-zinc-50 dark:bg-zinc-950 border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-white tabular-nums text-sm font-bold"
-                autoFocus
-                required
-              />
-              <p className="text-[13px] text-zinc-500 mt-1">
-                Tip: Use <strong>T01-T99</strong> for indoor tables, or <strong>OD01-OD99</strong> for outdoor seating.
-              </p>
+              <label htmlFor="new-table" className="mb-1.5 block text-[15px] font-semibold">Table name</label>
+              <Input id="new-table" value={newTableNum} onChange={(e) => setNewTableNum(e.target.value.toUpperCase())} placeholder="T13, OD05, VIP1" autoFocus required aria-describedby="new-table-help" />
+              <p id="new-table-help" className="mt-1.5 text-sm leading-5 text-ink-2">T for indoor tables, OD for outdoor ones.</p>
             </div>
-
-            {addError && (
-              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 shrink-0 text-rose-500" />
-                <span>{addError}</span>
-              </div>
-            )}
-
+            {addError && <Banner tone="stop" title="Table not added">{addError}</Banner>}
             {limitRefused && canOverride && (
-              <Button type="button" variant="outline" size="sm" onClick={() => setOverrideOpen(true)} className="w-full border-amber-400/60 text-amber-700 dark:text-amber-300" data-testid="override-open">
+              <Button type="button" variant="ghost" onClick={() => setOverrideOpen(true)} className="w-full" data-testid="override-open">
                 Exceed plan limit (audited exception)…
               </Button>
             )}
-
-            <DialogFooter className="gap-2 sm:gap-0 pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setAddModalOpen(false)}
-                className="border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                size="sm"
-                disabled={isAdding || !newTableNum.trim()}
-                className="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold"
-              >
-                {isAdding ? (
-                  <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
-                    Adding...
-                  </>
-                ) : (
-                  "Create Table"
-                )}
-              </Button>
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setAddModalOpen(false)}>Cancel</Button>
+              <Button type="submit" disabled={isAdding || !newTableNum.trim()}>{isAdding ? <><Loader2 className="h-[18px] w-[18px] animate-spin" /> Adding…</> : "Add table"}</Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -590,6 +391,6 @@ export function AdminTablesPage() {
       />
         </Suspense>
       )}
-    </div>
+    </PageShell>
   )
 }

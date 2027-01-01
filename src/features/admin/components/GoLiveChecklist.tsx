@@ -1,9 +1,9 @@
 import * as React from "react"
 import { useNavigate } from "react-router"
-import { AlertCircle, CheckCircle2, Circle, Loader2, Rocket } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Banner, ToneShape } from "@/components/ui/status"
 import { api, errMsg, type GoLiveReadiness } from "@/lib/api"
 import { toast } from "@/components/ui/toast"
-import { cn } from "@/lib/utils"
 import { goLiveSummary } from "@/lib/goLive"
 
 /**
@@ -15,7 +15,7 @@ export function GoLiveChecklist({ outletId, role }: { outletId: string; role?: s
   const [data, setData] = React.useState<GoLiveReadiness | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const [busy, setBusy] = React.useState<string | null>(null)
-  const [open, setOpen] = React.useState(true)
+  const [showDone, setShowDone] = React.useState(false)
 
   // reload trigger: bump to re-read; the read itself lives inside the effect so state is only set after the response arrives
   const [reloadKey, setReloadKey] = React.useState(0)
@@ -41,61 +41,47 @@ export function GoLiveChecklist({ outletId, role }: { outletId: string; role?: s
     }
   }
 
-  if (error) return <p role="alert" className="rounded-xl border border-amber-500/40 bg-amber-100 dark:bg-amber-500/10 px-4 py-3 text-xs text-amber-900 dark:text-amber-200">{error} <button className="underline" onClick={load}>Try again</button></p>
+  if (error) return <Banner tone="care" role="alert" title={error} actions={<Button variant="ghost" onClick={load}>Try again</Button>} />
   if (!data) return null
   // Once everything required is genuinely done the checklist has done its job: don't keep occupying the dashboard
   if (data.ready) return null
-  const showAll = open
+  const steps = data.steps.filter((s) => showDone || s.status !== "DONE")
 
   return (
-    <section aria-label="Go-live checklist" data-testid="go-live" className="rounded-2xl border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/[0.04] p-4 sm:p-5">
-      <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-3 text-left">
-        <Rocket className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-        <div className="flex-1 min-w-0">
-          <h2 className="text-sm font-bold text-zinc-900 dark:text-white">Before you serve your first guest</h2>
-          <p className="text-xs text-zinc-600 dark:text-zinc-400">{goLiveSummary(data.steps)}</p>
+    <section aria-label="Go-live checklist" data-testid="go-live" className="rounded-3xl bg-surface-low p-5">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="min-w-[240px] flex-1">
+          <h2 className="font-heading text-xl font-semibold leading-[26px]">Before you serve your first guest</h2>
+          <p className="text-[15px] leading-[22px] text-ink-2">{goLiveSummary(data.steps)}</p>
         </div>
-        <span className="text-xs text-zinc-600 dark:text-zinc-500">{showAll ? "Hide" : "Show"}</span>
-      </button>
-      <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800" aria-hidden>
-        <div className="h-full bg-emerald-500 transition-all" style={{ width: `${Math.round((data.done / Math.max(1, data.total)) * 100)}%` }} />
+        <div className="-ml-3 flex flex-wrap sm:ml-0">
+          <Button variant="ghost" className="px-3" onClick={load}>Check again</Button>
+          {data.done > 0 && <Button variant="ghost" className="px-3" aria-expanded={showDone} onClick={() => setShowDone((v) => !v)}>{showDone ? "Hide done steps" : "Show done steps"}</Button>}
+        </div>
+      </div>
+      <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-surface-high" aria-hidden>
+        <div className="h-full rounded-full bg-leaf transition-[width]" style={{ width: `${Math.round((data.done / Math.max(1, data.total)) * 100)}%` }} />
       </div>
 
-      {showAll && (
-        <ul className="mt-4 space-y-2.5">
-          {data.steps.map((s) => {
-            const Icon = s.status === "DONE" ? CheckCircle2 : s.status === "ATTENTION" ? AlertCircle : Circle
+      <ul className="mt-2 divide-y divide-line">
+          {steps.map((s) => {
             const attestKey = s.confirmKey
             return (
-              <li key={s.key} data-step={s.key} data-status={s.status} className="flex items-start gap-3 rounded-xl border border-zinc-200 dark:border-zinc-800/80 bg-white dark:bg-zinc-950/40 p-3">
-                <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", s.status === "DONE" ? "text-emerald-600 dark:text-emerald-400" : s.status === "ATTENTION" ? "text-amber-600 dark:text-amber-400" : "text-zinc-500")} />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{s.label}{!s.required && <>{" "}<span className="ml-1 text-[13px] font-normal text-zinc-600 dark:text-zinc-500">(optional)</span></>}</p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">{s.hint}</p>
-                  {s.confirmedAt && <p className="mt-0.5 text-[13px] text-zinc-600 dark:text-zinc-500">Confirmed by you on {new Date(s.confirmedAt).toLocaleDateString("en-IN")}</p>}
+              <li key={s.key} data-step={s.key} data-status={s.status} className="flex flex-wrap items-center gap-x-3.5 gap-y-2 py-3.5">
+                <ToneShape tone={s.status === "DONE" ? "good" : s.status === "ATTENTION" ? "care" : "quiet"} className="h-8 w-8" />
+                <div className="min-w-[200px] flex-1">
+                  <p className="text-base font-semibold leading-[22px]">{s.label}{!s.required && <span className="font-normal text-ink-2"> (optional)</span>}</p>
+                  <p className="text-[15px] leading-5 text-ink-2">{s.hint}</p>
+                  {s.confirmedAt && <p className="text-sm leading-5 text-ink-2">You confirmed this on {new Date(s.confirmedAt).toLocaleDateString("en-IN")}</p>}
                 </div>
-                <div className="flex shrink-0 flex-col items-end gap-1.5">
-                  {s.status !== "DONE" && s.source === "AUTO" && (
-                    <button type="button" onClick={() => navigate(s.link)} className="min-h-9 rounded-lg border border-zinc-300 dark:border-zinc-700 px-3 text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:border-zinc-500">Open</button>
-                  )}
-                  {s.source === "MANUAL" && attestKey && canEdit && (s.confirmedAt || s.status !== "DONE") && (
-                    <button
-                      type="button"
-                      disabled={busy === attestKey}
-                      onClick={() => void attest(attestKey, !s.confirmedAt)}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-emerald-600/60 px-3 text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600/10 disabled:opacity-50"
-                    >
-                      {busy === attestKey && <Loader2 className="h-3 w-3 animate-spin" />}
-                      {s.confirmedAt ? "Undo" : "I have done this"}
-                    </button>
-                  )}
-                </div>
+                {s.status !== "DONE" && s.source === "AUTO" && <Button variant="ghost" onClick={() => navigate(s.link)} aria-label={`Open: ${s.label}`}>Open</Button>}
+                {s.source === "MANUAL" && attestKey && canEdit && (s.confirmedAt || s.status !== "DONE") && (
+                  <Button variant={s.confirmedAt ? "ghost" : "secondary"} disabled={busy === attestKey} onClick={() => void attest(attestKey, !s.confirmedAt)}>{busy === attestKey ? "Saving…" : s.confirmedAt ? "Undo" : "I have done this"}</Button>
+                )}
               </li>
             )
           })}
-        </ul>
-      )}
-      <button type="button" onClick={load} className="mt-2 inline-flex min-h-8 items-center px-1 text-[13px] text-zinc-600 dark:text-zinc-500 underline">Refresh</button>
+      </ul>
     </section>
   )
 }

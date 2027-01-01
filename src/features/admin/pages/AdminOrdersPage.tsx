@@ -11,49 +11,17 @@ import { useState, useMemo } from "react"
 import { toast } from "@/components/ui/toast"
 import { TimeAgo } from "@/components/TimeAgo"
 import { errMsg } from "@/lib/api"
-import { ScrollRow } from "@/components/ui/ScrollRow"
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb"
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from "@/components/ui/table"
-import {
-  Dialog,
-  DialogContent,
-} from "@/components/ui/dialog"
+import { PageHeader } from "@/components/console/PageHeader"
+import { FilterChips, ViewTabs } from "@/components/ui/chips"
+import { EmptyState } from "@/components/ui/empty"
+import { Banner, KnownStatus, ORDER_STATUS, PAYMENT_STATUS } from "@/components/ui/status"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { useAdminStore } from "@/stores/useAdminStore"
 import { useAuthStore } from "@/stores/useAuthStore"
 import { api } from "@/lib/api"
-import {
-  Search,
-  CheckCircle2,
-  Clock,
-  XCircle,
-  Check,
-  Archive,
-  Receipt,
-  Calendar,
-  Printer,
-  RotateCcw,
-  Star,
-  MessageSquare,
-  ShoppingBag,
-  Bike,
-  Utensils,
-} from "lucide-react"
+import { Bike, Check, MapPin, MessageSquare, Printer, Receipt, ReceiptIndianRupee, Search, ShoppingBag, Star, Utensils, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { PaymentStatus, Order, OrderType } from "@/types/domain"
 
@@ -72,47 +40,10 @@ function formatDateTime(dateInput: Date | string | undefined): string {
 }
 
 
-const PAYMENT_CONFIG: Record<
-  PaymentStatus,
-  { label: string; color: string; bg: string; icon: typeof CheckCircle2 }
-> = {
-  PAID: {
-    label: "Settled / Paid",
-    color: "text-emerald-700 dark:text-emerald-400",
-    bg: "bg-emerald-500/10 border-emerald-500/25",
-    icon: CheckCircle2,
-  },
-  PENDING: {
-    label: "Payment Pending",
-    color: "text-amber-700 dark:text-amber-400",
-    bg: "bg-amber-500/10 border-amber-500/25",
-    icon: Clock,
-  },
-  FAILED: {
-    label: "Failed",
-    color: "text-rose-700 dark:text-rose-400",
-    bg: "bg-rose-500/10 border-rose-500/25",
-    icon: XCircle,
-  },
-  REFUND_PENDING: {
-    label: "Refund Pending",
-    color: "text-amber-700 dark:text-amber-400",
-    bg: "bg-amber-500/10 border-amber-500/25",
-    icon: Clock,
-  },
-  PARTIALLY_REFUNDED: {
-    label: "Partially Refunded",
-    color: "text-purple-700 dark:text-purple-400",
-    bg: "bg-purple-500/10 border-purple-500/25",
-    icon: CheckCircle2,
-  },
-  REFUNDED: {
-    label: "Refunded",
-    color: "text-zinc-600 dark:text-zinc-400",
-    bg: "bg-zinc-100 dark:bg-zinc-800/60 border-zinc-200 dark:border-zinc-700",
-    icon: CheckCircle2,
-  },
-}
+const METHOD: Record<string, string> = { UPI_INSTANT: "UPI", ONLINE: "Paid online", COD: "Cash on delivery", PAY_AT_COUNTER: "At the counter" }
+const CANCEL_REASONS = ["Guest left", "Dish sold out", "Wrong table", "Ordered twice"]
+const placeOf = (o: Order) => (o.orderType === "TAKEAWAY" ? "Takeaway" : o.orderType === "DELIVERY" ? "Delivery" : o.tableNumber || "No table")
+const tokenOf = (o: Order | null) => o?.id.slice(-3).toUpperCase() ?? ""
 
 const NO_ORDERS: Order[] = []
 const PAST_PAGE = 100
@@ -250,716 +181,157 @@ export function AdminOrdersPage() {
     window.print()
   }
 
+  const openRefund = (order: Order) => {
+    setRefundOrder(order)
+    const remaining = order.paymentStatus === "PAID" ? 0 : Math.max(0, Number(order.totalAmount || 0) - Number(order.refundAmount || 0))
+    setRefundAmount(remaining > 0 ? remaining.toString() : "")
+    setRefundReason("")
+    setRefundMethod(order.paymentMethod === "ONLINE" ? "RAZORPAY" : "COUNTER_CASH")
+  }
+  const sendOut = async (order: Order) => {
+    try {
+      await api.orders.updateStatus(order.id, "DISPATCHED")
+      refreshActive()
+    } catch (e) {
+      toast.error(errMsg(e, "Could not send this order out. Please try again."))
+    }
+  }
+  const delivered = async (order: Order) => {
+    if (order.paymentStatus === "PENDING") {
+      toast.error("The bill is still unpaid. Mark it paid before completing this delivery.")
+      return
+    }
+    try {
+      await api.orders.updateStatus(order.id, "COMPLETED")
+      refreshActive()
+    } catch (e) {
+      toast.error(errMsg(e, "Could not mark this delivered. Please try again."))
+    }
+  }
+  const isActive = activeTab === "active"
+  const openCount = activeOrders.filter((o) => o.orderStatus !== "COMPLETED" && o.orderStatus !== "CANCELLED").length
+  // one solid button on the screen: the first order that is ready and still has to be paid
+  const firstToPay = isActive ? currentDisplayList.find((o) => canMarkPaid(o) && (o.orderStatus === "READY" || o.orderStatus === "DISPATCHED"))?.id : undefined
+
   return (
-    <div className="flex flex-col h-full overflow-auto bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
-      {/* ── Page Header ───────────────────────────────────────────────────────── */}
-      <div className="sticky top-0 z-10 flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 bg-white/95 dark:bg-zinc-950/95 border-b border-zinc-200 dark:border-zinc-800">
-        <div>
-          <Breadcrumb>
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink className="text-zinc-500 dark:text-zinc-400">Admin</BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbPage className="text-zinc-900 dark:text-zinc-100 font-medium">
-                  Orders & Settlements
-                </BreadcrumbPage>
-              </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
-          <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100 mt-1">Orders & Settlements</h1>
-        </div>
+    <div className="flex h-full flex-col overflow-auto bg-surface text-ink">
+      <PageHeader
+        title="Orders"
+        sub={<span>{isActive ? "Paid, in the orders listed" : "Paid, in the past orders listed"}: <b className="font-semibold tabular-nums text-ink">{inr(totalRevenue)}</b></span>}
+        actions={
+          <ViewTabs
+            label="Which orders"
+            value={activeTab}
+            onChange={setActiveTab}
+            tabs={[{ value: "active", label: "Open", count: openCount }, { value: "archived", label: "Past orders" }]}
+          />
+        }
+      />
 
-        <div className="text-right">
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            {activeTab === "active" ? "Paid, in the orders listed" : "Paid, in the past orders listed"}
-          </p>
-          <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-            {inr(totalRevenue)}
-          </p>
-        </div>
-      </div>
-
-      <div className="flex-1 p-4 sm:p-6 space-y-5">
-        {/* ── Sub-Tab Navigation Header ────────────────────────────────────────── */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-200/80 dark:border-zinc-800/80 pb-4">
-          <div className="flex items-center gap-1.5 p-1 bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl w-fit">
-            <button
-              type="button"
-              onClick={() => setActiveTab("active")}
-              className={cn(
-                "min-h-10 px-3.5 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center gap-2",
-                activeTab === "active"
-                  ? "bg-emerald-600 text-white "
-                  : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
-              )}
-            >
-              <Clock className="w-3.5 h-3.5" />
-              <span>Active ({activeOrders.filter((o) => o.orderStatus !== "COMPLETED" && o.orderStatus !== "CANCELLED").length})</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab("archived")}
-              className={cn(
-                "min-h-10 px-3.5 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center gap-2",
-                activeTab === "archived"
-                  ? "bg-emerald-600 text-white "
-                  : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
-              )}
-            >
-              <Archive className="w-3.5 h-3.5" />
-              <span>Past orders</span>
-            </button>
+      <div className="flex-1 space-y-4 p-4 sm:px-6">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+          <div className="relative w-full sm:w-72">
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-2" />
+            <Input aria-label="Search orders" placeholder="Table, name, dish or order" className="rounded-full pl-12" value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
-
-          {/* Archived Date Filters */}
-          {activeTab === "archived" && (
-            <div className="flex items-center gap-2 text-xs flex-wrap">
-              <div className="flex items-center gap-1.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 px-3 py-1.5 rounded-xl ">
-                <Calendar className="w-3.5 h-3.5 text-zinc-400" />
-                <span className="text-zinc-500 text-[13px]">From:</span>
-                <input
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  className="bg-transparent border-0 text-zinc-900 dark:text-zinc-200 text-xs focus:outline-none"
-                />
-              </div>
-
-              <div className="flex items-center gap-1.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 px-3 py-1.5 rounded-xl ">
-                <Calendar className="w-3.5 h-3.5 text-zinc-400" />
-                <span className="text-zinc-500 text-[13px]">To:</span>
-                <input
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  className="bg-transparent border-0 text-zinc-900 dark:text-zinc-200 text-xs focus:outline-none"
-                />
-              </div>
-
-              {(startDate || endDate) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStartDate("")
-                    setEndDate("")
-                  }}
-                  className="flex h-10 w-10 items-center justify-center text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors cursor-pointer"
-                  title="Clear Dates"
-                  aria-label="Clear dates"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                </button>
-              )}
+          <FilterChips
+            label="Filter by order type"
+            className="min-w-0 max-sm:-mx-4 max-sm:px-4"
+            value={typeFilter}
+            onChange={setTypeFilter}
+            chips={[{ value: "all", label: "All" }, { value: "DINE_IN", label: "Dine-in", icon: Utensils }, { value: "TAKEAWAY", label: "Takeaway", icon: ShoppingBag }, { value: "DELIVERY", label: "Delivery", icon: Bike }]}
+          />
+          <select aria-label="Filter by payment" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as PaymentStatus | "all")} className="h-11 rounded-[14px] px-4 text-[15px] font-semibold">
+            <option value="all">All payments</option>
+            {(["PAID", "PENDING", "FAILED", "REFUND_PENDING", "PARTIALLY_REFUNDED", "REFUNDED"] as const).map((v) => <option key={v} value={v}>{PAYMENT_STATUS[v].label}</option>)}
+          </select>
+          {!isActive && (
+            <div className="flex flex-wrap items-center gap-2 text-[15px] text-ink-2">
+              <label className="flex items-center gap-2">From <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="h-11 rounded-[14px] px-3 text-[15px] text-ink" /></label>
+              <label className="flex items-center gap-2">to <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="h-11 rounded-[14px] px-3 text-[15px] text-ink" /></label>
             </div>
           )}
+          {hasFilters && <Button variant="ghost" onClick={clearFilters} className="px-3"><X className="h-[18px] w-[18px]" /> Clear</Button>}
         </div>
 
-        {/* ── Search & Status Filters ──────────────────────────────────────────── */}
-        <div className="flex flex-col gap-3">
-          <div className="relative w-full sm:max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
-            <Input
-              aria-label="Search orders"
-              placeholder="Search order ID, table number, item..."
-              className="pl-9 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 text-xs h-9 rounded-xl w-full"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-
-          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-            {/* Order Type Filter */}
-            <ScrollRow aria-label="Filter by order type" className="-mx-4 flex items-center gap-2 px-4 sm:mx-0 sm:flex-wrap sm:px-0 sm:overflow-visible">
-            {(["all", "DINE_IN", "TAKEAWAY", "DELIVERY"] as const).map((t) => (
-              <button
-                key={t}
-                type="button"
-                aria-pressed={typeFilter === t}
-                onClick={() => setTypeFilter(t)}
-                className={cn(
-                  "shrink-0 whitespace-nowrap px-3 py-1.5 sm:py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer flex items-center gap-1.5 min-h-10",
-                  typeFilter === t
-                    ? "bg-emerald-600 border-emerald-600 text-white "
-                    : "bg-white dark:bg-zinc-900/60 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:border-zinc-300 dark:hover:border-zinc-700 hover:text-zinc-900 dark:hover:text-zinc-200"
-                )}
-              >
-                {t === "all" ? (
-                  "All Types"
-                ) : t === "DINE_IN" ? (
-                  <><Utensils className="h-3 w-3" /> Dine-In</>
-                ) : t === "TAKEAWAY" ? (
-                  <><ShoppingBag className="h-3 w-3" /> Takeaway</>
-                ) : (
-                  <><Bike className="h-3 w-3" /> Delivery</>
-                )}
-              </button>
-            ))}
-            </ScrollRow>
-
-            <div className="hidden sm:block w-[1px] h-5 bg-zinc-200 dark:bg-zinc-800 mx-1" />
-
-            {/* Payment Filter */}
-            <ScrollRow aria-label="Filter by payment status" className="-mx-4 flex items-center gap-2 px-4 sm:mx-0 sm:flex-wrap sm:px-0 sm:overflow-visible">
-            {(["all", "PAID", "PENDING", "FAILED", "REFUND_PENDING", "PARTIALLY_REFUNDED", "REFUNDED"] as const).map((s) => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={statusFilter === s}
-                onClick={() => setStatusFilter(s)}
-                className={cn(
-                  "shrink-0 whitespace-nowrap px-3 py-1.5 sm:py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer min-h-10",
-                  statusFilter === s
-                    ? "bg-emerald-600 border-emerald-600 text-white "
-                    : "bg-white dark:bg-zinc-900/60 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:border-zinc-300 dark:hover:border-zinc-700 hover:text-zinc-900 dark:hover:text-zinc-200"
-                )}
-              >
-                {s === "all" ? "All Payments" : PAYMENT_CONFIG[s]?.label ?? s}
-              </button>
-            ))}
-            </ScrollRow>
-          </div>
-        </div>
-
-        {/* ── Orders Table / Mobile Cards ─────────────────────────────────────── */}
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 overflow-hidden ">
-          <Table className="hidden 2xl:table">
-            <TableHeader>
-              <TableRow className="border-b border-zinc-200/80 dark:border-zinc-800/80 hover:bg-transparent">
-                <TableHead className="text-zinc-500 dark:text-zinc-400 font-semibold text-xs">Order ID</TableHead>
-                <TableHead className="text-zinc-500 dark:text-zinc-400 font-semibold text-xs">Placed Date & Time</TableHead>
-                <TableHead className="text-zinc-500 dark:text-zinc-400 font-semibold text-xs">Fulfillment / Table</TableHead>
-                <TableHead className="text-zinc-500 dark:text-zinc-400 font-semibold text-xs">Items</TableHead>
-                <TableHead className="text-zinc-500 dark:text-zinc-400 font-semibold text-xs">Payment Method</TableHead>
-                <TableHead className="text-zinc-500 dark:text-zinc-400 font-semibold text-xs">Status</TableHead>
-                <TableHead className="text-zinc-500 dark:text-zinc-400 font-semibold text-xs">Settled At</TableHead>
-                <TableHead className="text-zinc-500 dark:text-zinc-400 font-semibold text-xs">Total (₹)</TableHead>
-                <TableHead className="text-right text-zinc-500 dark:text-zinc-400 font-semibold text-xs">Action</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {currentDisplayList.map((order) => {
-                const payment = PAYMENT_CONFIG[order.paymentStatus] || PAYMENT_CONFIG.PENDING
-                const PayIcon = payment.icon
-
-                const paymentMethod = order.paymentMethod || "UPI_INSTANT"
-                const settlementTime = order.settledAt
-                  ? formatDateTime(order.settledAt)
-                  : order.paymentStatus === "PAID"
-                  ? formatDateTime(order.createdAt)
-                  : "—"
-
-                return (
-                  <TableRow
-                    key={order.id}
-                    className="border-b border-zinc-200/70 dark:border-zinc-800/60 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/50 transition-colors"
-                  >
-                    <TableCell>
-                      <span className="tabular-nums text-xs text-zinc-700 dark:text-zinc-300 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700/60 px-2 py-0.5 rounded-full font-semibold">
-                        #{order.id.slice(-6)}
-                      </span>
-                    </TableCell>
-
-                    <TableCell>
-                      <div>
-                        <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-200">
-                          {formatDateTime(order.createdAt)}
-                        </p>
-                        <p className="text-[13px] text-zinc-500">
-                          <TimeAgo value={order.createdAt} />
-                        </p>
-                      </div>
-                    </TableCell>
-
-                    <TableCell>
-                      {order.orderType === "TAKEAWAY" ? (
-                        <span className="font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/25 text-xs inline-flex items-center gap-1.5">
-                          <ShoppingBag className="h-3.5 w-3.5" />
-                          <span>{order.customerName || "Takeaway"}</span>
-                        </span>
-                      ) : order.orderType === "DELIVERY" ? (
-                        <div className="flex flex-col gap-0.5">
-                          <span className="font-semibold text-purple-700 dark:text-purple-300 bg-purple-500/10 px-2.5 py-1 rounded-lg border border-purple-500/25 text-xs inline-flex items-center gap-1.5 w-fit">
-                            <Bike className="h-3.5 w-3.5" />
-                            <span>{order.customerName || "Delivery"}</span>
-                          </span>
-                          {order.deliveryAddress && (
-                            <span className="text-[13px] text-zinc-500 truncate max-w-[150px]">
-                              {order.deliveryAddress}
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="font-semibold text-zinc-800 dark:text-zinc-200 bg-zinc-100 dark:bg-zinc-800 px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 text-xs inline-flex items-center gap-1.5">
-                          <Utensils className="h-3.5 w-3.5 text-zinc-400" />
-                          <span>Table {order.tableNumber || "—"}</span>
-                        </span>
-                      )}
-                    </TableCell>
-
-                    <TableCell>
-                      <div className="flex flex-col gap-0.5 max-w-[200px]">
-                        {order.items.map((item, i) => (
-                          <span key={i} className="text-xs text-zinc-700 dark:text-zinc-300 truncate">
-                            <strong className="text-emerald-600 dark:text-emerald-400 font-bold">{item.quantity}×</strong>{" "}
-                            {item.name}
-                          </span>
-                        ))}
-                      </div>
-                    </TableCell>
-
-                    <TableCell>
-                      <span
-                        className={cn(
-                          "px-2.5 py-0.5 rounded-full text-[13px] font-semibold border inline-flex items-center gap-1",
-                          paymentMethod === "UPI_INSTANT"
-                            ? "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/25"
-                            : "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/25"
-                        )}
-                      >
-                        {paymentMethod === "UPI_INSTANT" ? "⚡ UPI Instant" : paymentMethod === "ONLINE" ? "💳 Paid online" : paymentMethod === "COD" ? "🛵 Cash on Delivery (COD)" : "🏢 Pay at Counter"}
-                      </span>
-                    </TableCell>
-
-                    <TableCell>
-                      <div
-                        className={cn(
-                          "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[13px] font-semibold",
-                          payment.bg,
-                          payment.color
-                        )}
-                      >
-                        <PayIcon className="h-3 w-3" />
-                        <span>{payment.label}</span>
-                      </div>
-                    </TableCell>
-
-                    <TableCell>
-                      <span className="text-xs text-zinc-500 dark:text-zinc-400 tabular-nums">
-                        {settlementTime}
-                      </span>
-                    </TableCell>
-
-                    <TableCell>
-                      <span className="font-bold text-zinc-900 dark:text-zinc-50 text-sm tabular-nums">
-                        {inr(order.totalAmount)}
-                      </span>
-                    </TableCell>
-
-                    <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-1.5 flex-wrap">
-                        {activeTab === "active" && (
-                          <ServiceChargeToggle order={order} outletRate={currentOutlet?.serviceChargePercentage} role={staffRole} />
-                        )}
-                        {canMarkPaid(order) && activeTab === "active" && (
-                          <button
-                            type="button"
-                            onClick={() => markPaid(order.id)}
-                            disabled={payingId === order.id}
-                            className="inline-flex min-h-9 items-center gap-1 px-2.5 py-1 rounded-lg disabled:opacity-60 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors cursor-pointer "
-                          >
-                            <Check className="h-3 w-3" />
-                            <span>Mark Paid</span>
-                          </button>
-                        )}
-
-                        {canMoveOrders && activeTab === "active" && order.orderType === "DELIVERY" && order.orderStatus === "READY" && (
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              try {
-                                await api.orders.updateStatus(order.id, "DISPATCHED")
-                                refreshActive()
-                              } catch (e) {
-                                toast.error(errMsg(e, "Failed to dispatch order"))
-                              }
-                            }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-600/15 border border-purple-500/30 text-purple-700 dark:text-purple-300 hover:bg-purple-600 hover:text-white text-xs font-semibold transition-colors cursor-pointer"
-                            title="Dispatch delivery order"
-                          >
-                            <Bike className="h-3 w-3" />
-                            <span>Dispatch</span>
-                          </button>
-                        )}
-
-                        {canMoveOrders && activeTab === "active" && order.orderType === "DELIVERY" && order.orderStatus === "DISPATCHED" && (
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              if (order.paymentStatus === "PENDING") {
-                                toast.error("The bill is still unpaid. Mark it paid before completing this delivery.")
-                                return
-                              }
-                              try {
-                                await api.orders.updateStatus(order.id, "COMPLETED")
-                                refreshActive()
-                              } catch (e) {
-                                toast.error(errMsg(e, "Failed to mark delivered"))
-                              }
-                            }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-white text-xs font-semibold transition-colors cursor-pointer"
-                            title="Mark delivery completed"
-                          >
-                            <CheckCircle2 className="h-3 w-3" />
-                            <span>Delivered</span>
-                          </button>
-                        )}
-
-                        {canMoveOrders && activeTab === "active" && order.orderStatus !== "COMPLETED" && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCancellingOrder(order)
-                              setCancelReason("")
-                            }}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-400 border border-rose-500/20 text-xs font-semibold transition-colors cursor-pointer"
-                            title="Cancel Order"
-                          >
-                            <XCircle className="h-3 w-3" />
-                            <span>Cancel</span>
-                          </button>
-                        )}
-
-                        {showRefund(order) && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setRefundOrder(order)
-                              const remaining = order.paymentStatus === "PAID" ? 0 : Math.max(0, Number(order.totalAmount || 0) - Number(order.refundAmount || 0))
-                              setRefundAmount(remaining > 0 ? remaining.toString() : "")
-                              setRefundReason("")
-                              setRefundMethod(order.paymentMethod === "ONLINE" ? "RAZORPAY" : "COUNTER_CASH")
-                            }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-600/15 hover:bg-purple-600/25 text-purple-700 dark:text-purple-300 border border-purple-500/30 text-xs font-semibold transition-colors cursor-pointer"
-                            title="Process Refund"
-                          >
-                            <RotateCcw className="h-3 w-3" />
-                            <span>Refund</span>
-                          </button>
-                        )}
-
-                        {canMoveOrders && activeTab === "active" && canCloseAsServed(order) && (
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await archiveOrder(order.id)
-                              fetchArchivedOrders()
-                            }}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white border border-zinc-200 dark:border-zinc-700 text-xs font-semibold transition-colors cursor-pointer"
-                            title="Close this order as served"
-                          >
-                            <Check className="h-3 w-3" />
-                            <span>Served</span>
-                          </button>
-                        )}
-
-                        <button
-                          type="button"
-                          onClick={() => setSelectedFeedbackOrder(order)}
-                          className={cn(
-                            "inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-xs font-semibold transition-colors cursor-pointer",
-                            order.feedback
-                              ? "bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20"
-                              : "bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 border-zinc-200 dark:border-zinc-700"
-                          )}
-                          title="View Customer Feedback & Rating"
-                        >
-                          <Star
-                            className={cn(
-                              "h-3 w-3",
-                              order.feedback ? "text-amber-500 fill-amber-500" : "text-zinc-400"
-                            )}
-                          />
-                          <span>{order.feedback ? `${order.feedback.rating}★` : "Feedback"}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setSelectedReceiptOrder(order)}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white border border-zinc-200 dark:border-zinc-700 text-xs font-semibold transition-colors cursor-pointer"
-                          title="View Itemized Receipt Drawer"
-                        >
-                          <Receipt className="h-3.5 w-3.5 text-zinc-400" />
-                          <span>Receipt</span>
-                        </button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-
-              {currentDisplayList.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={9} className="h-48 text-center">
-                    <div className="flex flex-col items-center justify-center text-zinc-500">
-                      <Clock className="h-8 w-8 mb-2 text-zinc-500" />
-                      <p className="text-sm font-semibold text-slate-700 dark:text-zinc-300">
-                        {loadingArchived
-                          ? "Loading past orders…"
-                          : "No orders found in this view"}
-                      </p>
-                      <p className="text-xs text-zinc-500 mt-1 max-w-sm">
-                        {activeTab === "active"
-                          ? hasFilters ? "No open order matches your search or filters." : "New orders appear here as soon as guests place them."
-                    : hasFilters ? "No past order matches your search, filters or dates." : "Orders move here once they are served, delivered or cancelled."}
-                      </p>
-                      {(search || statusFilter !== "all" || typeFilter !== "all" || startDate || endDate) && (
-                        <button
-                          type="button"
-                          onClick={clearFilters}
-                          className="mt-3 min-h-10 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 dark:hover:text-emerald-300 cursor-pointer"
-                        >
-                          Clear All Filters
-                        </button>
-                      )}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-
-          {/* Mobile Orders Cards */}
-          <div className="block 2xl:hidden divide-y divide-zinc-200/80 dark:divide-zinc-800/80">
-            {currentDisplayList.map((order) => {
-              const payment = PAYMENT_CONFIG[order.paymentStatus] || PAYMENT_CONFIG.PENDING
-              const PayIcon = payment.icon
-              const paymentMethod = order.paymentMethod || "UPI_INSTANT"
-
-              return (
-                <div key={order.id} className="p-4 space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="tabular-nums text-xs text-zinc-700 dark:text-zinc-300 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700/60 px-2 py-0.5 rounded-full font-bold">
-                          #{order.id.slice(-6)}
-                        </span>
-                        {order.orderType === "TAKEAWAY" ? (
-                          <span className="font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded-lg border border-amber-500/25 text-[13px] inline-flex items-center gap-1">
-                            <ShoppingBag className="h-3 w-3" />
-                            <span>{order.customerName || "Takeaway"}</span>
-                          </span>
-                        ) : order.orderType === "DELIVERY" ? (
-                          <span className="font-semibold text-purple-700 dark:text-purple-300 bg-purple-500/10 px-2 py-0.5 rounded-lg border border-purple-500/25 text-[13px] inline-flex items-center gap-1">
-                            <Bike className="h-3 w-3" />
-                            <span>{order.customerName || "Delivery"}</span>
-                          </span>
-                        ) : (
-                          <span className="font-semibold text-zinc-800 dark:text-zinc-200 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-lg border border-zinc-200 dark:border-zinc-700 text-[13px] inline-flex items-center gap-1">
-                            <Utensils className="h-3 w-3 text-zinc-400" />
-                            <span>Table {order.tableNumber || "—"}</span>
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[13px] text-zinc-500">
-                        {formatDateTime(order.createdAt)} • <TimeAgo value={order.createdAt} />
-                      </p>
-                    </div>
-
-                    <div className="text-right">
-                      <div className="font-bold text-zinc-900 dark:text-white text-base tabular-nums">
-                        {inr(order.totalAmount)}
-                      </div>
-                      <div
-                        className={cn(
-                          "inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[13px] font-semibold mt-0.5",
-                          payment.bg,
-                          payment.color
-                        )}
-                      >
-                        <PayIcon className="h-2.5 w-2.5" />
-                        <span>{payment.label}</span>
-                      </div>
-                    </div>
+        {currentDisplayList.length === 0 ? (
+          <EmptyState
+            icon={ReceiptIndianRupee}
+            title={!isActive && loadingArchived ? "Loading past orders…" : hasFilters ? "Nothing matches" : isActive ? "No open orders" : "No past orders yet"}
+            action={hasFilters && <Button variant="secondary" onClick={clearFilters}>Show all orders</Button>}
+          >
+            {isActive
+              ? hasFilters ? "No open order matches your search or filters." : "New orders appear here as soon as guests place them."
+              : loadingArchived ? null : hasFilters ? "No past order matches your search, filters or dates." : "Orders move here once they are served, delivered or cancelled."}
+          </EmptyState>
+        ) : (
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))] gap-3">
+            {currentDisplayList.map((order) => (
+              <article key={order.id} data-order-id={order.id} className="flex flex-col gap-3 rounded-3xl bg-surface-low p-5">
+                <div>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h2 className="min-w-0 break-words font-heading text-[22px] font-semibold leading-7">{placeOf(order)}</h2>
+                    <p className="shrink-0 font-heading text-[22px] font-semibold leading-7 tabular-nums">{inr(order.totalAmount)}</p>
                   </div>
-
-                  {/* Delivery address if available */}
-                  {order.orderType === "DELIVERY" && order.deliveryAddress && (
-                    <p className="text-[13px] text-zinc-500 bg-zinc-50 dark:bg-zinc-950 p-2 rounded-lg border border-zinc-200/60 dark:border-zinc-800/60">
-                      📍 {order.deliveryAddress}
-                    </p>
-                  )}
-
-                  {/* Items summary */}
-                  <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200/60 dark:border-zinc-800/60 text-xs space-y-1">
-                    {order.items.map((item, i) => (
-                      <div key={i} className="flex items-center justify-between text-zinc-700 dark:text-zinc-300">
-                        <div className="min-w-0 truncate mr-2">
-                          <strong className="text-emerald-600 dark:text-emerald-400 font-bold">{item.quantity}×</strong>{" "}
-                          <span>{item.name}</span>
-                        </div>
-                        <span className="font-medium text-zinc-900 dark:text-zinc-100 tabular-nums text-[13px]">
-                          ₹{((Number(item.price || 0) + (item.selectedModifiers ?? []).reduce((sum, m) => sum + Number(m.price || 0), 0)) * item.quantity).toFixed(2)}
-                        </span>
-                      </div>
-                    ))}
-                    <div className="pt-1.5 mt-1 border-t border-zinc-200/50 dark:border-zinc-800/50 flex items-center justify-between text-[13px] text-zinc-500">
-                      <span>Method:</span>
-                      <span className="font-semibold text-zinc-700 dark:text-zinc-300">
-                        {paymentMethod === "UPI_INSTANT" ? "⚡ UPI Instant" : paymentMethod === "ONLINE" ? "💳 Online" : paymentMethod === "COD" ? "🛵 COD" : "🏢 Counter"}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Actions Bar */}
-                  <div className="flex items-center gap-1.5 flex-wrap pt-1">
-                    {activeTab === "active" && (
-                      <ServiceChargeToggle order={order} outletRate={currentOutlet?.serviceChargePercentage} role={staffRole} className="min-h-10" />
-                    )}
-                    {canMarkPaid(order) && activeTab === "active" && (
-                      <button
-                        type="button"
-                        onClick={() => markPaid(order.id)}
-                        disabled={payingId === order.id}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold min-h-10 disabled:opacity-60"
-                      >
-                        <Check className="h-3.5 w-3.5" />
-                        <span>Mark Paid</span>
-                      </button>
-                    )}
-
-                    {canMoveOrders && activeTab === "active" && order.orderType === "DELIVERY" && order.orderStatus === "READY" && (
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          try {
-                            await api.orders.updateStatus(order.id, "DISPATCHED")
-                            refreshActive()
-                          } catch (e) {
-                            toast.error(errMsg(e, "Failed to dispatch order"))
-                          }
-                        }}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-purple-600/15 border border-purple-500/30 text-purple-700 dark:text-purple-300 text-xs font-semibold min-h-10"
-                      >
-                        <Bike className="h-3.5 w-3.5" />
-                        <span>Dispatch</span>
-                      </button>
-                    )}
-
-                    {canMoveOrders && activeTab === "active" && order.orderType === "DELIVERY" && order.orderStatus === "DISPATCHED" && (
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          if (order.paymentStatus === "PENDING") {
-                            toast.error("The bill is still unpaid. Mark it paid before completing this delivery.")
-                            return
-                          }
-                          try {
-                            await api.orders.updateStatus(order.id, "COMPLETED")
-                            refreshActive()
-                          } catch (e) {
-                            toast.error(errMsg(e, "Failed to mark delivered"))
-                          }
-                        }}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold min-h-10"
-                      >
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        <span>Delivered</span>
-                      </button>
-                    )}
-
-                    {canMoveOrders && activeTab === "active" && order.orderStatus !== "COMPLETED" && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCancellingOrder(order)
-                          setCancelReason("")
-                        }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20 text-xs font-semibold min-h-10"
-                      >
-                        <XCircle className="h-3.5 w-3.5" />
-                        <span>Cancel</span>
-                      </button>
-                    )}
-
-                    {showRefund(order) && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setRefundOrder(order)
-                          const remaining = order.paymentStatus === "PAID" ? 0 : Math.max(0, Number(order.totalAmount || 0) - Number(order.refundAmount || 0))
-                          setRefundAmount(remaining > 0 ? remaining.toString() : "")
-                          setRefundReason("")
-                          setRefundMethod(order.paymentMethod === "ONLINE" ? "RAZORPAY" : "COUNTER_CASH")
-                        }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-purple-600/15 text-purple-700 dark:text-purple-300 border border-purple-500/30 text-xs font-semibold min-h-10"
-                      >
-                        <RotateCcw className="h-3.5 w-3.5" />
-                        <span>Refund</span>
-                      </button>
-                    )}
-
-                    {canMoveOrders && activeTab === "active" && canCloseAsServed(order) && (
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await archiveOrder(order.id)
-                          fetchArchivedOrders()
-                        }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 text-xs font-semibold min-h-10"
-                      >
-                        <Check className="h-3.5 w-3.5" />
-                        <span>Served</span>
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => setSelectedFeedbackOrder(order)}
-                      className={cn(
-                        "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-semibold min-h-10",
-                        order.feedback
-                          ? "bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-300"
-                          : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700"
-                      )}
-                    >
-                      <Star className={cn("h-3.5 w-3.5", order.feedback ? "text-amber-500 fill-amber-500" : "text-zinc-400")} />
-                      <span>{order.feedback ? `${order.feedback.rating}★` : "Feedback"}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setSelectedReceiptOrder(order)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 text-xs font-semibold min-h-10"
-                    >
-                      <Receipt className="h-3.5 w-3.5 text-zinc-400" />
-                      <span>Receipt</span>
-                    </button>
-                  </div>
+                  <p className="flex flex-wrap gap-x-2 text-sm leading-5 text-ink-2">
+                    <span className="tabular-nums">#{tokenOf(order)}</span>
+                    {isActive ? <span title={formatDateTime(order.createdAt)}><TimeAgo value={order.createdAt} /></span> : <span>{formatDateTime(order.settledAt || order.createdAt)}</span>}
+                    {order.orderType !== "DINE_IN" && order.customerName && <span className="min-w-0 break-words">{order.customerName}</span>}
+                    <span>{METHOD[order.paymentMethod || "UPI_INSTANT"] ?? "At the counter"}</span>
+                  </p>
                 </div>
-              )
-            })}
 
-            {currentDisplayList.length === 0 && (
-              <div className="py-12 px-4 text-center text-zinc-500 space-y-2">
-                <Clock className="h-8 w-8 mx-auto text-zinc-500" />
-                <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">
-                  {loadingArchived ? "Loading past orders…" : "No orders found in this view"}
-                </p>
-                <p className="text-xs text-zinc-500 max-w-xs mx-auto">
-                  {activeTab === "active"
-                    ? hasFilters ? "No open order matches your search or filters." : "New orders appear here as soon as guests place them."
-                    : hasFilters ? "No past order matches your search, filters or dates." : "Orders move here once they are served, delivered or cancelled."}
-                </p>
-                {(search || statusFilter !== "all" || typeFilter !== "all" || startDate || endDate) && (
-                  <button type="button" onClick={clearFilters} className="min-h-10 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                    Clear All Filters
-                  </button>
+                {order.orderType === "DELIVERY" && order.deliveryAddress && (
+                  <p className="flex items-start gap-2 text-[15px] leading-[22px] text-ink-2"><MapPin className="mt-0.5 h-[18px] w-[18px] shrink-0" /><span className="min-w-0 break-words">{order.deliveryAddress}</span></p>
                 )}
-              </div>
-            )}
+
+                <ul className="space-y-1 text-[15px] leading-[22px]">
+                  {order.items.map((item, i) => (
+                    <li key={i} className="flex items-baseline justify-between gap-3">
+                      <span className="min-w-0 break-words"><span className="tabular-nums">{item.quantity} ×</span> {item.name}</span>
+                      <span className="shrink-0 tabular-nums text-ink-2">{inr((Number(item.price || 0) + (item.selectedModifiers ?? []).reduce((sum, m) => sum + Number(m.price || 0), 0)) * item.quantity)}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="flex flex-wrap gap-1.5">
+                  <KnownStatus of={ORDER_STATUS} status={order.orderStatus} />
+                  <KnownStatus of={PAYMENT_STATUS} status={order.paymentStatus} />
+                </div>
+
+                <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
+                  {isActive && canMarkPaid(order) && (
+                    <Button variant={order.id === firstToPay ? "default" : "secondary"} onClick={() => markPaid(order.id)} disabled={payingId === order.id}><Check className="h-[18px] w-[18px]" /> Mark paid</Button>
+                  )}
+                  {canMoveOrders && isActive && order.orderType === "DELIVERY" && order.orderStatus === "READY" && (
+                    <Button variant="secondary" onClick={() => void sendOut(order)}><Bike className="h-[18px] w-[18px]" /> Send out</Button>
+                  )}
+                  {canMoveOrders && isActive && order.orderType === "DELIVERY" && order.orderStatus === "DISPATCHED" && (
+                    <Button variant="secondary" onClick={() => void delivered(order)}>Delivered</Button>
+                  )}
+                  {canMoveOrders && isActive && canCloseAsServed(order) && (
+                    <Button variant="secondary" title="Close this order as served" onClick={async () => { await archiveOrder(order.id); fetchArchivedOrders() }}>Served</Button>
+                  )}
+                  {showRefund(order) && <Button variant="secondary" onClick={() => openRefund(order)}>Refund</Button>}
+                  {isActive && <ServiceChargeToggle order={order} outletRate={currentOutlet?.serviceChargePercentage} role={staffRole} />}
+                  <Button variant="ghost" className="px-3" onClick={() => setSelectedReceiptOrder(order)}><Receipt className="h-[18px] w-[18px]" /> Bill</Button>
+                  {order.feedback && (
+                    <Button variant="ghost" className="px-3" onClick={() => setSelectedFeedbackOrder(order)} aria-label={`Guest rating: ${order.feedback.rating} out of 5`}><Star className="h-[18px] w-[18px] fill-current" /> {order.feedback.rating}</Button>
+                  )}
+                  {canMoveOrders && isActive && order.orderStatus !== "COMPLETED" && (
+                    <Button variant="ghost" className="ml-auto px-3 text-kokum" onClick={() => { setCancellingOrder(order); setCancelReason("") }}>Cancel</Button>
+                  )}
+                </div>
+              </article>
+            ))}
           </div>
-        </div>
+        )}
       </div>
 
       {activeTab === "archived" && archivedOrders.length >= archivedPages * PAST_PAGE && (
-        <div className="px-4 pb-6 text-center text-xs text-zinc-500 sm:px-6">
+        <div className="px-4 pb-6 text-center text-[15px] text-ink-2 sm:px-6">
           <p>Showing the latest {archivedOrders.length} past orders. Search and the total above cover only these.</p>
-          <button type="button" disabled={loadingArchived} onClick={() => { setArchivedPages((n) => n + 1); fetchArchivedOrders() }} className="mt-1 min-h-10 font-semibold text-emerald-700 hover:underline disabled:opacity-50 dark:text-emerald-400">
-            {loadingArchived ? "Loading…" : "Show older orders"}
-          </button>
+          <Button variant="secondary" disabled={loadingArchived} onClick={() => { setArchivedPages((n) => n + 1); fetchArchivedOrders() }} className="mt-2">{loadingArchived ? "Loading…" : "Show older orders"}</Button>
         </div>
       )}
 
@@ -968,258 +340,128 @@ export function AdminOrdersPage() {
         open={Boolean(selectedReceiptOrder)}
         onOpenChange={(open) => !open && setSelectedReceiptOrder(null)}
       >
-        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md w-full bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 p-0 overflow-hidden ">
+        <DialogContent className="overflow-hidden p-0 sm:max-w-md">
           {selectedReceiptOrder && (
             <div className="flex flex-col max-h-[85dvh]">
-              <div className="flex-1 overflow-y-auto bg-zinc-50 dark:bg-zinc-900/60">
+              <div className="flex-1 overflow-y-auto">
                 <WhoOrdered order={selectedReceiptOrder} />
                 <BillView orderId={selectedReceiptOrder.id} footer={resolveOps(currentOutlet?.operations).receiptFooter || undefined} showSetupHints />
               </div>
 
               {/* Receipt Footer Controls */}
-              <div className="p-4 bg-zinc-50 dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
-                <Button
-                  variant="outline"
-                  onClick={() => setSelectedReceiptOrder(null)}
-                  className="text-xs cursor-pointer"
-                >
-                  Close
-                </Button>
-
-                <Button
-                  onClick={handlePrintReceipt}
-                  className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs gap-1.5 cursor-pointer"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Print bill</span>
-                </Button>
+              <div className="flex items-center justify-end gap-2 p-4">
+                <Button variant="ghost" onClick={() => setSelectedReceiptOrder(null)}>Close</Button>
+                <Button onClick={handlePrintReceipt}><Printer className="h-[18px] w-[18px]" /> Print bill</Button>
               </div>
             </div>
           )}
         </DialogContent>
       </Dialog>
 
-      {/* ── Order Customer Feedback Dialog ──────────────────────────────────── */}
-      <Dialog
-        open={Boolean(selectedFeedbackOrder)}
-        onOpenChange={(open) => !open && setSelectedFeedbackOrder(null)}
-      >
-        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md w-full max-h-[90dvh] overflow-y-auto bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 p-0 overflow-hidden ">
-          {selectedFeedbackOrder && (
-            <div className="flex flex-col">
-              {/* Header */}
-              <div className="p-5 bg-zinc-50 dark:bg-zinc-900/80 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500">
-                    <Star className="w-5 h-5 fill-amber-500" />
-                  </div>
-                  <div>
-                    <h2 className="text-base font-bold text-zinc-900 dark:text-white">Diner Feedback & Rating</h2>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                      {selectedFeedbackOrder.tableNumber ? `Table ${selectedFeedbackOrder.tableNumber}` : (selectedFeedbackOrder.customerName || "Takeaway")} • #{selectedFeedbackOrder.id.slice(-6).toUpperCase()}
-                    </p>
-                  </div>
+      {/* ── What the guest said ─────────────────────────────────────────────── */}
+      <Dialog open={Boolean(selectedFeedbackOrder)} onOpenChange={(open) => !open && setSelectedFeedbackOrder(null)}>
+        <DialogContent className="sm:max-w-md">
+          {selectedFeedbackOrder?.feedback && (
+            <>
+              <DialogHeader>
+                <DialogTitle>What the guest said</DialogTitle>
+                <DialogDescription>{placeOf(selectedFeedbackOrder)}, order #{tokenOf(selectedFeedbackOrder)}. {formatDateTime(selectedFeedbackOrder.feedback.submittedAt)}</DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4">
+                <p className="flex items-center gap-3">
+                  <span className="font-heading text-[32px] font-semibold leading-9">{selectedFeedbackOrder.feedback.rating} of 5</span>
+                  <span className="flex gap-0.5" aria-hidden>{[1, 2, 3, 4, 5].map((n) => <Star key={n} className={cn("h-6 w-6", n <= selectedFeedbackOrder.feedback!.rating ? "fill-haldi text-haldi" : "text-line")} />)}</span>
+                </p>
+                {(selectedFeedbackOrder.feedback.tags?.length ?? 0) > 0 && (
+                  <div className="flex flex-wrap gap-1.5">{selectedFeedbackOrder.feedback.tags!.map((tag, i) => <span key={i} className="rounded-full bg-surface-high px-3 py-1 text-sm font-semibold leading-5">{tag}</span>)}</div>
+                )}
+                <p className="flex items-start gap-2.5 text-base leading-6"><MessageSquare className="mt-0.5 h-5 w-5 shrink-0 text-ink-2" />{selectedFeedbackOrder.feedback.comment ? `“${selectedFeedbackOrder.feedback.comment}”` : <span className="text-ink-2">They left no comment.</span>}</p>
+              </div>
+              <DialogFooter><Button variant="secondary" onClick={() => setSelectedFeedbackOrder(null)}>Close</Button></DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Cancel an order ─────────────────────────────────────────────────── */}
+      <Dialog open={Boolean(cancellingOrder)} onOpenChange={(open) => !open && setCancellingOrder(null)}>
+        <DialogContent className="sm:max-w-md">
+          {cancellingOrder && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{cancellingOrder.paymentStatus === "PAID" ? "Cancel a paid order?" : `Cancel order #${tokenOf(cancellingOrder)}?`}</DialogTitle>
+                <DialogDescription>{placeOf(cancellingOrder)}{cancellingOrder.customerName ? `, ${cancellingOrder.customerName}` : ""}. Your reason is kept in the activity log.</DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4">
+                {cancellingOrder.paymentStatus === "PAID" && <Banner tone="care" title={`${inr(cancellingOrder.totalAmount)} was already paid`}>A refund will be set up. You then return the money.</Banner>}
+                <div role="group" aria-label="Common reasons" className="flex flex-wrap gap-2">
+                  {CANCEL_REASONS.map((r) => (
+                    <button key={r} type="button" aria-pressed={cancelReason === r} onClick={() => setCancelReason(r)} className={cn("min-h-11 px-4 text-[15px] font-semibold", cancelReason === r ? "rounded-full bg-mist text-on-mist" : "edge rounded-[14px] hover:bg-surface-mid")}>{r}</button>
+                  ))}
+                </div>
+                <div>
+                  <label htmlFor="cancel-reason" className="mb-1.5 block text-[15px] font-semibold">Reason</label>
+                  <Input id="cancel-reason" placeholder="Pick one above or write your own" value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} />
                 </div>
               </div>
-
-              {/* Content */}
-              <div className="p-6 space-y-4">
-                {selectedFeedbackOrder.feedback ? (
-                  <div className="space-y-4">
-                    {/* Rating Stars Banner */}
-                    <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 flex items-center justify-between ">
-                      <div>
-                        <span className="text-[13px] text-zinc-500 font-semibold block">
-                          Customer Score
-                        </span>
-                        <div className="flex items-center gap-1.5 mt-1">
-                          <span className="text-2xl font-bold text-amber-500 dark:text-amber-400">
-                            {selectedFeedbackOrder.feedback.rating}.0
-                          </span>
-                          <span className="text-xs text-zinc-500">/ 5.0</span>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        {[1, 2, 3, 4, 5].map((star) => (
-                          <Star
-                            key={star}
-                            className={cn(
-                              "w-5 h-5",
-                              star <= selectedFeedbackOrder.feedback!.rating
-                                ? "text-amber-500 fill-amber-500"
-                                : "text-zinc-300 dark:text-zinc-700 fill-zinc-200 dark:fill-zinc-800"
-                            )}
-                          />
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Predefined Quick Tags */}
-                    {selectedFeedbackOrder.feedback.tags && selectedFeedbackOrder.feedback.tags.length > 0 && (
-                      <div>
-                        <label className="text-[13px] font-bold text-zinc-500 mb-2 block">
-                          Highlights & Tags
-                        </label>
-                        <div className="flex flex-wrap gap-1.5">
-                          {selectedFeedbackOrder.feedback.tags.map((tag, i) => (
-                            <span
-                              key={i}
-                              className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300"
-                            >
-                              ✨ {tag}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Custom Diner Comment */}
-                    <div>
-                      <label className="text-[13px] font-bold text-zinc-500 mb-2 block">
-                        Diner's Review Comment
-                      </label>
-                      {selectedFeedbackOrder.feedback.comment ? (
-                        <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-700 dark:text-zinc-200 italic leading-relaxed">
-                          "{selectedFeedbackOrder.feedback.comment}"
-                        </div>
-                      ) : (
-                        <p className="text-xs text-zinc-500 italic">No written comment left by diner.</p>
-                      )}
-                    </div>
-
-                    {/* Metadata */}
-                    <div className="pt-2 border-t border-zinc-100 dark:border-zinc-900 flex items-center justify-between text-xs text-zinc-500">
-                      <span>Submitted on</span>
-                      <span>{formatDateTime(selectedFeedbackOrder.feedback.submittedAt)}</span>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="py-8 text-center text-zinc-500 space-y-2">
-                    <MessageSquare className="w-10 h-10 mx-auto text-zinc-500" />
-                    <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">
-                      No feedback submitted yet
-                    </p>
-                    <p className="text-xs text-zinc-500 max-w-xs mx-auto">
-                      The diner has not submitted a rating or review for {selectedFeedbackOrder.tableNumber ? `Table ${selectedFeedbackOrder.tableNumber}` : "this order"} yet.
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              {/* Footer */}
-              <div className="p-4 bg-zinc-50 dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 flex justify-end">
+              <DialogFooter>
                 <Button
-                  variant="outline"
-                  onClick={() => setSelectedFeedbackOrder(null)}
-                  className="text-xs cursor-pointer"
+                  variant="ghost"
+                  className="text-kokum"
+                  disabled={!cancelReason.trim() || submittingDialog}
+                  onClick={async () => {
+                    if (cancelReason.trim() && !submittingDialog) {
+                      setSubmittingDialog(true)
+                      try {
+                        await cancelOrder(cancellingOrder.id, cancelReason.trim())
+                        setCancellingOrder(null)
+                      } catch (e) {
+                        toast.error(errMsg(e, "Could not cancel the order. Please try again."))
+                      } finally {
+                        setSubmittingDialog(false)
+                      }
+                    }
+                  }}
                 >
-                  Close
+                  Cancel order
                 </Button>
-              </div>
-            </div>
+                <Button onClick={() => setCancellingOrder(null)}>Keep the order</Button>
+              </DialogFooter>
+            </>
           )}
         </DialogContent>
       </Dialog>
 
-      {/* ── Cancel Order Dialog ────────────────────────────────────────────── */}
-      <Dialog open={Boolean(cancellingOrder)} onOpenChange={(open) => !open && setCancellingOrder(null)}>
-        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md w-full max-h-[90dvh] overflow-y-auto bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 p-6 space-y-4">
-          <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400 font-bold text-base">
-            <XCircle className="w-5 h-5" />
-            <span>Cancel Order #{cancellingOrder?.id.slice(-6).toUpperCase()}</span>
-          </div>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Cancelling this order is an audited action. If the order was already paid, a refund request will automatically be created.
-          </p>
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Mandatory Cancellation Reason</label>
-            <Input
-              placeholder="e.g. Diner changed mind, kitchen stock issue"
-              value={cancelReason}
-              onChange={(e) => setCancelReason(e.target.value)}
-              className="bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 text-xs"
-            />
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="outline" size="sm" onClick={() => setCancellingOrder(null)} className="text-xs cursor-pointer">
-              Back
-            </Button>
-            <Button
-              size="sm"
-              disabled={!cancelReason.trim() || submittingDialog}
-              onClick={async () => {
-                if (cancellingOrder && cancelReason.trim() && !submittingDialog) {
-                  setSubmittingDialog(true)
-                  try {
-                    await cancelOrder(cancellingOrder.id, cancelReason.trim())
-                    setCancellingOrder(null)
-                  } catch (e) {
-                    toast.error(errMsg(e, 'Failed to cancel order'))
-                  } finally {
-                    setSubmittingDialog(false)
-                  }
-                }
-              }}
-              className="bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer"
-            >
-              Confirm Cancellation
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* ── Process Refund Dialog ──────────────────────────────────────────── */}
+      {/* ── Give a refund ───────────────────────────────────────────────────── */}
       <Dialog open={Boolean(refundOrder)} onOpenChange={(open) => !open && setRefundOrder(null)}>
-        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md w-full max-h-[90dvh] overflow-y-auto bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 p-6 space-y-4">
-          <div className="flex items-center gap-2 text-purple-600 dark:text-purple-400 font-bold text-base">
-            <RotateCcw className="w-5 h-5" />
-            <span>Process Refund for Order #{refundOrder?.id.slice(-6).toUpperCase()}</span>
-          </div>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Total Order Amount: ₹{Number(refundOrder?.totalAmount || 0).toFixed(2)} | Already Refunded: ₹{Number(refundOrder?.refundAmount || 0).toFixed(2)}
-          </p>
-          <div className="space-y-3">
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Give a refund</DialogTitle>
+            <DialogDescription>Order #{tokenOf(refundOrder)}. Paid {inr(refundOrder?.totalAmount || 0)}{Number(refundOrder?.refundAmount || 0) > 0 ? `, ${inr(refundOrder?.refundAmount || 0)} already returned` : ""}.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
             <div>
-              <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Refund Amount (₹)</label>
-              <Input
-                type="number"
-                max={maxRefund}
-                step="0.01"
-                placeholder="Amount"
-                value={refundAmount}
-                onChange={(e) => setRefundAmount(e.target.value)}
-                className="bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 text-xs"
-              />
+              <label htmlFor="refund-amount" className="mb-1.5 block text-[15px] font-semibold">Amount (₹)</label>
+              <Input id="refund-amount" type="number" inputMode="decimal" max={maxRefund} step="0.01" value={refundAmount} onChange={(e) => setRefundAmount(e.target.value)} aria-invalid={Number(refundAmount) > maxRefund + 0.001} aria-describedby="refund-help" />
+              <p id="refund-help" className={cn("mt-1.5 text-sm leading-5", Number(refundAmount) > maxRefund + 0.001 ? "font-semibold text-kokum" : "text-ink-2")}>You can refund up to {inr(maxRefund)}.</p>
             </div>
             <div>
-              <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Refund Settlement Method</label>
-              <select
-                value={refundMethod}
-                onChange={(e) => setRefundMethod(e.target.value as 'COUNTER_CASH' | 'GATEWAY_VERIFIED' | 'RAZORPAY')}
-                className="w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg p-2 text-xs text-zinc-900 dark:text-zinc-200 focus:outline-none"
-              >
+              <label htmlFor="refund-method" className="mb-1.5 block text-[15px] font-semibold">How the guest gets it back</label>
+              <select id="refund-method" value={refundMethod} onChange={(e) => setRefundMethod(e.target.value as 'COUNTER_CASH' | 'GATEWAY_VERIFIED' | 'RAZORPAY')} className="h-12 w-full rounded-[14px] px-4 text-base">
                 {refundOrder?.paymentMethod === "ONLINE" && <option value="RAZORPAY">Refund to the guest through Razorpay (to the card or UPI they paid with)</option>}
                 <option value="COUNTER_CASH">Cash returned at the counter</option>
                 <option value="GATEWAY_VERIFIED">Returned by UPI or bank transfer (you send it yourself)</option>
               </select>
-              <p className="mt-1 text-[13px] text-zinc-500">{refundMethod === "RAZORPAY" ? "Pangat sends the money back through your Razorpay account and issues the credit note. Razorpay normally returns it to the guest within 5 to 7 working days." : "Pangat records the refund and issues the credit note. It does not send money: return it to the guest yourself."}</p>
+              <p className="mt-1.5 text-sm leading-5 text-ink-2">{refundMethod === "RAZORPAY" ? "Pangat sends the money back through your Razorpay account and issues the credit note. Razorpay normally returns it to the guest within 5 to 7 working days." : "Pangat records the refund and issues the credit note. It does not send money: return it to the guest yourself."}</p>
             </div>
             <div>
-              <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">Refund Reason</label>
-              <Input
-                placeholder="e.g. Overcharged, cancelled by guest"
-                value={refundReason}
-                onChange={(e) => setRefundReason(e.target.value)}
-                className="bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 text-xs"
-              />
+              <label htmlFor="refund-reason" className="mb-1.5 block text-[15px] font-semibold">Reason</label>
+              <Input id="refund-reason" placeholder="Cold dish, charged twice" value={refundReason} onChange={(e) => setRefundReason(e.target.value)} />
             </div>
           </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="outline" size="sm" onClick={() => setRefundOrder(null)} className="text-xs cursor-pointer">
-              Back
-            </Button>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setRefundOrder(null)}>Back</Button>
             <Button
-              size="sm"
               disabled={!refundAmount || Number(refundAmount) <= 0 || Number(refundAmount) > maxRefund + 0.001 || !refundReason.trim() || submittingDialog}
               onClick={async () => {
                 if (refundOrder && refundAmount && refundReason.trim() && !submittingDialog) {
@@ -1235,17 +477,16 @@ export function AdminOrdersPage() {
                     // the past orders are their own list: without this the order still reads "paid" and invites a second refund
                     fetchArchivedOrders()
                   } catch (e) {
-                    toast.error(errMsg(e, 'Failed to process refund'))
+                    toast.error(errMsg(e, "Could not record the refund. Please try again."))
                   } finally {
                     setSubmittingDialog(false)
                   }
                 }
               }}
-              className="bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs cursor-pointer"
             >
-              Confirm Refund
+              Give refund
             </Button>
-          </div>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

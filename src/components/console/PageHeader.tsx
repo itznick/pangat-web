@@ -1,34 +1,28 @@
 import * as React from "react"
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb"
 import { cn } from "@/lib/utils"
 
 interface PageHeaderProps {
-  /** Short section name shown in the breadcrumb, e.g. "Reports" */
-  crumb: string
   title: string
+  /** One line under the title: what this page is counting, or how things stand now */
+  sub?: React.ReactNode
   actions?: React.ReactNode
+  className?: string
 }
 
-/** The one page header every console screen uses (same height, padding, border and type as Floor & Tables). */
-export function PageHeader({ crumb, title, actions }: PageHeaderProps) {
+/** The one page header every console screen uses: the title, how things stand, and what you can do here. */
+export function PageHeader({ title, sub, actions, className }: PageHeaderProps) {
   return (
-    <div className="sticky top-0 z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between px-4 sm:px-6 py-4 bg-slate-50/95 dark:bg-zinc-950/95 border-b border-slate-200 dark:border-zinc-800 gap-3">
+    <header className={cn("flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 pb-1 pt-4 sm:px-6 sm:pt-5", className)}>
       <div className="min-w-0">
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem><BreadcrumbLink>Admin</BreadcrumbLink></BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem><BreadcrumbPage>{crumb}</BreadcrumbPage></BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
-        <h1 className="text-xl font-semibold text-slate-900 dark:text-zinc-100 mt-1">{title}</h1>
+        <h1 className="font-heading text-[26px] font-semibold leading-8 text-ink sm:text-[30px] sm:leading-9">{title}</h1>
+        {sub && <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] leading-[22px] text-ink-2">{sub}</div>}
       </div>
-      {actions && <div className={cn("flex items-center gap-2 sm:gap-3 flex-wrap w-full sm:w-auto justify-start sm:justify-end")}>{actions}</div>}
-    </div>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </header>
   )
 }
 
-/** Standard page shell: header + padded, full-width content area (matches Floor & Tables). */
+/** Standard page shell: header + padded, full-width content area. */
 export function PageShell({ children }: { children: React.ReactNode }) {
-  return <div className="flex flex-col min-h-full overflow-auto bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100">{children}</div>
+  return <div className="flex min-h-full flex-col overflow-auto bg-surface text-ink">{children}</div>
 }

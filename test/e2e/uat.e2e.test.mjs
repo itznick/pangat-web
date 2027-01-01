@@ -149,7 +149,7 @@ describe('UAT · owner on a phone: navigation', () => {
   it('sidebar opens as a drawer, nav items are real links, choosing one navigates and closes the drawer', async () => {
     const page = await openPage(PHONE, '/admin/dashboard', { signedIn: true })
     await page.getByRole('button', { name: 'Open sidebar' }).click()
-    const link = page.getByRole('link', { name: 'Menu & Modifiers' })
+    const link = page.getByRole('link', { name: 'Menu' })
     assert.equal(await link.getAttribute('href'), '/admin/menu')
     assert.equal(await bodyLocked(page), true)
     await link.click()
@@ -279,7 +279,7 @@ describe('UAT · owner on a laptop: collapsed sidebar rail', () => {
     await page.locator('aside a[href="/admin/tables"]').hover()
     const tip = page.getByRole('tooltip')
     await tip.waitFor()
-    assert.match(await tip.textContent(), /Floor & Tables/)
+    assert.match(await tip.textContent(), /Floor/)
     await page.keyboard.press('Escape')
     await tip.waitFor({ state: 'detached' })
   })
@@ -394,12 +394,12 @@ describe('UAT · owner runs the team (settings → team)', () => {
     await cp.getByLabel('Password', { exact: true }).fill('Mango-Tree-Kothrud-31')
     await cp.getByRole('button', { name: /^Sign in/ }).click()
     await cp.waitForURL('**/admin/**')
-    assert.equal(await cp.getByRole('link', { name: /^Floor & Tables/ }).isVisible(), true)
+    assert.equal(await cp.getByRole('link', { name: /^Floor/ }).isVisible(), true)
     assert.equal(await cp.getByRole('link', { name: 'Reports' }).count(), 0, 'cashier must not see Reports')
     assert.match(cp.url(), /\/admin\/orders/, 'a cashier lands on the orders screen, not an owner dashboard')
     await cp.goto(WEB + '/admin/reports')
     await cp.getByText('Access Restricted').waitFor()
-    assert.equal(await cp.getByRole('link', { name: 'Menu & Modifiers' }).count(), 0, 'cashier must not see Menu')
+    assert.equal(await cp.getByRole('link', { name: 'Menu' }).count(), 0, 'cashier must not see Menu')
 
     // owner deactivates; the cashier's open session ends on the next request
     await page.getByRole('button', { name: 'Deactivate' }).last().click()
@@ -572,8 +572,8 @@ describe('UAT · one order, three screens, in real time', () => {
 
     // Cashier settles the bill at the counter → guest sees payment confirmed, owner sees it paid
     await owner.reload()
-    const row = owner.locator('div, tr').filter({ hasText: new RegExp(orderId.slice(-6), 'i') }).filter({ has: owner.getByRole('button', { name: /Mark Paid/ }) }).last()
-    await row.getByRole('button', { name: /Mark Paid/ }).first().click()
+    const row = owner.locator(`article[data-order-id="${orderId}"]`)
+    await row.getByRole('button', { name: /Mark paid/ }).first().click()
     await guest.getByText(/paid|payment (received|confirmed)|thank/i).first().waitFor({ timeout: 10000 })
 
     assert.deepEqual(kitchen.problems, [])
