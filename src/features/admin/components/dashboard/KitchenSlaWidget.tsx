@@ -46,11 +46,11 @@ export function KitchenSlaWidget() {
           </div>
           <div>
             <h3 className="text-xs font-bold text-zinc-100">Kitchen SLA Alerts</h3>
-            <p className="text-[11px] text-zinc-500">Tickets over 15 min or unacknowledged</p>
+            <p className="text-[13px] text-zinc-500">Tickets over 15 min or unacknowledged</p>
           </div>
         </div>
         {alerts.length > 0 && (
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500/20 border border-rose-500/40 text-rose-400 animate-pulse">
+          <span className="px-2 py-0.5 rounded-full text-[13px] font-bold bg-rose-500/20 border border-rose-500/40 text-rose-400 animate-pulse">
             {alerts.length} alert{alerts.length !== 1 ? "s" : ""}
           </span>
         )}
@@ -64,7 +64,7 @@ export function KitchenSlaWidget() {
               <ChefHat className="h-5 w-5 text-emerald-400" />
             </div>
             <p className="text-xs font-semibold text-zinc-400">All tickets within SLA</p>
-            <p className="text-[11px] text-zinc-500 mt-0.5">Kitchen is running smoothly</p>
+            <p className="text-[13px] text-zinc-500 mt-0.5">Kitchen is running smoothly</p>
           </div>
         ) : (
           alerts.map((ticket) => (
@@ -82,7 +82,7 @@ export function KitchenSlaWidget() {
               {/* Status indicator */}
               <div
                 className={cn(
-                  "w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 border text-xs font-black",
+                  "w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 border text-xs font-bold",
                   ticket.isSlaBreached && ticket.ageMin > 25
                     ? "bg-rose-500/20 border-rose-500/40 text-rose-300"
                     : ticket.isSlaBreached
@@ -101,7 +101,7 @@ export function KitchenSlaWidget() {
                   </span>
                   <span
                     className={cn(
-                      "px-1.5 py-0.5 rounded text-[10px] font-bold border",
+                      "px-1.5 py-0.5 rounded-full text-[13px] font-bold border",
                       ticket.orderStatus === "RECEIVED"
                         ? "bg-blue-500/20 border-blue-500/30 text-blue-300"
                         : "bg-amber-500/20 border-amber-500/30 text-amber-300"
@@ -112,7 +112,7 @@ export function KitchenSlaWidget() {
                 </div>
                 <div className="flex items-center gap-1 mt-0.5">
                   <Clock className="h-3 w-3 text-zinc-500 flex-shrink-0" />
-                  <p className="text-[11px] text-zinc-400">
+                  <p className="text-[13px] text-zinc-400">
                     {ticket.isAwaitingAck && !ticket.isSlaBreached
                       ? "Awaiting cook acknowledgment"
                       : `Overdue by ${ticket.ageMin - 15}m — ${ticket.ageMin}m elapsed`}

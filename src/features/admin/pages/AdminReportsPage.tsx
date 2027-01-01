@@ -60,7 +60,7 @@ export function AdminReportsPage() {
         crumb="Reports"
         title="Reports"
         actions={
-          <button type="button" onClick={load} disabled={loading} className="flex h-9 items-center gap-2 rounded-xl border border-white/10 px-3 text-[13px] text-zinc-300 hover:bg-white/[0.06] disabled:opacity-50">
+          <button type="button" onClick={load} disabled={loading} className="flex h-9 items-center gap-2 rounded-full border border-white/10 px-3 text-sm text-zinc-300 hover:bg-white/[0.06] disabled:opacity-50">
             <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} /> Refresh
           </button>
         }
@@ -70,16 +70,16 @@ export function AdminReportsPage() {
 
       <div className="flex flex-wrap items-center gap-2">
         {PRESETS.map((p) => (
-          <button key={p.id} type="button" aria-pressed={preset === p.id} onClick={() => choose(p.id)} className={cn("h-10 rounded-full border px-4 text-[13px] font-medium transition-colors", preset === p.id ? "border-emerald-400/50 bg-emerald-400/15 text-emerald-200" : "border-white/10 text-zinc-400 hover:text-white")}>
+          <button key={p.id} type="button" aria-pressed={preset === p.id} onClick={() => choose(p.id)} className={cn("h-10 rounded-full border px-4 text-sm font-medium transition-colors", preset === p.id ? "border-emerald-400/50 bg-emerald-400/15 text-emerald-200" : "border-white/10 text-zinc-400 hover:text-white")}>
             {p.label}
           </button>
         ))}
         <span className="mx-1 hidden h-5 w-px bg-white/10 sm:block" />
-        <label className="flex items-center gap-2 text-[13px] text-zinc-400">
+        <label className="flex items-center gap-2 text-sm text-zinc-400">
           From
           <input type="date" value={from} max={to} onChange={(e) => { setFrom(e.target.value); setPreset("custom") }} className="h-10 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 text-zinc-200 outline-none dark:[color-scheme:dark] focus:border-emerald-400/50" />
         </label>
-        <label className="flex items-center gap-2 text-[13px] text-zinc-400">
+        <label className="flex items-center gap-2 text-sm text-zinc-400">
           To
           <input type="date" value={to} min={from} max={today} onChange={(e) => { setTo(e.target.value); setPreset("custom") }} className="h-10 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 text-zinc-200 outline-none dark:[color-scheme:dark] focus:border-emerald-400/50" />
         </label>
@@ -113,7 +113,7 @@ export function AdminReportsPage() {
                 {data.daily.map((d) => (
                   <div key={d.day} className="group relative flex h-full min-w-0 flex-1 flex-col justify-end">
                     <div className="rounded-t-md bg-emerald-400/70 transition-colors group-hover:bg-emerald-300" style={{ height: `${Math.max(2, (d.sales / maxDaily) * 100)}%` }} title={`${dayLabel(d.day)}: ${inr(d.sales)}, ${d.orders} order${d.orders === 1 ? "" : "s"}`} />
-                    {data.daily.length <= 14 && <span className="mt-1.5 truncate text-center text-[10px] text-zinc-500">{dayLabel(d.day)}</span>}
+                    {data.daily.length <= 14 && <span className="mt-1.5 truncate text-center text-[13px] text-zinc-500">{dayLabel(d.day)}</span>}
                   </div>
                 ))}
               </div>
@@ -125,7 +125,7 @@ export function AdminReportsPage() {
               {data.topItems.length === 0 ? <Empty text="No orders yet." /> : (
                 <ol className="divide-y divide-white/[0.06]">
                   {data.topItems.map((it, i) => (
-                    <li key={it.name} className="flex items-center gap-3 py-2.5 text-[14px]">
+                    <li key={it.name} className="flex items-center gap-3 py-2.5 text-[15px]">
                       <span className="w-5 text-xs tabular-nums text-zinc-500">{i + 1}</span>
                       <span className="min-w-0 flex-1 truncate">{it.name}</span>
                       <span className="tabular-nums text-zinc-400">{it.quantity} sold</span>
@@ -154,7 +154,7 @@ export function AdminReportsPage() {
                   return (
                     <div key={h} className="flex h-full min-w-0 flex-1 flex-col justify-end" title={`${hourLabel(h)}: ${n} order${n === 1 ? "" : "s"}`}>
                       <div className={cn("rounded-t", n ? "bg-sky-400/70" : "bg-white/[0.06]")} style={{ height: `${n ? Math.max(6, (n / maxHour) * 100) : 4}%` }} />
-                      {h % 3 === 0 && <span className="mt-1 text-center whitespace-nowrap text-[10px] text-zinc-500">{hourLabel(h)}</span>}
+                      {h % 3 === 0 && <span className="mt-1 text-center whitespace-nowrap text-[13px] text-zinc-500">{hourLabel(h)}</span>}
                     </div>
                   )
                 })}
@@ -172,7 +172,7 @@ function Kpi({ label, value, note, accent, warn }: { label: string; value: strin
   return (
     <div className="console-card min-w-0 rounded-2xl p-4 sm:p-5">
       <p className="text-xs text-zinc-500">{label}</p>
-      <p className={cn("mt-1.5 break-words text-[1.15rem] font-semibold tabular-nums tracking-tight min-[400px]:text-[1.45rem] sm:text-[1.65rem]", accent ? "text-emerald-300" : warn ? "text-amber-200" : "text-white")}>{value}</p>
+      <p className={cn("mt-1.5 break-words text-[1.15rem] font-semibold tabular-nums min-[400px]:text-[1.45rem] sm:text-[1.65rem]", accent ? "text-emerald-300" : warn ? "text-amber-200" : "text-white")}>{value}</p>
       {note && <p className="mt-1 text-xs text-zinc-500">{note}</p>}
     </div>
   )
@@ -198,7 +198,7 @@ function Split({ rows }: { rows: { label: string; value: number; sub: string }[]
     <ul className="space-y-3">
       {rows.map((r) => (
         <li key={r.label}>
-          <div className="flex items-baseline justify-between gap-3 text-[13.5px]">
+          <div className="flex items-baseline justify-between gap-3 text-sm">
             <span>{r.label} <span className="text-xs text-zinc-500">· {r.sub}</span></span>
             <span className="tabular-nums text-zinc-200">{inr(r.value)}</span>
           </div>

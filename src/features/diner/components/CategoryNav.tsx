@@ -40,7 +40,7 @@ export function CategoryNav({ categories, activeId, onChange }: CategoryNavProps
   }, [activeId])
 
   return (
-    <div style={{ top }} className="sticky z-20 bg-zinc-950/95 backdrop-blur-md border-b border-zinc-800">
+    <div style={{ top }} className="sticky z-20 bg-zinc-950/95 border-b border-zinc-800">
       <div
         ref={scrollRef}
         className="flex items-center gap-2 px-4 py-3 overflow-x-auto scrollbar-hide"
@@ -53,7 +53,7 @@ export function CategoryNav({ categories, activeId, onChange }: CategoryNavProps
           className={cn(
             "flex-shrink-0 min-h-10 px-4 py-2 rounded-full text-sm font-medium border transition-all duration-200 whitespace-nowrap",
             activeId === "all"
-              ? "bg-emerald-600 border-emerald-600 text-white shadow-lg shadow-emerald-600/25"
+              ? "bg-emerald-600 border-emerald-600 text-white  "
               : "bg-transparent border-zinc-700 text-zinc-400 hover:border-zinc-600 hover:text-zinc-200"
           )}
         >
@@ -68,7 +68,7 @@ export function CategoryNav({ categories, activeId, onChange }: CategoryNavProps
             className={cn(
               "flex-shrink-0 min-h-10 px-4 py-2 rounded-full text-sm font-medium border transition-all duration-200 whitespace-nowrap",
               activeId === cat.id
-                ? "bg-emerald-600 border-emerald-600 text-white shadow-lg shadow-emerald-600/25"
+                ? "bg-emerald-600 border-emerald-600 text-white  "
                 : "bg-transparent border-zinc-700 text-zinc-400 hover:border-zinc-600 hover:text-zinc-200"
             )}
           >

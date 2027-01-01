@@ -114,9 +114,9 @@ export function LineChart({ labels, series, height = 240, format = (n) => n.toLo
         )}
         <rect x={pad.l} y={pad.t} width={iw} height={ih} fill="transparent" />
       </svg>
-      {empty && <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-[13px] text-zinc-500">{emptyLabel}</div>}
+      {empty && <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-zinc-500">{emptyLabel}</div>}
       {hover !== null && !empty && (
-        <div className="sa-tip pointer-events-none absolute z-10 -translate-x-1/2 rounded-xl px-3 py-2 text-[12px]" style={{ left: tipLeft, top: 0 }}>
+        <div className="sa-tip pointer-events-none absolute z-10 -translate-x-1/2 rounded-xl px-3 py-2 text-[13px]" style={{ left: tipLeft, top: 0 }}>
           <p className="mb-1 font-medium text-zinc-900 dark:text-zinc-50">{labels[hover]}</p>
           {series.map((s, si) => (
             <p key={s.name} className="flex items-center gap-2 tabular-nums text-zinc-600 dark:text-zinc-300">
@@ -134,10 +134,10 @@ export function LineChart({ labels, series, height = 240, format = (n) => n.toLo
 
 export function Legend({ items }: { items: { label: string; color: string; dashed?: boolean; value?: React.ReactNode }[] }) {
   return (
-    <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-[12px] text-zinc-600 dark:text-zinc-300">
+    <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-[13px] text-zinc-600 dark:text-zinc-300">
       {items.map((i) => (
         <li key={i.label} className="flex items-center gap-1.5">
-          <span className="inline-block h-0.5 w-3.5 rounded" style={{ background: i.dashed ? 'transparent' : i.color, borderTop: i.dashed ? `2px dashed ${i.color}` : undefined, height: i.dashed ? 0 : 3 }} />
+          <span className="inline-block h-0.5 w-3.5 rounded-md" style={{ background: i.dashed ? 'transparent' : i.color, borderTop: i.dashed ? `2px dashed ${i.color}` : undefined, height: i.dashed ? 0 : 3 }} />
           {i.label}
           {i.value !== undefined && <span className="font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">{i.value}</span>}
         </li>
@@ -183,9 +183,9 @@ export function BarChart({ data, height = 200, format = (n) => n.toLocaleString(
           )
         })}
       </svg>
-      {empty && <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-[13px] text-zinc-500">No data in this period</div>}
+      {empty && <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-zinc-500">No data in this period</div>}
       {hover !== null && !empty && (
-        <div className="sa-tip pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-xl px-3 py-2 text-[12px]" style={{ left: Math.min(Math.max(pad.l + slot * hover + slot / 2, 70), width - 70) }}>
+        <div className="sa-tip pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-xl px-3 py-2 text-[13px]" style={{ left: Math.min(Math.max(pad.l + slot * hover + slot / 2, 70), width - 70) }}>
           <p className="font-medium text-zinc-900 dark:text-zinc-50">{data[hover].label}</p>
           <p className="tabular-nums text-zinc-600 dark:text-zinc-300">{secondary?.primary ?? 'Value'}: <b className="text-zinc-900 dark:text-zinc-50">{format(data[hover].value)}</b></p>
           {secondary && <p className="tabular-nums text-zinc-600 dark:text-zinc-300">{secondary.name}: <b className="text-zinc-900 dark:text-zinc-50">{format(data[hover].extra ?? 0)}</b></p>}
@@ -235,11 +235,11 @@ export function Donut({ slices, size = 148, center }: { slices: { label: string;
         {center && (
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
             <span className="font-heading text-xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{center.value}</span>
-            <span className="text-[11px] text-zinc-500">{center.label}</span>
+            <span className="text-[13px] text-zinc-500">{center.label}</span>
           </div>
         )}
       </div>
-      <ul className="min-w-[140px] flex-1 space-y-1.5 text-[12.5px]">
+      <ul className="min-w-[140px] flex-1 space-y-1.5 text-[13px]">
         {slices.map((s) => (
           <li key={s.label} className="flex items-center gap-2 text-zinc-600 dark:text-zinc-300">
             <span className="h-2.5 w-2.5 rounded-sm" style={{ background: s.color }} />
@@ -270,7 +270,7 @@ export function Meter({ value, max, tone = 'emerald', label }: { value: number; 
   const colour = tone === 'emerald' && !unlimited && p >= 100 ? 'bg-rose-500' : tone === 'emerald' && !unlimited && p >= 80 ? 'bg-amber-500' : tone === 'emerald' ? 'bg-emerald-500' : tone === 'amber' ? 'bg-amber-500' : 'bg-rose-500'
   return (
     <div>
-      {label && <div className="mb-1 flex justify-between text-[12px] text-zinc-500"><span>{label}</span><span className="tabular-nums text-zinc-800 dark:text-zinc-200">{value} / {unlimited ? '∞' : max}</span></div>}
+      {label && <div className="mb-1 flex justify-between text-[13px] text-zinc-500"><span>{label}</span><span className="tabular-nums text-zinc-800 dark:text-zinc-200">{value} / {unlimited ? '∞' : max}</span></div>}
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-500/15"><div className={cn('h-full rounded-full transition-all', colour)} style={{ width: `${p}%` }} /></div>
     </div>
   )

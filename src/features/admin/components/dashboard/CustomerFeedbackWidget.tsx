@@ -26,7 +26,7 @@ export function CustomerFeedbackWidget({
   return (
     <div
       className={cn(
-        "rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-xs flex flex-col gap-5",
+        "rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 flex flex-col gap-5",
         className
       )}
     >
@@ -50,7 +50,7 @@ export function CustomerFeedbackWidget({
 
         <div className="flex items-center gap-3">
           <div className="flex items-baseline gap-1.5 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-500/30 px-3 py-1.5 rounded-xl">
-            <span className="text-xl font-black text-amber-700 dark:text-amber-400">
+            <span className="text-xl font-bold text-amber-700 dark:text-amber-400">
               {totalCount > 0 ? averageRating.toFixed(1) : "–"}
             </span>
             <div className="flex items-center text-amber-500">
@@ -66,7 +66,7 @@ export function CustomerFeedbackWidget({
                 />
               ))}
             </div>
-            <span className="text-[11px] text-zinc-500 dark:text-zinc-400 font-medium ml-1">
+            <span className="text-[13px] text-zinc-500 dark:text-zinc-400 font-medium ml-1">
               {totalCount > 0 ? `(${totalCount} reviews)` : "(0 reviews)"}
             </span>
           </div>
@@ -84,7 +84,7 @@ export function CustomerFeedbackWidget({
 
       {/* Quick-Tag Pills Counter */}
       <div>
-        <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-2">
+        <p className="text-[13px] font-bold text-zinc-500 mb-2">
           Customer Praise Highlights
         </p>
         <div className="flex flex-wrap gap-2">
@@ -105,7 +105,7 @@ export function CustomerFeedbackWidget({
 
       {/* Chronological List of Diner Comments */}
       <div className="space-y-3">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+        <p className="text-[13px] font-bold text-zinc-500">
           Recent Diner Comments
         </p>
 
@@ -139,7 +139,7 @@ export function CustomerFeedbackWidget({
                       ))}
                     </div>
                   </div>
-                  <span className="text-[11px] text-zinc-400 tabular-nums">
+                  <span className="text-[13px] text-zinc-400 tabular-nums">
                     {timeAgo(rev.createdAt)}
                   </span>
                 </div>
@@ -155,7 +155,7 @@ export function CustomerFeedbackWidget({
                     {rev.tags.map((t, idx) => (
                       <span
                         key={idx}
-                        className="text-[10px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/20"
+                        className="text-[13px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/20"
                       >
                         ✓ {t}
                       </span>

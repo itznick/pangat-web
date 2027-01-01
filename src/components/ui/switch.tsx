@@ -1,3 +1,4 @@
+import { Check } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 interface SwitchProps {
@@ -21,17 +22,19 @@ const Switch = ({ checked, onCheckedChange, disabled, className, id, "aria-label
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
-        "relative inline-flex h-6 w-11 shrink-0 touch-manipulation before:absolute before:-inset-x-1 before:-inset-y-2.5 before:content-[''] items-center rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 disabled:cursor-not-allowed disabled:opacity-50",
-        checked ? "bg-emerald-600" : "bg-zinc-700",
+        "relative inline-flex h-8 w-[52px] shrink-0 touch-manipulation items-center !rounded-[16px] transition-colors duration-150 before:absolute before:-inset-x-1 before:-inset-y-1.5 before:content-[''] outline-none focus-visible:ring-[3px] focus-visible:ring-leaf focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-50",
+        checked ? "bg-leaf" : "bg-surface-high ",
         className
       )}
     >
       <span
         className={cn(
-          "inline-block h-4 w-4 rounded-full bg-[#ffffff] shadow-sm transition-transform duration-200",
-          checked ? "translate-x-6" : "translate-x-1"
+          "grid place-items-center rounded-full transition-all duration-[280ms] ease-[var(--spring)]",
+          checked ? "h-6 w-6 translate-x-6 bg-on-leaf text-leaf" : "h-4 w-4 translate-x-2 bg-edge text-transparent"
         )}
-      />
+      >
+        <Check className="h-4 w-4" strokeWidth={3} />
+      </span>
     </button>
   )
 }

@@ -46,7 +46,7 @@ export function PrivacyRequestsPage() {
             rows={list.data?.items} loading={list.loading} error={list.error} onRetry={list.reload} rowKey={(r: any) => r.id} onRowClick={setOpen}
             emptyTitle="No privacy requests" emptyHint="Requests made on the Privacy Policy page appear here."
             columns={[
-              { key: 'r', header: 'Request', primary: true, cell: (r: any) => <div><p className="font-medium text-zinc-900 dark:text-zinc-50">{KIND[r.kind] ?? r.kind}</p><p className="text-[12px] text-zinc-500">{r.reference} · {r.name}</p></div> },
+              { key: 'r', header: 'Request', primary: true, cell: (r: any) => <div><p className="font-medium text-zinc-900 dark:text-zinc-50">{KIND[r.kind] ?? r.kind}</p><p className="text-[13px] text-zinc-500">{r.reference} · {r.name}</p></div> },
               { key: 's', header: 'Status', cell: (r: any) => <Pill tone={tone(r.status) as any}>{label(r.status)}</Pill> },
               { key: 'd', header: 'Due', cell: (r: any) => r.overdue ? <span className="inline-flex items-center gap-1 font-medium text-rose-600 dark:text-rose-400"><AlertTriangle className="h-3.5 w-3.5" /> {fmt(r.due_at)}</span> : <span className="text-zinc-500">{fmt(r.due_at)}</span> },
               { key: 'c', header: 'Received', cell: (r: any) => <span className="text-zinc-500">{ago(r.created_at)}</span> },
@@ -87,14 +87,14 @@ function RequestDrawer({ req, manage, onClose, onSaved }: { req: any; manage: bo
               <TextArea value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} className="min-h-[110px]" />
             </Field>
             {closing && /@/.test(req.contact) && (
-              <label className="flex items-center gap-2 text-[13px] text-zinc-600 dark:text-zinc-300"><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} className="h-4 w-4 accent-emerald-500" /> Email the outcome to {req.contact}</label>
+              <label className="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-300"><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} className="h-4 w-4 accent-emerald-500" /> Email the outcome to {req.contact}</label>
             )}
             <div className="flex justify-end gap-2">
               <Button variant="ghost" onClick={onClose}>Cancel</Button>
               <Button disabled={busy} onClick={async () => { if (await run(() => sa.updatePrivacyRequest(req.id, { status, resolutionNote: note || undefined, notifyRequester: closing && notify }), 'Request updated')) onSaved() }}>{busy && <Spinner />} Save</Button>
             </div>
           </>
-        ) : <p className="text-[13px] text-zinc-500">You can view requests but not change them.</p>}
+        ) : <p className="text-sm text-zinc-500">You can view requests but not change them.</p>}
       </div>
     </Drawer>
   )
@@ -119,9 +119,9 @@ function PhoneTools() {
       </div>
       {found && (
         <div className="mt-5 space-y-3">
-          <p className="text-[13.5px] text-zinc-600 dark:text-zinc-300">For <span className="font-mono">{found.phone}</span>: <strong>{found.orders.length}</strong> order(s) and <strong>{found.leads.length}</strong> demo request(s).</p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-300">For <span className="tabular-nums">{found.phone}</span>: <strong>{found.orders.length}</strong> order(s) and <strong>{found.leads.length}</strong> demo request(s).</p>
           {found.orders.length > 0 && (
-            <ul className="max-h-60 divide-y divide-zinc-200 overflow-auto rounded-xl border border-zinc-200 text-[13px] dark:divide-white/[0.07] dark:border-white/10">
+            <ul className="max-h-60 divide-y divide-zinc-200 overflow-auto rounded-xl border border-zinc-200 text-sm dark:divide-white/[0.07] dark:border-white/10">
               {found.orders.map((o) => (
                 <li key={o.id} className="flex flex-wrap items-baseline justify-between gap-2 px-3 py-2"><span>{o.restaurant} · {String(o.orderType).replace(/_/g, ' ').toLowerCase()} · ₹{o.total}</span><span className="text-zinc-500">{fmt(o.createdAt)}{o.customerName ? ` · ${o.customerName}` : ''}</span></li>
               ))}

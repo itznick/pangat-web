@@ -92,7 +92,7 @@ function SubForm({ kind, orgId, orgName, sub, status, onClose, onDone }: { kind:
           }
         >
           <form id="sa-sub-form" onSubmit={submit} className="space-y-4">
-            {sub && <p className="text-[12.5px] text-zinc-500">Currently <b className="text-zinc-800 dark:text-zinc-200">{sub.plan_name}</b> · {String(status).toLowerCase().replace('_', ' ')}</p>}
+            {sub && <p className="text-[13px] text-zinc-500">Currently <b className="text-zinc-800 dark:text-zinc-200">{sub.plan_name}</b> · {String(status).toLowerCase().replace('_', ' ')}</p>}
             {(needPlan || kind === 'reactivate') && (
               <Field label={kind === 'reactivate' ? 'Plan (keep current if unchanged)' : 'Plan'}>
                 <SelectInput value={planCode} onChange={setPlanCode} options={[{ value: '', label: kind === 'reactivate' ? 'Keep current plan' : 'Choose a plan…' }, ...planOptions.map((p) => ({ value: p.code, label: `${p.name} · ₹${Number(p.basePrice).toLocaleString('en-IN')}/${p.billingInterval === 'YEARLY' ? 'yr' : 'mo'}${p.code === sub?.plan_code ? ' (current)' : ''}` }))]} />
@@ -103,7 +103,7 @@ function SubForm({ kind, orgId, orgName, sub, status, onClose, onDone }: { kind:
             )}
             {kind === 'assign' && <Field label="Months" hint="Up to 36"><TextInput type="number" min={1} max={36} value={months} onChange={(e) => setMonths(Math.max(1, Math.min(36, Number(e.target.value) || 1)))} /></Field>}
             {kind === 'cancel' && (
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-zinc-200 p-3 text-[13px] dark:border-white/10">
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-zinc-200 p-3 text-sm dark:border-white/10">
                 <input type="checkbox" checked={immediate} onChange={(e) => setImmediate(e.target.checked)} className="mt-0.5 h-4 w-4 accent-rose-600" />
                 <span><b className="text-zinc-900 dark:text-zinc-50">End access immediately</b><br /><span className="text-zinc-500">Otherwise the plan simply stops renewing and access ends with the paid period.</span></span>
               </label>

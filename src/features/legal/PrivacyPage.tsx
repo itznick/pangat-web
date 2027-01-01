@@ -14,7 +14,7 @@ const KINDS = [
   { v: 'NOMINATE', l: 'I want to nominate someone to act for me' },
 ] as const
 
-const field = 'h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 text-[15px] text-white placeholder:text-zinc-500 outline-none focus:border-emerald-400/60'
+const field = 'h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 text-base text-white placeholder:text-zinc-500 outline-none focus:border-emerald-400/60'
 
 export function PrivacyPage() {
   const c = useCompliance()
@@ -139,36 +139,36 @@ function RequestForm() {
   return (
     <section id="request" className="scroll-mt-24 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-7">
       <h2 className="font-heading text-[1.25rem] font-semibold text-white">Make a request about your data</h2>
-      <p className="mt-1 text-[13.5px] text-zinc-400">Goes to our grievance officer. We reply within {c.responseDays} days.</p>
+      <p className="mt-1 text-sm text-zinc-400">Goes to our grievance officer. We reply within {c.responseDays} days.</p>
       {done ? (
         <div role="status" className="mt-6 flex items-start gap-3 rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-4 text-emerald-100">
           <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
           <div>
             <p className="font-medium">We received your request.</p>
-            <p className="mt-1 text-[14px]">Your reference is <span className="font-mono font-semibold">{done.reference}</span>. Keep it to ask about progress. We will reply within {done.dueDays} days.</p>
+            <p className="mt-1 text-[15px]">Your reference is <span className="tabular-nums font-semibold">{done.reference}</span>. Keep it to ask about progress. We will reply within {done.dueDays} days.</p>
           </div>
         </div>
       ) : (
         <form onSubmit={submit} className="mt-6 space-y-4">
           <label className="block">
-            <span className="mb-1.5 block text-[13px] text-zinc-400">What would you like to do?</span>
+            <span className="mb-1.5 block text-sm text-zinc-400">What would you like to do?</span>
             <select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)} className={field}>
               {KINDS.map((k) => <option key={k.v} value={k.v} className="bg-zinc-900">{k.l}</option>)}
             </select>
           </label>
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block"><span className="mb-1.5 block text-[13px] text-zinc-400">Your name</span><input value={name} onChange={(e) => setName(e.target.value)} className={field} required maxLength={120} autoComplete="name" /></label>
-            <label className="block"><span className="mb-1.5 block text-[13px] text-zinc-400">Email or phone to reach you</span><input value={contact} onChange={(e) => setContact(e.target.value)} className={field} required maxLength={180} autoComplete="email" /></label>
+            <label className="block"><span className="mb-1.5 block text-sm text-zinc-400">Your name</span><input value={name} onChange={(e) => setName(e.target.value)} className={field} required maxLength={120} autoComplete="name" /></label>
+            <label className="block"><span className="mb-1.5 block text-sm text-zinc-400">Email or phone to reach you</span><input value={contact} onChange={(e) => setContact(e.target.value)} className={field} required maxLength={180} autoComplete="email" /></label>
           </div>
-          <label className="block"><span className="mb-1.5 block text-[13px] text-zinc-400">Restaurant you dealt with (optional)</span><input value={restaurant} onChange={(e) => setRestaurant(e.target.value)} className={field} maxLength={120} /></label>
-          <label className="block"><span className="mb-1.5 block text-[13px] text-zinc-400">Details (optional). For example the phone number or order you used.</span><textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4} maxLength={2000} className={`${field} h-auto py-3`} /></label>
+          <label className="block"><span className="mb-1.5 block text-sm text-zinc-400">Restaurant you dealt with (optional)</span><input value={restaurant} onChange={(e) => setRestaurant(e.target.value)} className={field} maxLength={120} /></label>
+          <label className="block"><span className="mb-1.5 block text-sm text-zinc-400">Details (optional). For example the phone number or order you used.</span><textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4} maxLength={2000} className={`${field} h-auto py-3`} /></label>
           {/* honeypot */}
           <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden"><label>Website<input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} /></label></div>
-          <label className="flex items-start gap-3 text-[13.5px] text-zinc-300">
+          <label className="flex items-start gap-3 text-sm text-zinc-300">
             <input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} className="mt-1 h-4 w-4 accent-emerald-500" />
             <span>The details I gave are correct, and I am asking about my own data (or I am allowed to ask on the person&rsquo;s behalf).</span>
           </label>
-          {error && <div role="alert" className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-[13px] text-rose-300"><AlertCircle className="h-4 w-4 shrink-0" />{error}</div>}
+          {error && <div role="alert" className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300"><AlertCircle className="h-4 w-4 shrink-0" />{error}</div>}
           <button type="submit" disabled={busy || !confirm || !name || !contact} className="lp-btn lp-btn-primary !h-12 disabled:cursor-not-allowed disabled:opacity-40">
             {busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Sending…</> : 'Send request'}
           </button>

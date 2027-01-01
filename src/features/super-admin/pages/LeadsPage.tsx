@@ -43,10 +43,10 @@ export function LeadsPage() {
         <div className="mt-3">
           <DataTable rows={leads.data ? rows : undefined} loading={leads.loading} error={leads.error} onRetry={leads.reload} rowKey={(l: any) => l.id} emptyTitle="No leads" emptyHint="Leads captured from the website appear here."
             columns={[
-              { key: 'n', header: 'Lead', primary: true, cell: (l: any) => <div><p className="font-medium text-zinc-900 dark:text-zinc-50">{l.restaurantName}</p><p className="text-[12px] text-zinc-500">{l.name} · {l.city} · ~{l.tableCount} tables</p></div> },
+              { key: 'n', header: 'Lead', primary: true, cell: (l: any) => <div><p className="font-medium text-zinc-900 dark:text-zinc-50">{l.restaurantName}</p><p className="text-[13px] text-zinc-500">{l.name} · {l.city} · ~{l.tableCount} tables</p></div> },
               { key: 'p', header: 'Phone', cell: (l: any) => <a href={`tel:${l.phone}`} className="inline-flex items-center gap-1 text-emerald-600 hover:underline dark:text-emerald-400"><Phone className="h-3 w-3" />{l.phone}</a> },
               { key: 's', header: 'Stage', cell: (l: any) => manage ? (
-                <select aria-label="Stage" value={l.status} onChange={(e) => setLeadStatus(l, e.target.value)} className="h-8 rounded-lg border border-zinc-200 bg-transparent px-2 text-[12.5px] dark:border-white/10">{STATUSES.map((s) => <option key={s} value={s} className="bg-white dark:bg-zinc-900">{s.charAt(0) + s.slice(1).toLowerCase()}</option>)}</select>
+                <select aria-label="Stage" value={l.status} onChange={(e) => setLeadStatus(l, e.target.value)} className="h-8 rounded-lg border border-zinc-200 bg-transparent px-2 text-[13px] dark:border-white/10">{STATUSES.map((s) => <option key={s} value={s} className="bg-white dark:bg-zinc-900">{s.charAt(0) + s.slice(1).toLowerCase()}</option>)}</select>
               ) : <StatusPill status={l.status} /> },
               { key: 'c', header: 'Captured', cell: (l: any) => <span className="text-zinc-500">{ago(l.createdAt)}</span> },
               { key: 'a', header: '', cell: (l: any) => manage && <div className="flex flex-wrap justify-end gap-1.5"><Button size="sm" variant="ghost" onClick={() => setNote(l)}>Notes</Button>{l.status !== 'ONBOARDED' && can('restaurants.provision') && <Button size="sm" onClick={() => provision.openForLead(l as Lead)}><Rocket className="h-3.5 w-3.5" /> Onboard</Button>}</div> },

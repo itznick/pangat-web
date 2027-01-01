@@ -22,7 +22,7 @@ const Drawer = ({ open, onClose, children, className }: DrawerProps) => {
       {/* Backdrop */}
       <div
         className={cn(
-          "fixed inset-0 z-40 bg-black/60 backdrop-blur-sm transition-opacity duration-300",
+          "fixed inset-0 z-40 bg-black/60 transition-opacity duration-300",
           open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
         )}
         onClick={onClose}
@@ -35,7 +35,7 @@ const Drawer = ({ open, onClose, children, className }: DrawerProps) => {
         aria-hidden={!open}
         inert={!open}
         className={cn(
-          "fixed bottom-0 left-0 right-0 z-50 max-h-[92dvh] overflow-y-auto rounded-t-2xl bg-zinc-900 border-t border-white/[0.08] shadow-2xl transition-transform duration-300 ease-out max-w-lg mx-auto pb-[env(safe-area-inset-bottom,0px)]",
+          "fixed bottom-0 left-0 right-0 z-50 max-h-[92dvh] overflow-y-auto rounded-t-2xl bg-zinc-900 border-t border-white/[0.08] transition-transform duration-300 ease-out max-w-lg mx-auto pb-[env(safe-area-inset-bottom,0px)]",
           open ? "translate-y-0" : "translate-y-full",
           className
         )}

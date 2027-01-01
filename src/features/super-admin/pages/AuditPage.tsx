@@ -44,10 +44,10 @@ export function AuditPage() {
             onRowClick={setOpen}
             emptyTitle="No audit entries match"
             columns={[
-              { key: 'when', header: 'When', primary: true, cell: (r: any) => <div><p className="text-zinc-900 dark:text-zinc-50" title={dateTime(r.created_at)}>{ago(r.created_at)}</p><p className="text-[11.5px] text-zinc-500">{dateTime(r.created_at)}</p></div> },
-              { key: 'actor', header: 'Administrator', cell: (r: any) => <div><p>{r.actor_name ?? 'System'}</p><p className="text-[11.5px] text-zinc-500">{r.actor_role ? titleCase(r.actor_role) : ''}</p></div> },
+              { key: 'when', header: 'When', primary: true, cell: (r: any) => <div><p className="text-zinc-900 dark:text-zinc-50" title={dateTime(r.created_at)}>{ago(r.created_at)}</p><p className="text-[13px] text-zinc-500">{dateTime(r.created_at)}</p></div> },
+              { key: 'actor', header: 'Administrator', cell: (r: any) => <div><p>{r.actor_name ?? 'System'}</p><p className="text-[13px] text-zinc-500">{r.actor_role ? titleCase(r.actor_role) : ''}</p></div> },
               { key: 'cat', header: 'Category', cell: (r: any) => <Pill tone={CAT_TONE[r.category] ?? 'neutral'}>{titleCase(r.category)}</Pill> },
-              { key: 'sum', header: 'Action', cell: (r: any) => <div className="max-w-[420px]"><p className="text-zinc-900 dark:text-zinc-100">{r.summary}</p><p className="font-mono text-[11px] text-zinc-500">{r.action}</p></div> },
+              { key: 'sum', header: 'Action', cell: (r: any) => <div className="max-w-[420px]"><p className="text-zinc-900 dark:text-zinc-100">{r.summary}</p><p className="tabular-nums text-[13px] text-zinc-500">{r.action}</p></div> },
               { key: 'ent', header: 'Record', hideOnMobile: true, cell: (r: any) => <span className="block max-w-[200px] truncate text-zinc-500">{r.entity_label ?? '—'}</span> },
             ]}
           />
@@ -57,19 +57,19 @@ export function AuditPage() {
       <Drawer open={open !== null} onClose={() => setOpen(null)} title={open ? titleCase(open.action) : ''} subtitle={open ? dateTime(open.created_at) : ''}>
         {open && (
           <div className="space-y-5">
-            <p className="text-[14px] text-zinc-900 dark:text-zinc-100">{open.summary}</p>
+            <p className="text-[15px] text-zinc-900 dark:text-zinc-100">{open.summary}</p>
             <KV cols={1} items={[
               { label: 'Administrator', value: `${open.actor_name ?? 'System'}${open.actor_email ? ` · ${open.actor_email}` : ''}` },
               { label: 'Role', value: open.actor_role ? titleCase(open.actor_role) : '—' },
               { label: 'Record', value: open.organization_id ? <button className="text-emerald-600 hover:underline dark:text-emerald-400" onClick={() => navigate(`/super-admin/restaurants/${open.organization_id}`)}>{open.entity_label ?? open.entity_type}</button> : (open.entity_label ?? '—') },
               { label: 'Reason', value: open.reason },
               { label: 'IP address', value: open.ip },
-              { label: 'Device', value: <span className="break-all text-[12px]">{open.user_agent ?? '—'}</span> },
+              { label: 'Device', value: <span className="break-all text-[13px]">{open.user_agent ?? '—'}</span> },
             ]} />
             {open.changes && (
               <section>
-                <h3 className="mb-2 text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">Changes</h3>
-                <pre className="max-h-[340px] overflow-auto rounded-xl bg-zinc-500/10 p-3 text-[12px] leading-relaxed text-zinc-800 dark:text-zinc-200">{JSON.stringify(open.changes, null, 2)}</pre>
+                <h3 className="mb-2 text-sm font-semibold text-zinc-900 dark:text-zinc-100">Changes</h3>
+                <pre className="max-h-[340px] overflow-auto rounded-xl bg-zinc-500/10 p-3 text-[13px] leading-relaxed text-zinc-800 dark:text-zinc-200">{JSON.stringify(open.changes, null, 2)}</pre>
               </section>
             )}
           </div>

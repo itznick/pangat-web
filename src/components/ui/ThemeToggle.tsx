@@ -20,9 +20,9 @@ export function ThemeToggle({ className }: { className?: string }) {
       onClick={toggle}
       aria-label={label}
       title={label}
-      className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-zinc-400 transition-colors hover:bg-white/[0.07] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500', className)}
+      className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-2 outline-none hover:bg-surface-high hover:text-ink focus-visible:ring-[3px] focus-visible:ring-leaf', className)}
     >
-      <Icon className="h-[18px] w-[18px]" />
+      <Icon className="h-5 w-5" />
     </button>
   )
 }
@@ -32,7 +32,7 @@ export function ThemeSelect({ className }: { className?: string }) {
   const preference = useThemeStore((s) => s.preference)
   const setPreference = useThemeStore((s) => s.setPreference)
   return (
-    <div role="radiogroup" aria-label="Theme" className={cn('inline-flex rounded-xl border border-white/10 bg-white/[0.04] p-0.5', className)}>
+    <div role="radiogroup" aria-label="Theme" className={cn('inline-flex gap-0.5', className)}>
       {OPTIONS.map(({ id, label, icon: Icon }) => (
         <button
           key={id}
@@ -40,9 +40,9 @@ export function ThemeSelect({ className }: { className?: string }) {
           role="radio"
           aria-checked={preference === id}
           onClick={() => setPreference(id)}
-          className={cn('flex h-8 items-center gap-1.5 rounded-[10px] px-2.5 text-[12.5px] font-medium transition-colors', preference === id ? 'bg-emerald-500/15 text-emerald-300' : 'text-zinc-400 hover:text-white')}
+          className={cn('flex h-11 items-center gap-1.5 rounded-[8px] px-3.5 text-sm font-semibold transition-[border-radius,background-color] duration-[280ms] ease-[var(--spring)] first:rounded-l-[22px] last:rounded-r-[22px]', preference === id ? '!rounded-[22px] bg-leaf text-on-leaf' : 'bg-surface-high text-ink-2 hover:text-ink')}
         >
-          <Icon className="h-3.5 w-3.5" />
+          <Icon className="h-[18px] w-[18px]" />
           {label}
         </button>
       ))}

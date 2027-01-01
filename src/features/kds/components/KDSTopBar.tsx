@@ -74,7 +74,7 @@ export function KDSTopBar({ restaurantSlug }: KDSTopBarProps) {
   }
 
   return (
-    <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between px-3 sm:px-6 py-2 sm:py-2.5 bg-zinc-950/80 backdrop-blur-xl border-b border-white/[0.07] shrink-0 gap-2 lg:gap-4">
+    <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between px-3 sm:px-6 py-2 sm:py-2.5 bg-zinc-950/80 border-b border-white/[0.07] shrink-0 gap-2 lg:gap-4">
       {/* Left: Exit/Back button + Title */}
       <div className="flex items-center justify-between md:justify-start gap-2 sm:gap-4">
         <div className="flex items-center gap-2 sm:gap-4 min-w-0">
@@ -82,7 +82,7 @@ export function KDSTopBar({ restaurantSlug }: KDSTopBarProps) {
             variant="outline"
             size="sm"
             onClick={handleReturnToDashboard}
-            className="gap-1.5 bg-zinc-800 hover:bg-zinc-700 border-zinc-700/80 text-zinc-200 text-xs font-medium cursor-pointer transition-colors shadow-xs shrink-0 h-11"
+            className="gap-1.5 bg-zinc-800 hover:bg-zinc-700 border-zinc-700/80 text-zinc-200 text-xs font-medium cursor-pointer transition-colors shrink-0 h-11"
             title={isChefOnly ? "Exit Kitchen Station" : "Return to Admin Dashboard"}
             aria-label={isChefOnly ? "Exit Kitchen Station" : "Return to Admin Dashboard"}
           >
@@ -96,31 +96,31 @@ export function KDSTopBar({ restaurantSlug }: KDSTopBarProps) {
               <div className="flex items-center gap-1.5">
                 <h1 className="text-xs sm:text-sm font-semibold text-zinc-100 truncate">KDS Station</h1>
                 {user?.role === "CHEF" && (
-                  <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-amber-500/15 border border-amber-500/30 text-amber-300 shrink-0">
+                  <span className="px-1.5 py-0.5 rounded-full text-[13px] font-semibold bg-amber-500/15 border border-amber-500/30 text-amber-300 shrink-0">
                     Chef
                   </span>
                 )}
               </div>
-              <p className="text-[10px] sm:text-xs text-zinc-500 truncate">{outletName || restaurantSlug || 'Kitchen'}</p>
+              <p className="text-[13px] sm:text-xs text-zinc-500 truncate">{outletName || restaurantSlug || 'Kitchen'}</p>
             </div>
           </div>
         </div>
 
         {/* Live clock on mobile */}
-        <div className="flex lg:hidden items-center gap-1.5 bg-zinc-950/80 px-2 py-1 rounded-lg border border-zinc-800 text-xs font-mono font-bold text-zinc-200">
+        <div className="flex lg:hidden items-center gap-1.5 bg-zinc-950/80 px-2 py-1 rounded-lg border border-zinc-800 text-xs tabular-nums font-bold text-zinc-200">
           <Clock className="h-3 w-3 text-amber-400 shrink-0" />
           <span>{timeStr}</span>
         </div>
       </div>
 
       {/* Center: live clock on desktop */}
-      <div className="hidden lg:flex items-center gap-2.5 bg-zinc-950/80 px-3.5 py-1.5 rounded-xl border border-zinc-800 shadow-inner">
+      <div className="hidden lg:flex items-center gap-2.5 bg-zinc-950/80 px-3.5 py-1.5 rounded-xl border border-zinc-800 ">
         <Clock className="h-4 w-4 text-amber-400 shrink-0" />
         <div className="flex flex-col text-left">
-          <span className="text-[9px] uppercase tracking-wider text-zinc-500 font-semibold font-sans leading-none">
+          <span className="text-[13px] text-zinc-500 font-semibold font-sans leading-none">
             Live Wall Clock
           </span>
-          <span className="text-base font-mono font-bold text-zinc-100 tracking-wider tabular-nums leading-tight">
+          <span className="text-base tabular-nums font-bold text-zinc-100 leading-tight">
             {timeStr}
           </span>
         </div>
@@ -136,7 +136,7 @@ export function KDSTopBar({ restaurantSlug }: KDSTopBarProps) {
           ) : (
             <VolumeX className="h-3.5 w-3.5 text-zinc-500" />
           )}
-          <span className={cn("hidden lg:inline text-[11px] sm:text-xs font-medium", soundOn ? "text-zinc-300" : "text-zinc-500")}>
+          <span className={cn("hidden lg:inline text-[13px] sm:text-xs font-medium", soundOn ? "text-zinc-300" : "text-zinc-500")}>
             {soundLabel}
           </span>
           <Switch checked={soundOn} onCheckedChange={switchSound} disabled={!alertNewOrders} aria-label={alertNewOrders ? `Kitchen sound ${soundOn ? "on" : "off"}` : soundLabel} />
@@ -148,7 +148,7 @@ export function KDSTopBar({ restaurantSlug }: KDSTopBarProps) {
         <button
           type="button"
           className={cn(
-            "flex items-center gap-1.5 px-2 sm:px-2.5 py-1 min-h-11 rounded-full text-[11px] sm:text-xs font-semibold border transition-colors",
+            "flex items-center gap-1.5 px-2 sm:px-2.5 py-1 min-h-11 rounded-full text-[13px] sm:text-xs font-semibold border transition-colors",
             wakeLock === "active"
               ? "bg-emerald-50 dark:bg-emerald-500/10 border-emerald-400 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400"
               : wakeLock === "blocked" || wakeLock === "unsupported"

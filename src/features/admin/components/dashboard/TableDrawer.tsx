@@ -91,7 +91,7 @@ export function TableDrawer({ table, onClose }: TableDrawerProps) {
       {/* Backdrop */}
       <div
         className={cn(
-          "fixed inset-0 z-40 bg-black/60 backdrop-blur-sm transition-opacity duration-300",
+          "fixed inset-0 z-40 bg-black/60 transition-opacity duration-300",
           isOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
         )}
         onClick={onClose}
@@ -106,7 +106,7 @@ export function TableDrawer({ table, onClose }: TableDrawerProps) {
         aria-hidden={!isOpen}
         inert={!isOpen}
         className={cn(
-          "fixed top-0 right-0 bottom-0 z-50 w-full sm:w-[420px] max-w-full flex flex-col bg-white dark:bg-zinc-900 border-l border-zinc-200 dark:border-zinc-800 shadow-2xl transition-transform duration-300 ease-out text-zinc-900 dark:text-zinc-100",
+          "fixed top-0 right-0 bottom-0 z-50 w-full sm:w-[420px] max-w-full flex flex-col bg-white dark:bg-zinc-900 border-l border-zinc-200 dark:border-zinc-800 transition-transform duration-300 ease-out text-zinc-900 dark:text-zinc-100",
           isOpen ? "translate-x-0" : "translate-x-full"
         )}
       >
@@ -115,7 +115,7 @@ export function TableDrawer({ table, onClose }: TableDrawerProps) {
           <div className="flex items-center gap-3">
             <div
               className={cn(
-                "w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm border",
+                "w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm border",
                 table?.status === "OCCUPIED"
                   ? "bg-rose-500/20 border-rose-500/50 text-rose-600 dark:text-rose-300"
                   : table?.status === "PREPPING"
@@ -143,7 +143,7 @@ export function TableDrawer({ table, onClose }: TableDrawerProps) {
             type="button"
             onClick={onClose}
             aria-label="Close table details"
-            className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+            className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -178,7 +178,7 @@ export function TableDrawer({ table, onClose }: TableDrawerProps) {
                       </span>
                       <span
                         className={cn(
-                          "px-2 py-0.5 rounded-full text-[10px] font-bold border",
+                          "px-2 py-0.5 rounded-full text-[13px] font-bold border",
                           order.orderStatus === "READY"
                             ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-700 dark:text-emerald-300"
                             : order.orderStatus === "PREPARING"
@@ -208,7 +208,7 @@ export function TableDrawer({ table, onClose }: TableDrawerProps) {
                               {item.quantity}× {item.name}
                             </p>
                             {item.selectedModifiers.length > 0 && (
-                              <p className="text-[11px] text-zinc-500 mt-0.5">
+                              <p className="text-[13px] text-zinc-500 mt-0.5">
                                 {item.selectedModifiers.map((m) => m.name).join(", ")}
                               </p>
                             )}
@@ -239,14 +239,14 @@ export function TableDrawer({ table, onClose }: TableDrawerProps) {
                   <div className="flex items-center justify-between px-4 py-3 border-t border-zinc-200 dark:border-zinc-700/60 bg-zinc-100/40 dark:bg-zinc-900/40">
                     <div>
                       <p className="text-xs text-zinc-500">Total</p>
-                      <p className="text-base font-black text-zinc-900 dark:text-zinc-100">
+                      <p className="text-base font-bold text-zinc-900 dark:text-zinc-100">
                         ₹{Number(order.totalAmount || 0).toFixed(2)}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
                       {isPending ? (
                         <>
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 border border-amber-500/30 text-amber-700 dark:text-amber-300">
+                          <span className="px-2 py-0.5 rounded-full text-[13px] font-bold bg-amber-500/20 border border-amber-500/30 text-amber-700 dark:text-amber-300">
                             {order.paymentMethod === "PAY_AT_COUNTER"
                               ? "Pay at Counter"
                               : "Unpaid"}
@@ -256,13 +256,13 @@ export function TableDrawer({ table, onClose }: TableDrawerProps) {
                             type="button"
                             onClick={() => handleSettle(order.id)}
                             disabled={settlingId === order.id}
-                            className="flex min-h-10 items-center gap-1.5 px-3.5 rounded-lg disabled:opacity-60 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors shadow-lg shadow-emerald-900/40"
+                            className="flex min-h-10 items-center gap-1.5 px-3.5 rounded-lg disabled:opacity-60 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors  "
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             Settle
                           </button>
                           ) : (
-                            <span className="text-[10px] text-zinc-500">Cashier settles</span>
+                            <span className="text-[13px] text-zinc-500">Cashier settles</span>
                           )}
                         </>
                       ) : (
@@ -287,7 +287,7 @@ export function TableDrawer({ table, onClose }: TableDrawerProps) {
                 <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">
                   Unbilled Balance
                 </span>
-                <span className="text-base font-black text-amber-700 dark:text-amber-400">
+                <span className="text-base font-bold text-amber-700 dark:text-amber-400">
                   ₹{Number(totalUnbilled || 0).toFixed(2)}
                 </span>
               </div>

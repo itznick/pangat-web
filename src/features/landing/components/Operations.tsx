@@ -96,11 +96,11 @@ export function Operations() {
                   className="group relative border-t border-white/[0.07] py-5 text-left first:border-t-0 sm:py-6"
                 >
                   <span className="flex items-baseline gap-4">
-                    <span className={`font-mono text-[11px] transition-colors ${on ? "text-emerald-300" : "text-zinc-500"}`}>
+                    <span className={`tabular-nums text-[13px] transition-colors ${on ? "text-emerald-300" : "text-zinc-500"}`}>
                       0{i + 1}
                     </span>
                     <span
-                      className={`font-heading text-[1.2rem] font-semibold tracking-tight transition-colors duration-500 sm:text-[1.45rem] ${
+                      className={`font-heading text-[1.2rem] font-semibold transition-colors duration-500 sm:text-[1.45rem] ${
                         on ? "text-white" : "text-zinc-500 group-hover:text-zinc-300"
                       }`}
                     >
@@ -123,7 +123,7 @@ export function Operations() {
                       <span
                         key={`${idx}-${hover}`}
                         ref={fillRef}
-                        className="block h-full origin-left bg-gradient-to-r from-emerald-300 to-amber-200"
+                        className="block h-full origin-left bg-surface-low"
                         style={{
                           animation: hover || !inView ? undefined : `lp-fill ${DWELL}ms linear forwards`,
                           transform: hover || !inView ? "scaleX(1)" : undefined,
@@ -148,7 +148,7 @@ export function Operations() {
           </div>
         </Reveal>
 
-        <Reveal delay={100} className="mt-14 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-[13px] text-zinc-500">
+        <Reveal delay={100} className="mt-14 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-zinc-500">
           {["Multi-outlet ready", "Kitchen PIN login", "Role-based access", "Works on any phone or tablet"].map((t) => (
             <span key={t} className="flex items-center gap-2">
               <span className="h-1 w-1 rounded-full bg-zinc-600" />

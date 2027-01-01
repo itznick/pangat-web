@@ -82,7 +82,7 @@ export function AdminSubscriptionPage() {
         crumb="Plan & billing"
         title="Plan & billing"
         actions={
-          <button onClick={b.refresh} disabled={b.loading} className="flex h-9 items-center gap-2 rounded-xl border border-white/10 px-3 text-[13px] text-zinc-300 transition-colors hover:bg-white/[0.06] disabled:opacity-50">
+          <button onClick={b.refresh} disabled={b.loading} className="flex h-9 items-center gap-2 rounded-full border border-white/10 px-3 text-sm text-zinc-300 transition-colors hover:bg-white/[0.06] disabled:opacity-50">
             <RefreshCw className={cn("h-3.5 w-3.5", b.loading && "animate-spin")} /> Refresh
           </button>
         }
@@ -99,12 +99,12 @@ export function AdminSubscriptionPage() {
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
             className={cn(
-              "relative px-4 pb-3 pt-2 text-[14px] transition-colors",
+              "relative px-4 pb-3 pt-2 text-[15px] transition-colors",
               tab === t.id ? "font-medium text-white" : "text-zinc-500 hover:text-zinc-300"
             )}
           >
             {t.label}
-            {t.id === "invoices" && b.invoices.length > 0 && <span className="ml-2 rounded-full bg-white/[0.07] px-1.5 py-0.5 text-[11px] text-zinc-400">{b.invoices.length}</span>}
+            {t.id === "invoices" && b.invoices.length > 0 && <span className="ml-2 rounded-full bg-white/[0.07] px-1.5 py-0.5 text-[13px] text-zinc-400">{b.invoices.length}</span>}
             {tab === t.id && <span className="absolute inset-x-3 -bottom-px h-[2px] rounded-full bg-emerald-400" />}
           </button>
         ))}
@@ -117,7 +117,7 @@ export function AdminSubscriptionPage() {
       ) : b.failed || !plan ? (
         <div className="mx-auto mt-16 max-w-md rounded-2xl border border-white/10 bg-white/[0.025] p-10 text-center">
           <p className="text-zinc-300">We couldn’t load your subscription right now.</p>
-          {b.error && <p className="mx-auto mt-2 break-words font-mono text-xs text-zinc-500">{b.error}</p>}
+          {b.error && <p className="mx-auto mt-2 break-words tabular-nums text-xs text-zinc-500">{b.error}</p>}
           <button onClick={b.refresh} className="lp-btn lp-btn-ghost mt-5 !h-10 !px-5 !text-sm">Try again</button>
         </div>
       ) : (
@@ -129,7 +129,7 @@ export function AdminSubscriptionPage() {
                 <section className="console-card overflow-hidden rounded-2xl p-6 sm:p-7">
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                      <p className="text-[13px] text-zinc-500">Current plan</p>
+                      <p className="text-sm text-zinc-500">Current plan</p>
                       <p className="lp-display mt-1 text-[2rem] text-white">{plan.name}</p>
                       <p className="mt-1 text-sm text-zinc-400">{plan.description}</p>
                     </div>
@@ -175,25 +175,25 @@ export function AdminSubscriptionPage() {
                         <span>{fmtDate(b.periodEnd, { day: "numeric", month: "short" })}</span>
                       </div>
                       <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
-                        <div className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-amber-200" style={{ width: `${elapsed}%` }} />
+                        <div className="h-full rounded-full bg-leaf text-on-leaf" style={{ width: `${elapsed}%` }} />
                       </div>
                     </div>
                   )}
 
-                  <p className={cn("mt-6 rounded-xl border px-4 py-3 text-[13px]", TONE_CLASS[STATUS_META[b.status].tone])}>{STATUS_META[b.status].note}</p>
+                  <p className={cn("mt-6 rounded-xl border px-4 py-3 text-sm", TONE_CLASS[STATUS_META[b.status].tone])}>{STATUS_META[b.status].note}</p>
                   {cancelling && (
-                    <p role="status" className="mt-3 rounded-xl border border-amber-300/25 bg-amber-300/10 px-4 py-3 text-[13px] text-amber-100">
+                    <p role="status" className="mt-3 rounded-xl border border-amber-300/25 bg-amber-300/10 px-4 py-3 text-sm text-amber-100">
                       Renewal is off. You keep full access until {fmtDate(b.periodEnd)}, after which the outlet stops taking new orders.
                     </p>
                   )}
                   {b.details?.discount && (
-                    <p role="status" className="mt-3 rounded-xl border border-emerald-400/25 bg-emerald-400/[0.07] px-4 py-3 text-[13px] text-emerald-100">
-                      Coupon <span className="font-mono">{b.details.discount.couponCode}</span> is saving you {inr(b.details.discount.listPrice - b.details.discount.discountedPrice, 2)} per payment
+                    <p role="status" className="mt-3 rounded-xl border border-emerald-400/25 bg-emerald-400/[0.07] px-4 py-3 text-sm text-emerald-100">
+                      Coupon <span className="tabular-nums">{b.details.discount.couponCode}</span> is saving you {inr(b.details.discount.listPrice - b.details.discount.discountedPrice, 2)} per payment
                       {b.details.discount.paymentsRemaining ? ` for ${b.details.discount.paymentsRemaining} more payment${b.details.discount.paymentsRemaining === 1 ? "" : "s"}` : " for as long as you stay"}.
                     </p>
                   )}
                   {b.details?.pendingCheckout && (
-                    <p role="status" className="mt-3 rounded-xl border border-sky-400/25 bg-sky-400/[0.07] px-4 py-3 text-[13px] text-sky-100">
+                    <p role="status" className="mt-3 rounded-xl border border-sky-400/25 bg-sky-400/[0.07] px-4 py-3 text-sm text-sky-100">
                       {b.details.pendingCheckout.planName ?? "Your new plan"} is set up and starts on {fmtDate(b.details.pendingCheckout.startAt)} ({rupees(b.details.pendingCheckout.totalPaise)} incl. GST). Nothing is charged before then.
                     </p>
                   )}
@@ -248,10 +248,10 @@ export function AdminSubscriptionPage() {
 
                 <section className="console-card rounded-2xl px-6 py-2">
                   <Row label="Payment method"><span className="text-zinc-400">{b.details?.subscription?.razorpaySubscriptionId ? "Auto-pay via Razorpay" : "Invoice / UPI transfer"}</span></Row>
-                  <Row label="GSTIN"><span className={gstin ? "font-mono text-[13px]" : "text-zinc-400"}>{gstin || "Not added"}</span></Row>
-                  <Row label="Billing email"><span className="max-w-[170px] truncate text-[13px]">{restaurant.email || "—"}</span></Row>
+                  <Row label="GSTIN"><span className={gstin ? "tabular-nums text-sm" : "text-zinc-400"}>{gstin || "Not added"}</span></Row>
+                  <Row label="Billing email"><span className="max-w-[170px] truncate text-sm">{restaurant.email || "—"}</span></Row>
                   <div className="py-3.5">
-                    <button onClick={() => setSettings(true)} className="lp-btn lp-btn-ghost !h-9 !w-full !text-[13px]">Edit billing details</button>
+                    <button onClick={() => setSettings(true)} className="lp-btn lp-btn-ghost !h-9 !w-full !text-sm">Edit billing details</button>
                   </div>
                 </section>
 
@@ -260,7 +260,7 @@ export function AdminSubscriptionPage() {
                 <section className="rounded-2xl border border-emerald-400/15 bg-emerald-400/[0.04] p-6">
                   <ShieldCheck className="h-5 w-5 text-emerald-300" />
                   <p className="mt-3 text-sm font-medium text-white">Your data is always yours</p>
-                  <p className="mt-1 text-[13px] leading-relaxed text-zinc-400">If a plan lapses your menus, orders and bills are kept. You can still view them and renew at any time.</p>
+                  <p className="mt-1 text-sm leading-relaxed text-zinc-400">If a plan lapses your menus, orders and bills are kept. You can still view them and renew at any time.</p>
                 </section>
               </aside>
             </div>
@@ -272,7 +272,7 @@ export function AdminSubscriptionPage() {
               <div className="mb-6 flex items-center justify-between gap-3">
                 <p className="text-sm text-zinc-400">Prices exclude {plan.taxPercentage}% GST. Change or cancel any time.</p>
                 {hasYearly && (
-                  <div className="flex rounded-full border border-white/10 bg-white/[0.04] p-1 text-[13px]">
+                  <div className="flex rounded-full border border-white/10 bg-white/[0.04] p-1 text-sm">
                     {(["MONTHLY", "YEARLY"] as const).map((i) => (
                       <button key={i} onClick={() => setInterval(i)} className={cn("rounded-full px-4 py-1.5 transition-colors", interval === i ? "bg-white text-zinc-950" : "text-zinc-400 hover:text-white")}>
                         {i === "MONTHLY" ? "Monthly" : "Yearly"}
@@ -283,7 +283,7 @@ export function AdminSubscriptionPage() {
               </div>
 
               {plan.code !== "PANGAT_TRIAL" && !b.plans.some((p) => p.id === plan.id) && (
-                <p role="note" className="mb-6 rounded-2xl border border-white/10 bg-white/[0.025] p-4 text-[13px] leading-relaxed text-zinc-400">
+                <p role="note" className="mb-6 rounded-2xl border border-white/10 bg-white/[0.025] p-4 text-sm leading-relaxed text-zinc-400">
                   You are on <span className="font-medium text-zinc-200">{plan.name}</span>, a plan we no longer offer. Your price, limits and features have not changed, and nothing moves unless you ask. Request any plan below to switch.
                 </p>
               )}
@@ -357,15 +357,15 @@ export function AdminSubscriptionPage() {
                     <tbody className="divide-y divide-white/[0.05]">
                       {b.invoices.map((inv) => (
                         <tr key={inv.id} className="transition-colors hover:bg-white/[0.02]">
-                          <td className="px-5 py-4"><p className="font-mono text-[13px] text-white">{inv.invoiceNumber}</p><p className="mt-0.5 text-xs text-zinc-500">{fmtDate(inv.createdAt)}</p></td>
+                          <td className="px-5 py-4"><p className="tabular-nums text-sm text-white">{inv.invoiceNumber}</p><p className="mt-0.5 text-xs text-zinc-500">{fmtDate(inv.createdAt)}</p></td>
                           <td className="px-5 py-4 text-zinc-400">{fmtDate(inv.billingPeriodStart, { day: "numeric", month: "short" })} – {fmtDate(inv.billingPeriodEnd)}</td>
-                          <td className="px-5 py-4 text-right tabular-nums text-zinc-300">{inr(inv.baseAmount, 2)}{(inv.discountAmountPaise ?? 0) > 0 && <p className="mt-0.5 text-[11px] text-emerald-300">− {rupees(inv.discountAmountPaise)} {inv.couponCode}</p>}</td>
+                          <td className="px-5 py-4 text-right tabular-nums text-zinc-300">{inr(inv.baseAmount, 2)}{(inv.discountAmountPaise ?? 0) > 0 && <p className="mt-0.5 text-[13px] text-emerald-300">− {rupees(inv.discountAmountPaise)} {inv.couponCode}</p>}</td>
                           <td className="px-5 py-4 text-right tabular-nums text-zinc-500">{inr(inv.taxAmount, 2)}</td>
                           <td className="px-5 py-4 text-right font-medium tabular-nums text-white">{inr(inv.totalAmount, 2)}</td>
                           <td className="px-5 py-4"><InvoicePill status={inv.status} /></td>
                           <td className="px-5 py-4 text-right">
                             {inv.invoicePdfUrl ? (
-                              <a href={inv.invoicePdfUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-zinc-300 transition-colors hover:bg-white/10"><Download className="h-3.5 w-3.5" /> PDF</a>
+                              <a href={inv.invoicePdfUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs text-zinc-300 transition-colors hover:bg-white/10"><Download className="h-3.5 w-3.5" /> PDF</a>
                             ) : (
                               <button onClick={() => ask(`Please send me a PDF copy of invoice ${inv.invoiceNumber}.`)} className="rounded-lg px-2.5 py-1.5 text-xs text-zinc-400 transition-colors hover:bg-white/10 hover:text-white">Request PDF</button>
                             )}
@@ -392,7 +392,7 @@ function PlanCard({ p, current, onChoose, busy, canChoose, online }: { p: Subscr
       {current && <span className="absolute right-5 top-5 flex items-center gap-1 rounded-full bg-emerald-400/15 px-2.5 py-0.5 text-xs font-medium text-emerald-300"><Sparkles className="h-3 w-3" /> Current</span>}
       <p className="font-heading text-lg font-semibold text-white">{p.name}</p>
       <p className="mt-1 min-h-10 text-sm text-zinc-500">{p.description}</p>
-      <p className="mt-5 text-[2rem] font-semibold tabular-nums tracking-tight text-white">
+      <p className="mt-5 text-[2rem] font-semibold tabular-nums text-white">
         {inr(p.pricing?.basePrice ?? p.basePrice)}
         <span className="text-sm font-normal text-zinc-500"> / {p.billingInterval === "YEARLY" ? "year" : "month"}</span>
       </p>

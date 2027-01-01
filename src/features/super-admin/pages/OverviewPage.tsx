@@ -79,8 +79,8 @@ export function OverviewPage() {
 
       {/* Health strip */}
       <button onClick={() => can('monitoring.view') && navigate('/super-admin/monitoring')} className="console-card flex w-full flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl px-4 py-3 text-left">
-        <span className="flex items-center gap-2 text-[13.5px] font-semibold text-zinc-900 dark:text-zinc-50">
-          {L || !h ? <Skeleton className="h-5 w-32" /> : <><span className={`h-2.5 w-2.5 rounded-full ${healthy ? 'bg-emerald-500 shadow-[0_0_0_4px_rgba(16,185,129,0.18)]' : h?.database.ok ? 'bg-amber-500' : 'bg-rose-500'}`} />{healthy ? 'All systems operational' : h?.database.ok ? 'Needs attention' : 'Database unreachable'}</>}
+        <span className="flex items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+          {L || !h ? <Skeleton className="h-5 w-32" /> : <><span className={`h-2.5 w-2.5 rounded-full ${healthy ? 'bg-emerald-500 ' : h?.database.ok ? 'bg-amber-500' : 'bg-rose-500'}`} />{healthy ? 'All systems operational' : h?.database.ok ? 'Needs attention' : 'Database unreachable'}</>}
         </span>
         {h && (
           <>
@@ -178,17 +178,17 @@ export function OverviewPage() {
 
       <Panel title="Recent platform activity" description="Signups, payment problems, webhook trouble and administrator actions" flush>
         {L ? <div className="space-y-2 p-5">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-10 w-full" />)}</div> : (data?.activity?.length ?? 0) === 0 ? (
-          <p className="px-5 py-10 text-center text-[13px] text-zinc-500">No activity recorded yet.</p>
+          <p className="px-5 py-10 text-center text-sm text-zinc-500">No activity recorded yet.</p>
         ) : (
           <ul className="divide-y divide-zinc-100 dark:divide-white/[0.05]">
             {data.activity.map((a: any, i: number) => (
-              <li key={i} className="flex items-start gap-3 px-5 py-3 text-[13.5px]">
+              <li key={i} className="flex items-start gap-3 px-5 py-3 text-sm">
                 <span className="mt-0.5"><StatusPill status={a.kind === 'admin' ? 'INFO' : a.severity} label={a.kind === 'admin' ? 'Admin' : 'Event'} /></span>
                 <div className="min-w-0 flex-1">
                   <p className="text-zinc-900 dark:text-zinc-100">{a.summary}</p>
-                  {a.organization_name && <button onClick={() => a.organization_id && navigate(`/super-admin/restaurants/${a.organization_id}`)} className="inline-flex min-h-7 items-center text-left text-[12px] text-emerald-700 hover:underline dark:text-emerald-400">{a.organization_name}</button>}
+                  {a.organization_name && <button onClick={() => a.organization_id && navigate(`/super-admin/restaurants/${a.organization_id}`)} className="inline-flex min-h-7 items-center text-left text-[13px] text-emerald-700 hover:underline dark:text-emerald-400">{a.organization_name}</button>}
                 </div>
-                <time className="shrink-0 text-[12px] text-zinc-500" title={dateTime(a.created_at)}>{ago(a.created_at)}</time>
+                <time className="shrink-0 text-[13px] text-zinc-500" title={dateTime(a.created_at)}>{ago(a.created_at)}</time>
               </li>
             ))}
           </ul>
@@ -201,7 +201,7 @@ export function OverviewPage() {
             { label: 'Active', value: s.active, color: SERIES[2] }, { label: 'Trial', value: s.trial, color: SERIES[0] }, { label: 'Grace', value: s.grace, color: SERIES[3] },
             { label: 'Expired', value: s.expired, color: SERIES[7] }, { label: 'Cancelled', value: s.cancelled, color: SERIES[6] },
           ]} />
-          {s.byPlan.length > 0 && <p className="mt-3 text-[12.5px] text-zinc-500">By plan: {s.byPlan.map((p: any) => `${p.plan} ${p.n}`).join(' · ')}</p>}
+          {s.byPlan.length > 0 && <p className="mt-3 text-[13px] text-zinc-500">By plan: {s.byPlan.map((p: any) => `${p.plan} ${p.n}`).join(' · ')}</p>}
         </Panel>
       )}
     </Page>
@@ -211,7 +211,7 @@ export function OverviewPage() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="mb-2.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-zinc-500">{title}</h2>
+      <h2 className="mb-2.5 text-[13px] font-semibold text-zinc-500">{title}</h2>
       <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-3 xl:grid-cols-5">{children}</div>
     </section>
   )
@@ -219,7 +219,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function Metric({ icon: Icon, label, value, bad }: { icon: React.ElementType; label: string; value: string; bad?: boolean }) {
   return (
-    <span className="flex items-center gap-1.5 text-[12.5px] text-zinc-500">
+    <span className="flex items-center gap-1.5 text-[13px] text-zinc-500">
       <Icon className="h-3.5 w-3.5" />
       {label}
       <b className={`tabular-nums ${bad ? 'text-rose-500' : 'text-zinc-900 dark:text-zinc-100'}`}>{value}</b>
@@ -234,7 +234,7 @@ function Quick({ icon: Icon, label, value, to, show, hint }: { icon: React.Eleme
     <li>
       <button onClick={() => navigate(to)} className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors hover:bg-zinc-500/[0.08]">
         <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-500/10 text-zinc-500"><Icon className="h-4 w-4" /></span>
-        <span className="min-w-0 flex-1 text-[13.5px] text-zinc-800 dark:text-zinc-200">{label}{hint && <span className="block text-[11.5px] text-zinc-500">{hint}</span>}</span>
+        <span className="min-w-0 flex-1 text-sm text-zinc-800 dark:text-zinc-200">{label}{hint && <span className="block text-[13px] text-zinc-500">{hint}</span>}</span>
         <Pill tone={value > 0 ? 'warn' : 'neutral'}>{value}</Pill>
       </button>
     </li>

@@ -121,14 +121,14 @@ export function QrKitModal({ open, onClose, outletName, outletSlug, upiVpa, tabl
   return createPortal(
     <>
       <div ref={modalRef} role="dialog" aria-modal="true" aria-label="Table QR cards" className="lp fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto p-3 sm:items-center sm:p-6">
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200" onClick={onClose} />
-        <div className="relative my-auto w-full max-w-[880px] overflow-hidden rounded-[1.6rem] border border-white/10 bg-[#0c0c0f] shadow-[0_40px_120px_-20px_rgba(0,0,0,0.95)] animate-in fade-in zoom-in-95 slide-in-from-bottom-2 duration-200">
+        <div className="fixed inset-0 bg-black/70 animate-in fade-in duration-200" onClick={onClose} />
+        <div className="relative my-auto w-full max-w-[880px] overflow-hidden rounded-[1.6rem] border border-white/10 bg-surface-low shadow-[0_40px_120px_-20px_rgba(0,0,0,0.95)] animate-in fade-in zoom-in-95 slide-in-from-bottom-2 duration-200">
           <div className="flex items-center justify-between gap-4 border-b border-white/[0.07] px-6 py-4 sm:px-8">
             <div className="flex items-center gap-3.5">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-zinc-200"><QrCode className="h-[18px] w-[18px]" /></span>
               <div>
-                <h2 className="font-heading text-lg font-semibold tracking-tight text-white">{many ? "Table QR cards" : `${tableText(table.label)} QR card`}</h2>
-                <p className="text-[13px] text-zinc-500">{outletName}{many ? ` · ${tables.length} tables` : ""}</p>
+                <h2 className="font-heading text-lg font-semibold text-white">{many ? "Table QR cards" : `${tableText(table.label)} QR card`}</h2>
+                <p className="text-sm text-zinc-500">{outletName}{many ? ` · ${tables.length} tables` : ""}</p>
               </div>
             </div>
             <button onClick={onClose} type="button" className="flex h-11 w-11 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-white/10 hover:text-white" aria-label="Close"><X className="h-5 w-5" /></button>
@@ -143,7 +143,7 @@ export function QrKitModal({ open, onClose, outletName, outletSlug, upiVpa, tabl
               {many && (
                 <div className="flex w-full max-w-[300px] items-center justify-between gap-2">
                   <button onClick={() => setIdx((i) => (i - 1 + tables.length) % tables.length)} className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 text-zinc-300 transition-colors hover:bg-white/10" aria-label="Previous table"><ChevronLeft className="h-4 w-4" /></button>
-                  <select value={idx} onChange={(e) => setIdx(Number(e.target.value))} aria-label="Choose table" className="h-9 min-w-0 flex-1 rounded-full border border-white/10 bg-[#0c0c0f] px-3 text-center text-[13px] text-zinc-200 outline-none">
+                  <select value={idx} onChange={(e) => setIdx(Number(e.target.value))} aria-label="Choose table" className="h-9 min-w-0 flex-1 rounded-full border border-white/10 bg-surface-low px-3 text-center text-sm text-zinc-200 outline-none">
                     {tables.map((t, i) => <option key={t.label + i} value={i}>{tableText(t.label)}{t.section ? ` · ${t.section}` : ""}</option>)}
                   </select>
                   <button onClick={() => setIdx((i) => (i + 1) % tables.length)} className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 text-zinc-300 transition-colors hover:bg-white/10" aria-label="Next table"><ChevronRight className="h-4 w-4" /></button>
@@ -165,7 +165,7 @@ export function QrKitModal({ open, onClose, outletName, outletSlug, upiVpa, tabl
               </Group>
 
               <Group label="Style">
-                <div className="flex rounded-full border border-white/10 bg-white/[0.04] p-1 text-[13px]">
+                <div className="flex rounded-full border border-white/10 bg-white/[0.04] p-1 text-sm">
                   {(["light", "dark"] as const).map((t) => (
                     <button key={t} onClick={() => update({ theme: t })} aria-pressed={prefs.theme === t} className={cn("flex-1 rounded-full py-1.5 capitalize transition-colors", prefs.theme === t ? "bg-white text-zinc-950" : "text-zinc-400 hover:text-white")}>
                       {t === "light" ? "Light (saves ink)" : "Dark"}
@@ -180,8 +180,8 @@ export function QrKitModal({ open, onClose, outletName, outletSlug, upiVpa, tabl
 
               <Group label="Link">
                 <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-1.5 pl-3.5">
-                  <span className="min-w-0 flex-1 truncate font-mono text-xs text-zinc-400">{url}</span>
-                  <button onClick={copy} className="flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 transition-colors hover:bg-white/10">
+                  <span className="min-w-0 flex-1 truncate tabular-nums text-xs text-zinc-400">{url}</span>
+                  <button onClick={copy} className="flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs text-zinc-200 transition-colors hover:bg-white/10">
                     {copied ? <><Check className="h-3.5 w-3.5 text-emerald-300" /> Copied</> : <><Copy className="h-3.5 w-3.5" /> Copy</>}
                   </button>
                 </div>
@@ -196,7 +196,7 @@ export function QrKitModal({ open, onClose, outletName, outletSlug, upiVpa, tabl
                     <Printer className="h-4 w-4" /> Print all {tables.length} · {spec.perSheet}
                   </button>
                 )}
-                <button onClick={() => void downloadQr()} disabled={!qr} className="flex h-10 w-full items-center justify-center gap-2 rounded-xl text-[13px] text-zinc-400 transition-colors hover:bg-white/[0.05] hover:text-white disabled:opacity-50">
+                <button onClick={() => void downloadQr()} disabled={!qr} className="flex h-10 w-full items-center justify-center gap-2 rounded-xl text-sm text-zinc-400 transition-colors hover:bg-white/[0.05] hover:text-white disabled:opacity-50">
                   <Download className="h-4 w-4" /> Download QR only (PNG, 1024 px)
                 </button>
               </div>
@@ -234,7 +234,7 @@ export function QrKitModal({ open, onClose, outletName, outletSlug, upiVpa, tabl
 function Group({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="mb-2.5 text-[13px] text-zinc-500">{label}</p>
+      <p className="mb-2.5 text-sm text-zinc-500">{label}</p>
       {children}
     </div>
   )
@@ -242,7 +242,7 @@ function Group({ label, children }: { label: string; children: React.ReactNode }
 
 function Toggle({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)} className="flex w-full items-center justify-between gap-3 text-left text-[13.5px] text-zinc-300 disabled:opacity-40">
+    <button type="button" role="switch" aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)} className="flex w-full items-center justify-between gap-3 text-left text-sm text-zinc-300 disabled:opacity-40">
       <span>{label}</span>
       <span className={cn("relative h-5 w-9 shrink-0 rounded-full transition-colors", checked ? "bg-emerald-500" : "bg-white/15")}>
         <span className={cn("absolute top-0.5 h-4 w-4 rounded-full bg-[#ffffff] shadow transition-all", checked ? "left-[18px]" : "left-0.5")} />

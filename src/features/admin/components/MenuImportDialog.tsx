@@ -66,7 +66,7 @@ export function MenuImportDialog({ open, onClose, restaurantId, onImported }: { 
         <DialogHeader>
           <DialogTitle>Import menu from a spreadsheet</DialogTitle>
           <DialogDescription className="text-xs text-zinc-500">
-            Save your sheet as CSV with the columns <span className="font-mono">category, name, price, description, veg</span>. Only <span className="font-mono">name</span> and <span className="font-mono">price</span> are required.
+            Save your sheet as CSV with the columns <span className="tabular-nums">category, name, price, description, veg</span>. Only <span className="tabular-nums">name</span> and <span className="tabular-nums">price</span> are required.
             Nothing is saved until you review and confirm.
           </DialogDescription>
         </DialogHeader>

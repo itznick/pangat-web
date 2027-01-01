@@ -34,7 +34,7 @@ const STATUS_CONFIG: Record<
     badgeText: "New Order",
     badgeBg: "bg-blue-500/20 border-blue-500/40 text-blue-400",
     actionLabel: "Start Prep",
-    actionClass: "bg-amber-500 hover:bg-amber-400 text-black font-bold shadow-lg shadow-amber-500/30",
+    actionClass: "bg-amber-500 hover:bg-amber-400 text-black font-bold  ",
     pulse: true,
   },
   PREPARING: {
@@ -44,7 +44,7 @@ const STATUS_CONFIG: Record<
     badgeText: "In Prep",
     badgeBg: "bg-amber-500/20 border-amber-500/40 text-amber-400",
     actionLabel: "Mark Ready",
-    actionClass: "bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-lg shadow-emerald-600/30",
+    actionClass: "bg-emerald-600 hover:bg-emerald-500 text-white font-bold  ",
     pulse: false,
   },
   READY: {
@@ -64,7 +64,7 @@ const STATUS_CONFIG: Record<
     badgeText: "Out for Delivery",
     badgeBg: "bg-purple-500/20 border-purple-500/40 text-purple-400",
     actionLabel: "Mark Delivered",
-    actionClass: "bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-lg shadow-emerald-600/30",
+    actionClass: "bg-emerald-600 hover:bg-emerald-500 text-white font-bold  ",
     pulse: false,
   },
   COMPLETED: {
@@ -199,7 +199,7 @@ function KDSTicketCardBase({ ticket, onAdvance, onArchive, onSendBack }: KDSTick
       {/* Timer */}
       <div
         className={cn(
-          "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2 text-xs font-mono border-b",
+          "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2 text-xs tabular-nums border-b",
           ticket.orderStatus === "RECEIVED"
             ? "border-blue-500/20"
             : ticket.orderStatus === "PREPARING"
@@ -211,13 +211,13 @@ function KDSTicketCardBase({ ticket, onAdvance, onArchive, onSendBack }: KDSTick
       >
         <div className="flex items-center gap-1.5">
           <Clock className={cn("h-3.5 w-3.5", timer.isOverdue ? "text-rose-400" : "text-zinc-500")} />
-          <span className="text-[11px] font-sans text-zinc-500 font-medium">{timer.frozen ? "Ready in:" : "Waiting:"}</span>
+          <span className="text-[13px] font-sans text-zinc-500 font-medium">{timer.frozen ? "Ready in:" : "Waiting:"}</span>
           <span className={cn("tabular-nums transition-colors", timer.colorClass)}>
             {timer.formattedTime}
           </span>
         </div>
         {timer.isOverdue && (
-          <span className="px-2 py-0.5 rounded-md bg-rose-500/20 border border-rose-500/40 text-rose-400 font-bold text-[10px] animate-pulse">
+          <span className="px-2 py-0.5 rounded-md bg-rose-500/20 border border-rose-500/40 text-rose-400 font-bold text-[13px] animate-pulse">
             ⚠️ OVERDUE
           </span>
         )}
@@ -230,7 +230,7 @@ function KDSTicketCardBase({ ticket, onAdvance, onArchive, onSendBack }: KDSTick
           <div className="min-w-0">
             <p className="line-clamp-3 break-words font-semibold">{ticket.deliveryAddress}</p>
             {ticket.deliveryInstructions && (
-              <p className="min-w-0 break-words text-[11px] text-purple-300/80 italic">{ticket.deliveryInstructions}</p>
+              <p className="min-w-0 break-words text-[13px] text-purple-300/80 italic">{ticket.deliveryInstructions}</p>
             )}
           </div>
         </div>
@@ -241,7 +241,7 @@ function KDSTicketCardBase({ ticket, onAdvance, onArchive, onSendBack }: KDSTick
         {ticket.items.map((item, idx) => (
           <div key={idx} className="space-y-1">
             <div className="flex items-baseline gap-2">
-              <span className="text-sm font-bold text-zinc-100 font-mono">{item.quantity}×</span>
+              <span className="text-sm font-bold text-zinc-100 tabular-nums">{item.quantity}×</span>
               <span className="min-w-0 break-words text-sm font-medium text-zinc-200">{item.name}</span>
             </div>
             {item.selectedModifiers && item.selectedModifiers.length > 0 && (
@@ -250,7 +250,7 @@ function KDSTicketCardBase({ ticket, onAdvance, onArchive, onSendBack }: KDSTick
                   <span
                     key={mIdx}
                     className={cn(
-                      "px-1.5 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wide",
+                      "px-1.5 py-0.5 rounded-full text-[13px] font-semibold ",
                       /^no\b/i.test(mod.name) // "No onion" is red; "Noodles" is not
                         ? "bg-rose-500/20 text-rose-300 border border-rose-500/30"
                         : "bg-zinc-800/80 text-zinc-300 border border-zinc-700/80"
@@ -303,7 +303,7 @@ function KDSTicketCardBase({ ticket, onAdvance, onArchive, onSendBack }: KDSTick
               type="button"
               onClick={handleSendBackConfirm}
               disabled={!sendBackReason.trim()}
-              className="flex-1 min-h-11 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white text-xs font-bold"
+              className="flex-1 min-h-11 py-1.5 rounded-full bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white text-xs font-bold"
             >
               Confirm
             </button>
@@ -335,9 +335,9 @@ function KDSTicketCardBase({ ticket, onAdvance, onArchive, onSendBack }: KDSTick
             type="button"
             onClick={handleAction}
             className={cn(
-              "flex-1 min-h-11 py-2.5 px-4 rounded-xl text-sm transition-all duration-150 active:scale-[0.98] touch-manipulation",
+              "flex-1 min-h-11 py-2.5 px-4 rounded-xl text-sm transition-all duration-150 touch-manipulation",
               ticket.orderStatus === "READY" && isDelivery
-                ? "bg-purple-600 hover:bg-purple-500 text-white font-bold shadow-lg shadow-purple-600/30"
+                ? "bg-purple-600 hover:bg-purple-500 text-white font-bold  "
                 : config.actionClass
             )}
           >

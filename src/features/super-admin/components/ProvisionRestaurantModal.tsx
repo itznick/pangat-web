@@ -78,7 +78,7 @@ const randomPassword = () => {
 }
 
 const field =
-  'w-full h-11 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 text-[15px] text-white placeholder:text-zinc-500 outline-none transition-colors focus:border-emerald-400/60 focus:bg-white/[0.06] focus:ring-2 focus:ring-emerald-400/15'
+  'w-full h-11 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 text-base text-white placeholder:text-zinc-500 outline-none transition-colors focus:border-emerald-400/60 focus:bg-white/[0.06] focus:ring-2 focus:ring-emerald-400/15'
 
 type ProvisionForm = {
   brandName: string; ownerFullName: string; mobileNumber: string; email: string; password: string; outletName: string; slug: string
@@ -254,14 +254,14 @@ function ProvisionRestaurantModalInner({ isOpen, onClose, initialLead, onSuccess
   const waHref = `https://wa.me/${waNumber.length === 10 ? '91' + waNumber : waNumber}?text=${encodeURIComponent(welcome)}`
 
   return createPortal(
-    <div ref={modalRef} role="dialog" aria-modal="true" aria-label="Provision a restaurant" className="lp fixed inset-0 z-[60] flex flex-col bg-[#050506] text-white animate-in fade-in duration-200 lg:flex-row">
+    <div ref={modalRef} role="dialog" aria-modal="true" aria-label="Provision a restaurant" className="lp fixed inset-0 z-[60] flex flex-col bg-surface text-white animate-in fade-in duration-200 lg:flex-row">
       {/* ── Rail ─────────────────────────────────────────────── */}
       <aside className="relative shrink-0 border-b border-white/[0.07] lg:w-[320px] lg:border-b-0 lg:border-r">
         <div className="flex items-center justify-between px-4 py-3 lg:flex-col lg:items-stretch lg:gap-8 lg:px-7 lg:py-7">
           <div className="flex items-center gap-2.5">
             <PangatLogo size="sm" />
             <div>
-              <p className="font-heading text-[15px] font-semibold leading-none tracking-tight">New restaurant</p>
+              <p className="font-heading text-base font-semibold leading-none ">New restaurant</p>
               <p className="mt-1 hidden text-xs text-zinc-500 lg:block">{initialLead ? `From lead · ${initialLead.restaurantName}` : 'Assisted onboarding'}</p>
             </div>
           </div>
@@ -287,7 +287,7 @@ function ProvisionRestaurantModalInner({ isOpen, onClose, initialLead, onSuccess
                     className="flex w-full items-start gap-3.5 text-left disabled:cursor-default"
                   >
                     <span
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-[12px] font-semibold transition-all ${
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-[13px] font-semibold transition-all ${
                         done
                           ? 'border-emerald-400/40 bg-emerald-400/15 text-emerald-300'
                           : current
@@ -298,7 +298,7 @@ function ProvisionRestaurantModalInner({ isOpen, onClose, initialLead, onSuccess
                       {done ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : i + 1}
                     </span>
                     <span className="min-w-0 pt-0.5">
-                      <span className={`block text-[14px] font-medium ${current ? 'text-white' : done ? 'text-zinc-200' : 'text-zinc-500'}`}>{s.title}</span>
+                      <span className={`block text-[15px] font-medium ${current ? 'text-white' : done ? 'text-zinc-200' : 'text-zinc-500'}`}>{s.title}</span>
                       <span className="block truncate text-xs text-zinc-500">
                         {i === 0 && f.brandName ? f.brandName : i === 1 && f.slug ? `/r/${f.slug}` : i === 2 ? `${f.indoor + f.outdoor} tables` : i === 3 ? PRESETS.find((p) => p.key === f.menuPreset)?.title : s.hint}
                       </span>
@@ -325,9 +325,9 @@ function ProvisionRestaurantModalInner({ isOpen, onClose, initialLead, onSuccess
           </div>
         )}
 
-        <button onClick={requestClose} className="absolute bottom-7 left-7 hidden items-center gap-2 text-[13px] text-zinc-500 transition-colors hover:text-white lg:flex">
+        <button onClick={requestClose} className="absolute bottom-7 left-7 hidden items-center gap-2 text-sm text-zinc-500 transition-colors hover:text-white lg:flex">
           <X className="h-4 w-4" /> Close
-          <kbd className="rounded border border-white/10 px-1.5 text-[10px] text-zinc-500">Esc</kbd>
+          <kbd className="rounded-md border border-white/10 px-1.5 text-[13px] text-zinc-500">Esc</kbd>
         </button>
       </aside>
 
@@ -349,7 +349,7 @@ function ProvisionRestaurantModalInner({ isOpen, onClose, initialLead, onSuccess
                 }}
                 className="animate-in fade-in slide-in-from-bottom-2 duration-300"
               >
-                <p className="text-[13px] text-emerald-300">Step {step + 1} of {STEPS.length}</p>
+                <p className="text-sm text-emerald-300">Step {step + 1} of {STEPS.length}</p>
                 <h2 className="lp-display mt-2 text-[2rem] text-white sm:text-[2.4rem]">
                   {['Who is the owner?', 'Set up the outlet', 'Lay out the floor', 'Pick a starter menu', 'Ready to launch?'][step]}
                 </h2>
@@ -382,7 +382,7 @@ function ProvisionRestaurantModalInner({ isOpen, onClose, initialLead, onSuccess
                       </Field>
                       <Field label="Temporary password" optional error={show('password')} hint="Leave blank and we’ll generate a secure one.">
                         <div className="relative">
-                          <input className={`${field} pr-12 font-mono`} value={f.password} onChange={(e) => set('password', e.target.value)} onBlur={blur('password')} placeholder="Auto-generated" autoComplete="new-password" />
+                          <input className={`${field} pr-12 tabular-nums`} value={f.password} onChange={(e) => set('password', e.target.value)} onBlur={blur('password')} placeholder="Auto-generated" autoComplete="new-password" />
                           <button type="button" onClick={() => set('password', randomPassword())} className="absolute right-1.5 top-1.5 flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-white/10 hover:text-white" title="Generate a password" aria-label="Generate a password">
                             <Dices className="h-4 w-4" />
                           </button>
@@ -400,7 +400,7 @@ function ProvisionRestaurantModalInner({ isOpen, onClose, initialLead, onSuccess
                         <div className="flex h-11 overflow-hidden rounded-xl border border-white/10 bg-white/[0.04] focus-within:border-emerald-400/60 focus-within:ring-2 focus-within:ring-emerald-400/15">
                           <span className="flex items-center border-r border-white/10 bg-white/[0.03] px-3 text-sm text-zinc-500">…/r/</span>
                           <input
-                            className="min-w-0 flex-1 bg-transparent px-3 text-[15px] text-white outline-none placeholder:text-zinc-500"
+                            className="min-w-0 flex-1 bg-transparent px-3 text-base text-white outline-none placeholder:text-zinc-500"
                             value={f.slug}
                             onChange={(e) => {
                               slugEdited.current = true
@@ -415,11 +415,11 @@ function ProvisionRestaurantModalInner({ isOpen, onClose, initialLead, onSuccess
                         <input className={field} value={f.branchArea} onChange={(e) => set('branchArea', e.target.value)} placeholder="Koregaon Park, Pune" />
                       </Field>
                       <Field label="UPI ID for settlements" error={show('upiVpa')} hint="Optional. The owner confirms it in Settings before guests see UPI.">
-                        <input className={`${field} font-mono`} value={f.upiVpa} onChange={(e) => set('upiVpa', e.target.value)} onBlur={blur('upiVpa')} placeholder="Leave blank: the owner adds and confirms their own UPI ID" autoCapitalize="none" />
+                        <input className={`${field} tabular-nums`} value={f.upiVpa} onChange={(e) => set('upiVpa', e.target.value)} onBlur={blur('upiVpa')} placeholder="Leave blank: the owner adds and confirms their own UPI ID" autoCapitalize="none" />
                       </Field>
                       <div className="grid grid-cols-1 gap-5 sm:grid-cols-[1fr_140px]">
                         <Field label="GSTIN" optional error={show('gstin')}>
-                          <input className={`${field} font-mono uppercase`} value={f.gstin} onChange={(e) => set('gstin', e.target.value.toUpperCase())} onBlur={blur('gstin')} placeholder="27AAAAA0000A1Z5" maxLength={15} />
+                          <input className={`${field} tabular-nums uppercase`} value={f.gstin} onChange={(e) => set('gstin', e.target.value.toUpperCase())} onBlur={blur('gstin')} placeholder="27AAAAA0000A1Z5" maxLength={15} />
                         </Field>
                         <Field label="GST %" error={show('gstPercentage')}>
                           <input className={`${field} tabular-nums`} type="number" min={0} max={28} value={f.gstPercentage} onChange={(e) => set('gstPercentage', Number(e.target.value))} onBlur={blur('gstPercentage')} />
@@ -435,14 +435,14 @@ function ProvisionRestaurantModalInner({ isOpen, onClose, initialLead, onSuccess
                         <Counter label="Outdoor tables" prefix="OD" value={f.outdoor} min={0} max={20} onChange={(v) => set('outdoor', v)} />
                       </div>
                       <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-5">
-                        <p className="mb-3 text-[13px] text-zinc-400">Preview · {f.indoor + f.outdoor} QR standees</p>
+                        <p className="mb-3 text-sm text-zinc-400">Preview · {f.indoor + f.outdoor} QR standees</p>
                         <div className="flex flex-wrap gap-2">
                           {Array.from({ length: Math.min(f.indoor, 14) }, (_, i) => `T${String(i + 1).padStart(2, '0')}`).map((t) => (
-                            <span key={t} className="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 font-mono text-xs text-zinc-200">{t}</span>
+                            <span key={t} className="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 tabular-nums text-xs text-zinc-200">{t}</span>
                           ))}
                           {f.indoor > 14 && <span className="px-1 py-1 text-xs text-zinc-500">+{f.indoor - 14} more</span>}
                           {Array.from({ length: Math.min(f.outdoor, 6) }, (_, i) => `OD${String(i + 1).padStart(2, '0')}`).map((t) => (
-                            <span key={t} className="rounded-lg border border-amber-300/20 bg-amber-300/[0.06] px-2.5 py-1 font-mono text-xs text-amber-200">{t}</span>
+                            <span key={t} className="rounded-lg border border-amber-300/20 bg-amber-300/[0.06] px-2.5 py-1 tabular-nums text-xs text-amber-200">{t}</span>
                           ))}
                           {f.outdoor > 6 && <span className="px-1 py-1 text-xs text-zinc-500">+{f.outdoor - 6} more</span>}
                         </div>
@@ -468,7 +468,7 @@ function ProvisionRestaurantModalInner({ isOpen, onClose, initialLead, onSuccess
                             <span className="min-w-0 flex-1">
                               <span className="flex flex-wrap items-center gap-2">
                                 <span className="font-heading text-[1.05rem] font-semibold">{p.title}</span>
-                                <span className="rounded-full border border-white/10 px-2 py-0.5 text-[11px] text-zinc-400">{p.tag}</span>
+                                <span className="rounded-full border border-white/10 px-2 py-0.5 text-[13px] text-zinc-400">{p.tag}</span>
                               </span>
                               <span className="mt-1 block text-sm text-zinc-400">{p.desc}</span>
                               {p.dishes.length > 0 && (
@@ -516,7 +516,7 @@ function ProvisionRestaurantModalInner({ isOpen, onClose, initialLead, onSuccess
                     <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm text-rose-200">
                       {error}
                       {limitRefused && canOverride && (
-                        <button type="button" onClick={() => setOverrideOpen(true)} data-testid="override-open" className="mt-3 block rounded-lg border border-amber-300/40 px-3 py-1.5 text-[13px] font-medium text-amber-200 hover:bg-amber-300/10">
+                        <button type="button" onClick={() => setOverrideOpen(true)} data-testid="override-open" className="mt-3 block rounded-lg border border-amber-300/40 px-3 py-1.5 text-sm font-medium text-amber-200 hover:bg-amber-300/10">
                           Exceed plan limit (audited exception)…
                         </button>
                       )}
@@ -542,7 +542,7 @@ function ProvisionRestaurantModalInner({ isOpen, onClose, initialLead, onSuccess
 
         {/* Footer */}
         {!result && (
-          <footer className="relative flex items-center justify-between gap-3 border-t border-white/[0.07] bg-[#050506]/80 px-5 py-4 backdrop-blur-xl sm:px-10 lg:px-16">
+          <footer className="relative flex items-center justify-between gap-3 border-t border-white/[0.07] bg-surface/80 px-5 py-4 sm:px-10 lg:px-16">
             <button
               type="button"
               onClick={() => (step === 0 ? requestClose() : setStep(step - 1))}
@@ -566,7 +566,7 @@ function ProvisionRestaurantModalInner({ isOpen, onClose, initialLead, onSuccess
 
       {/* Discard confirmation */}
       {confirmDiscard && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" onClick={() => setConfirmDiscard(false)}>
+        <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/70 p-4 " onClick={() => setConfirmDiscard(false)}>
           <div className="lp-glass-solid w-full max-w-sm rounded-2xl p-6" onClick={(e) => e.stopPropagation()}>
             <h3 className="font-heading text-lg font-semibold">Discard this draft?</h3>
             <p className="mt-1.5 text-sm text-zinc-400">Nothing has been created yet. What you've entered will be lost.</p>
@@ -585,7 +585,7 @@ function ProvisionRestaurantModalInner({ isOpen, onClose, initialLead, onSuccess
 function Field({ label, error, hint, optional, children }: { label: string; error?: string; hint?: string; optional?: boolean; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1.5 flex items-baseline justify-between text-[13px] text-zinc-300">
+      <span className="mb-1.5 flex items-baseline justify-between text-sm text-zinc-300">
         <span>{label}</span>
         {optional && <span className="text-xs text-zinc-500">Optional</span>}
       </span>
@@ -599,7 +599,7 @@ function Counter({ label, prefix, value, min, max, onChange }: { label: string; 
   const clamp = (n: number) => Math.min(max, Math.max(min, Number.isFinite(n) ? n : min))
   return (
     <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-5">
-      <p className="text-[13px] text-zinc-400">{label} <span className="font-mono text-zinc-500">({prefix}01…)</span></p>
+      <p className="text-sm text-zinc-400">{label} <span className="tabular-nums text-zinc-500">({prefix}01…)</span></p>
       <div className="mt-3 flex items-center justify-between">
         <button type="button" onClick={() => onChange(clamp(value - 1))} disabled={value <= min} className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-zinc-300 transition-colors hover:bg-white/10 disabled:opacity-30" aria-label={`Fewer ${label.toLowerCase()}`}>
           <Minus className="h-4 w-4" />
@@ -656,7 +656,7 @@ function Success({
           <div key={key} className="flex items-center justify-between gap-3 px-5 py-3.5">
             <div className="min-w-0">
               <p className="text-xs text-zinc-500">{k}</p>
-              <p className={`truncate text-sm ${key === 'pass' ? 'font-mono text-emerald-300' : 'text-zinc-100'}`}>{v}</p>
+              <p className={`truncate text-sm ${key === 'pass' ? 'tabular-nums text-emerald-300' : 'text-zinc-100'}`}>{v}</p>
             </div>
             <button type="button" onClick={() => copy(v, key)} className="flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-zinc-300 transition-colors hover:bg-white/10">
               {copied === key ? <><Check className="h-3.5 w-3.5 text-emerald-300" /> Copied</> : <><Copy className="h-3.5 w-3.5" /> Copy</>}

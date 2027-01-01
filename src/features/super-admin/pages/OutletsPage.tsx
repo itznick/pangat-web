@@ -29,7 +29,7 @@ export function OutletsPage() {
         <div className="mt-3">
           <DataTable rows={list.data?.items} loading={list.loading} error={list.error} onRetry={list.reload} rowKey={(o: any) => o.id} onRowClick={(o: any) => o.organization_id && navigate(`/super-admin/restaurants/${o.organization_id}?tab=outlets`)} emptyTitle="No outlets match"
             columns={[
-              { key: 'n', header: 'Outlet', primary: true, cell: (o: any) => <div><p className="flex items-center gap-2 font-medium text-zinc-900 dark:text-zinc-50"><span className={`h-2 w-2 rounded-full ${o.isOnline ? 'bg-emerald-500' : 'bg-zinc-400'}`} />{o.name}</p><p className="text-[12px] text-zinc-500">/{o.slug}{o.branch_area ? ` · ${o.branch_area}` : ''}</p></div> },
+              { key: 'n', header: 'Outlet', primary: true, cell: (o: any) => <div><p className="flex items-center gap-2 font-medium text-zinc-900 dark:text-zinc-50"><span className={`h-2 w-2 rounded-full ${o.isOnline ? 'bg-emerald-500' : 'bg-zinc-400'}`} />{o.name}</p><p className="text-[13px] text-zinc-500">/{o.slug}{o.branch_area ? ` · ${o.branch_area}` : ''}</p></div> },
               { key: 'r', header: 'Restaurant', cell: (o: any) => <div><p>{o.organization_name ?? '—'}</p>{o.account_status && o.account_status !== 'ACTIVE' && <StatusPill status={o.account_status} />}</div> },
               { key: 's', header: 'Status', cell: (o: any) => <Pill tone={o.is_active ? 'good' : 'bad'} dot>{o.is_active ? 'Active' : 'Inactive'}</Pill> },
               { key: 'c', header: 'Console', cell: (o: any) => <Pill tone={o.isOnline ? 'good' : 'neutral'}>{o.isOnline ? 'Connected' : 'Offline'}</Pill> },

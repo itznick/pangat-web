@@ -12,7 +12,7 @@ import { TopBar } from '@/components/console/TopBar'
 import { useConsoleUi } from '@/components/console/useConsoleUi'
 import type { CommandItem } from '@/components/console/types'
 import { PangatLogo } from '@/components/ui/PangatLogo'
-import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuItem, SidebarProvider, useSidebar } from '@/components/ui/sidebar'
+import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuItem, SidebarProvider, useSidebar, NAV_ITEM, NAV_OFF, NAV_ON, NAV_RAIL } from '@/components/ui/sidebar'
 import { Keyboard, Layers, LogOut, MessageSquareText, Plus, Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ALL_NAV, LEGACY_TABS, NAV } from './nav'
@@ -31,15 +31,15 @@ const SaSidebar = React.memo(function SaSidebar({ menuEntries, name, email, role
   return (
     <>
       <SidebarHeader>
-        <div className="df flex min-w-0 items-center gap-2.5">
+        <div className="flex min-w-0 items-center gap-2.5">
           <PangatLogo size="sm" className="shrink-0" />
           {!collapsed && (
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-heading text-[15px] font-semibold tracking-tight text-white">Pangat</span>
-                <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">Control</span>
+                <span className="font-heading text-lg font-semibold text-ink">Pangat</span>
+                <span className="rounded-full bg-mist px-2 py-0.5 text-[13px] font-semibold text-on-mist">Control</span>
               </div>
-              <p className="truncate text-[11px] text-zinc-500">Platform control centre</p>
+              <p className="truncate text-sm text-ink-2">Platform control centre</p>
             </div>
           )}
         </div>
@@ -62,15 +62,11 @@ const SaSidebar = React.memo(function SaSidebar({ menuEntries, name, email, role
                         onClick={closeMobile}
                         title={collapsed ? item.label : undefined}
                         className={({ isActive }) =>
-                          cn(
-                            'df group flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-[13.5px] font-medium outline-none transition-all focus-visible:ring-2 focus-visible:ring-emerald-500',
-                            collapsed && 'justify-center px-0',
-                            isActive ? 'bg-emerald-500/12 text-emerald-300 shadow-[inset_0_0_0_1px_rgba(16,185,129,0.22)]' : 'text-zinc-400 hover:bg-white/[0.06] hover:text-white',
-                          )
+                          cn(NAV_ITEM, isActive ? NAV_ON : NAV_OFF, collapsed && NAV_RAIL)
                         }
                       >
                         <Icon className="h-[17px] w-[17px] shrink-0" />
-                        {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
+                        <span className={collapsed ? "max-w-full truncate" : "flex-1 truncate"}>{collapsed ? item.label.split(/[ &]/)[0] : item.label}</span>
                       </NavLink>
                     </SidebarMenuItem>
                   )
@@ -91,10 +87,10 @@ const SaSidebar = React.memo(function SaSidebar({ menuEntries, name, email, role
                   closeMobile()
                   navigate('/admin/dashboard')
                 }}
-                className={cn('df flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-[13.5px] font-medium text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white', collapsed && 'justify-center px-0')}
+                className={cn(NAV_ITEM, NAV_OFF, collapsed && NAV_RAIL)}
               >
                 <Layers className="h-[17px] w-[17px] shrink-0" />
-                {!collapsed && <span>Merchant portal</span>}
+                <span>{collapsed ? "Portal" : "Merchant portal"}</span>
               </button>
             </SidebarMenuItem>
           </SidebarMenu>
@@ -199,7 +195,7 @@ export function SuperAdminLayout() {
                 <button
                   type="button"
                   onClick={provision.openNew}
-                  className="mr-1 inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-600 px-3 text-[13px] font-semibold text-white shadow-sm shadow-emerald-600/20 transition-colors hover:bg-emerald-500"
+                  className="mr-1 inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-leaf px-4 text-[15px] font-semibold text-on-leaf"
                 >
                   <Plus className="h-4 w-4" strokeWidth={2.5} />
                   <span className="hidden sm:inline">Provision restaurant</span>

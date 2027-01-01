@@ -82,7 +82,7 @@ export function LimitOverrideDialog({ open, onClose, what, onConfirm }: Props) {
               data-testid="override-reason"
             />
           </label>
-          <p className={`text-[11px] ${reason.trim().length >= OVERRIDE_REASON_MIN ? "text-emerald-600" : "text-zinc-500"}`}>{reason.trim().length} / {OVERRIDE_REASON_MIN} minimum</p>
+          <p className={`text-[13px] ${reason.trim().length >= OVERRIDE_REASON_MIN ? "text-emerald-600" : "text-zinc-500"}`}>{reason.trim().length} / {OVERRIDE_REASON_MIN} minimum</p>
           <label className="flex cursor-pointer items-start gap-2 text-xs text-zinc-700 dark:text-zinc-300">
             <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} className="mt-0.5 h-4 w-4 accent-amber-600" data-testid="override-ack" />
             I understand this goes beyond the restaurant's plan and will be audited.

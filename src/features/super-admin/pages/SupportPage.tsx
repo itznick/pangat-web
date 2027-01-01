@@ -39,7 +39,7 @@ export function SupportPage() {
         <div className="mt-3">
           <DataTable rows={list.data?.items} loading={list.loading} error={list.error} onRetry={list.reload} rowKey={(t: any) => t.id} onRowClick={(t: any) => setOpen(t.id)} sort={st.sort} order={st.order} onSort={st.toggleSort} emptyTitle={st.active ? 'No tickets match' : 'No support requests yet'} emptyHint="Restaurants raise requests from Help & support in their console."
             columns={[
-              { key: 's', header: 'Ticket', primary: true, cell: (t: any) => <div className="min-w-0"><p className="font-medium text-zinc-900 dark:text-zinc-50"><span className="mr-1.5 font-mono text-[11.5px] text-zinc-500">SUP-{t.number}</span>{t.subject}</p><p className="text-[12px] text-zinc-500">{t.organization_name ?? 'No restaurant'} · {t.reporter_name ?? '—'}</p></div> },
+              { key: 's', header: 'Ticket', primary: true, cell: (t: any) => <div className="min-w-0"><p className="font-medium text-zinc-900 dark:text-zinc-50"><span className="mr-1.5 tabular-nums text-[13px] text-zinc-500">SUP-{t.number}</span>{t.subject}</p><p className="text-[13px] text-zinc-500">{t.organization_name ?? 'No restaurant'} · {t.reporter_name ?? '—'}</p></div> },
               { key: 'c', header: 'Type', cell: (t: any) => <Pill>{titleCase(t.category)}</Pill> },
               { key: 'p', header: 'Priority', sortKey: 'priority', cell: (t: any) => <StatusPill status={t.priority} /> },
               { key: 'st', header: 'Status', cell: (t: any) => <StatusPill status={t.status} /> },
@@ -67,7 +67,7 @@ function TicketDrawer({ id, meta, canManage, onClose, onChanged }: { id: string 
   const update = async (patch: Record<string, unknown>, ok: string) => { if (await run(() => sa.updateTicket(id!, patch), ok)) after() }
   const closed = tk && ['RESOLVED', 'CLOSED'].includes(tk.status)
   return (
-    <Drawer open={id !== null} onClose={onClose} width="max-w-2xl" title={tk ? <span><span className="mr-2 font-mono text-[13px] text-zinc-500">SUP-{tk.number}</span>{tk.subject}</span> : 'Ticket'} subtitle={tk && <span>{tk.organization_name ? <button className="text-emerald-600 hover:underline dark:text-emerald-400" onClick={() => navigate(`/super-admin/restaurants/${tk.organization_id}`)}>{tk.organization_name}</button> : 'No restaurant'} · opened {ago(tk.created_at)} by {tk.reporter_name ?? 'unknown'}</span>}>
+    <Drawer open={id !== null} onClose={onClose} width="max-w-2xl" title={tk ? <span><span className="mr-2 tabular-nums text-sm text-zinc-500">SUP-{tk.number}</span>{tk.subject}</span> : 'Ticket'} subtitle={tk && <span>{tk.organization_name ? <button className="text-emerald-600 hover:underline dark:text-emerald-400" onClick={() => navigate(`/super-admin/restaurants/${tk.organization_id}`)}>{tk.organization_name}</button> : 'No restaurant'} · opened {ago(tk.created_at)} by {tk.reporter_name ?? 'unknown'}</span>}>
       {!tk ? <Skeleton className="h-48" /> : (
         <div className="space-y-5">
           <div className="flex flex-wrap gap-1.5"><StatusPill status={tk.status} /><StatusPill status={tk.priority} /><Pill>{titleCase(tk.category)}</Pill>{tk.source === 'ADMIN' && <Pill tone="violet">Logged by staff</Pill>}</div>
@@ -83,11 +83,11 @@ function TicketDrawer({ id, meta, canManage, onClose, onChanged }: { id: string 
           )}
           {tk.resolution && <Notice tone="good" title="Resolution">{tk.resolution}</Notice>}
           <section>
-            <h3 className="mb-2 text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">Conversation & history</h3>
+            <h3 className="mb-2 text-sm font-semibold text-zinc-900 dark:text-zinc-100">Conversation & history</h3>
             <ol className="space-y-2.5">
               {t.data!.events.map((e: any) => (
-                <li key={e.id} className={`rounded-xl border p-3 text-[13.5px] ${e.internal ? 'border-amber-500/30 bg-amber-500/[0.07]' : 'border-zinc-200 dark:border-white/[0.08]'}`}>
-                  <p className="mb-1 flex flex-wrap items-center gap-1.5 text-[12px] text-zinc-500">
+                <li key={e.id} className={`rounded-xl border p-3 text-sm ${e.internal ? 'border-amber-500/30 bg-amber-500/[0.07]' : 'border-zinc-200 dark:border-white/[0.08]'}`}>
+                  <p className="mb-1 flex flex-wrap items-center gap-1.5 text-[13px] text-zinc-500">
                     {e.internal && <Lock className="h-3 w-3 text-amber-500" aria-label="Internal" />}
                     <b className="text-zinc-700 dark:text-zinc-300">{e.author_name ?? 'System'}</b> · {e.author_kind === 'MERCHANT' ? 'restaurant' : titleCase(e.type)} · <time title={dateTime(e.created_at)}>{ago(e.created_at)}</time>
                     {e.internal && e.type === 'NOTE' && <span className="text-amber-600">internal note</span>}
@@ -100,10 +100,10 @@ function TicketDrawer({ id, meta, canManage, onClose, onChanged }: { id: string 
           {canManage && tk.status !== 'CLOSED' && (
             <form className="space-y-2" onSubmit={async (e) => { e.preventDefault(); if (await run(() => sa.ticketEvent(id!, kind, text), kind === 'NOTE' ? 'Note saved' : 'Reply sent')) { setText(''); after() } }}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex rounded-xl bg-zinc-500/10 p-0.5 text-[12.5px]">
-                  {(['REPLY', 'NOTE'] as const).map((k) => <button type="button" key={k} onClick={() => setKind(k)} className={`rounded-[10px] px-3 py-1 font-medium ${kind === k ? 'bg-white shadow-sm dark:bg-white/[0.12]' : 'text-zinc-500'}`}>{k === 'REPLY' ? 'Reply to restaurant' : 'Internal note'}</button>)}
+                <div className="inline-flex rounded-xl bg-zinc-500/10 p-0.5 text-[13px]">
+                  {(['REPLY', 'NOTE'] as const).map((k) => <button type="button" key={k} onClick={() => setKind(k)} className={`rounded-[10px] px-3 py-1 font-medium ${kind === k ? 'bg-white dark:bg-white/[0.12]' : 'text-zinc-500'}`}>{k === 'REPLY' ? 'Reply to restaurant' : 'Internal note'}</button>)}
                 </div>
-                <span className="text-[12px] text-zinc-500">{kind === 'REPLY' ? 'Visible to the restaurant' : 'Team only'}</span>
+                <span className="text-[13px] text-zinc-500">{kind === 'REPLY' ? 'Visible to the restaurant' : 'Team only'}</span>
               </div>
               <TextArea value={text} onChange={(e) => setText(e.target.value)} placeholder={kind === 'REPLY' ? 'Write a reply…' : 'Add an internal note…'} maxLength={5000} />
               <div className="flex justify-end"><Button type="submit" size="sm" disabled={busy || !text.trim()}>{busy ? <Spinner /> : kind === 'REPLY' ? <Send className="h-3.5 w-3.5" /> : <MessageSquare className="h-3.5 w-3.5" />} {kind === 'REPLY' ? 'Send reply' : 'Save note'}</Button></div>
@@ -136,9 +136,9 @@ function CreateTicket({ meta, onClose, onCreated }: { meta: any; onClose: () => 
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button disabled={busy || f.subject.trim().length < 3 || f.description.trim().length < 3} onClick={async () => { if (await run(() => sa.createTicket({ ...f, organizationId: org?.id, reporterName: f.reporterName || undefined }), 'Ticket created')) onCreated() }}>{busy && <Spinner />} Create ticket</Button></>}>
       <div className="space-y-4">
         <Field label="Restaurant">
-          {org ? <div className="flex items-center justify-between rounded-xl border border-zinc-200 px-3 py-2 text-[13.5px] dark:border-white/10"><span>{org.name}</span><button type="button" onClick={() => setOrg(null)} className="text-[12px] text-zinc-500 hover:underline">Change</button></div> : (
+          {org ? <div className="flex items-center justify-between rounded-xl border border-zinc-200 px-3 py-2 text-sm dark:border-white/10"><span>{org.name}</span><button type="button" onClick={() => setOrg(null)} className="text-[13px] text-zinc-500 hover:underline">Change</button></div> : (
             <div className="space-y-1.5"><SearchBox value={q} onChange={setQ} placeholder="Find a restaurant (optional)…" />
-              <ul className="max-h-36 overflow-y-auto">{(orgs.data?.items ?? []).map((o: any) => <li key={o.id}><button type="button" onClick={() => setOrg({ id: o.id, name: o.name })} className="w-full rounded-lg px-2.5 py-1.5 text-left text-[13px] hover:bg-zinc-500/10">{o.name}<span className="ml-2 text-[11.5px] text-zinc-500">{o.owner_email}</span></button></li>)}</ul></div>
+              <ul className="max-h-36 overflow-y-auto">{(orgs.data?.items ?? []).map((o: any) => <li key={o.id}><button type="button" onClick={() => setOrg({ id: o.id, name: o.name })} className="w-full rounded-lg px-2.5 py-1.5 text-left text-sm hover:bg-zinc-500/10">{o.name}<span className="ml-2 text-[13px] text-zinc-500">{o.owner_email}</span></button></li>)}</ul></div>
           )}
         </Field>
         <div className="grid gap-3 sm:grid-cols-3">

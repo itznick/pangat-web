@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils"
 import { ChevronRight } from "lucide-react"
 
 const Breadcrumb = ({ className, ...props }: React.HTMLAttributes<HTMLElement>) => (
-  <nav aria-label="breadcrumb" className={cn("", className)} {...props} />
+  <nav aria-label="breadcrumb" className={cn("hidden", className)} {...props} />
 )
 
 const BreadcrumbList = ({ className, ...props }: React.HTMLAttributes<HTMLOListElement>) => (

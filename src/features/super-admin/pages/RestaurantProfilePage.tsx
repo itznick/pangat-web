@@ -71,7 +71,7 @@ export function RestaurantProfilePage() {
       }
     >
       <div>
-        <Link to="/super-admin/restaurants" className="mb-3 inline-flex items-center gap-1 text-[13px] text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"><ArrowLeft className="h-3.5 w-3.5" /> All restaurants</Link>
+        <Link to="/super-admin/restaurants" className="mb-3 inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"><ArrowLeft className="h-3.5 w-3.5" /> All restaurants</Link>
         <div className="flex flex-wrap items-center gap-2">
           <StatusPill status={org.status} />
           <StatusPill status={org.verification_status} />
@@ -113,7 +113,7 @@ export function RestaurantProfilePage() {
               <OnboardingBar percent={d.onboarding.percent} />
               <ul className="mt-4 space-y-2.5">
                 {d.onboarding.steps.map((s: any) => (
-                  <li key={s.key} className="flex items-center gap-2.5 text-[13.5px]">
+                  <li key={s.key} className="flex items-center gap-2.5 text-sm">
                     {s.done ? <CheckCircle2 className="h-4 w-4 text-emerald-500" /> : <Circle className="h-4 w-4 text-zinc-400" />}
                     <span className={s.done ? 'text-zinc-800 dark:text-zinc-200' : 'text-zinc-500'}>{s.label}</span>
                   </li>
@@ -139,7 +139,7 @@ export function RestaurantProfilePage() {
                   <Meter label="Outlets" value={d.usage.outlets} max={sub.max_outlets} />
                   <Meter label="Tables (busiest outlet)" value={d.usage.maxTablesInAnOutlet} max={sub.max_tables_per_outlet} />
                   <Meter label="Staff (busiest outlet)" value={d.usage.maxStaffInAnOutlet} max={sub.max_staff_per_outlet} />
-                  <p className="text-[12px] text-zinc-500">Limits are enforced by the API: adding beyond them is refused.</p>
+                  <p className="text-[13px] text-zinc-500">Limits are enforced by the API: adding beyond them is refused.</p>
                 </div>
               ) : <Empty title="No subscription" hint="Start a trial or grant a plan from the Subscription tab." />}
             </Panel>
@@ -155,7 +155,7 @@ export function RestaurantProfilePage() {
               rows={d.outlets}
               rowKey={(o: any) => o.id}
               columns={[
-                { key: 'n', header: 'Outlet', primary: true, cell: (o: any) => <div><p className="flex items-center gap-2 font-medium text-zinc-900 dark:text-zinc-50"><span className={`h-2 w-2 rounded-full ${o.isOnline ? 'bg-emerald-500' : 'bg-zinc-400'}`} title={o.isOnline ? 'Console connected' : 'No console connected'} />{o.name}</p><p className="text-[12px] text-zinc-500">/{o.slug}{o.branch_area ? ` · ${o.branch_area}` : ''}</p></div> },
+                { key: 'n', header: 'Outlet', primary: true, cell: (o: any) => <div><p className="flex items-center gap-2 font-medium text-zinc-900 dark:text-zinc-50"><span className={`h-2 w-2 rounded-full ${o.isOnline ? 'bg-emerald-500' : 'bg-zinc-400'}`} title={o.isOnline ? 'Console connected' : 'No console connected'} />{o.name}</p><p className="text-[13px] text-zinc-500">/{o.slug}{o.branch_area ? ` · ${o.branch_area}` : ''}</p></div> },
                 { key: 's', header: 'Status', cell: (o: any) => <Pill tone={o.is_active ? 'good' : 'bad'} dot>{o.is_active ? 'Active' : 'Inactive'}</Pill> },
                 { key: 't', header: 'Tables', align: 'right', cell: (o: any) => o.tables },
                 { key: 'm', header: 'Menu items', align: 'right', cell: (o: any) => o.menu_items },
@@ -184,7 +184,7 @@ export function RestaurantProfilePage() {
               rowKey={(u: any) => u.id}
               onRowClick={can('users.view') ? (u: any) => navigate(`/super-admin/users?q=${encodeURIComponent(u.email)}`) : undefined}
               columns={[
-                { key: 'n', header: 'User', primary: true, cell: (u: any) => <div><p className="font-medium text-zinc-900 dark:text-zinc-50">{u.name}</p><p className="text-[12px] text-zinc-500">{u.email}</p></div> },
+                { key: 'n', header: 'User', primary: true, cell: (u: any) => <div><p className="font-medium text-zinc-900 dark:text-zinc-50">{u.name}</p><p className="text-[13px] text-zinc-500">{u.email}</p></div> },
                 { key: 'r', header: 'Role', cell: (u: any) => <Pill>{titleCase(u.role)}</Pill> },
                 { key: 'o', header: 'Outlet', cell: (u: any) => u.outlet_name ?? <span className="text-zinc-500">All outlets</span> },
                 { key: 's', header: 'Status', cell: (u: any) => (u.locked_until && new Date(u.locked_until) > new Date() ? <Pill tone="warn" dot>Locked</Pill> : <Pill tone={u.is_active ? 'good' : 'bad'} dot>{u.is_active ? 'Active' : 'Deactivated'}</Pill>) },
@@ -215,7 +215,7 @@ export function RestaurantProfilePage() {
         }}
       >
         {statusAction === 'SUSPEND' && can('restaurants.manage') && (
-          <button type="button" onClick={() => setStatusAction('DEACTIVATE')} className="text-[12.5px] text-zinc-500 underline-offset-2 hover:underline">Deactivate permanently instead…</button>
+          <button type="button" onClick={() => setStatusAction('DEACTIVATE')} className="text-[13px] text-zinc-500 underline-offset-2 hover:underline">Deactivate permanently instead…</button>
         )}
       </ConfirmDialog>
       <VerifyModal open={verify} onClose={() => setVerify(false)} orgId={id} current={org.verification_status} onDone={r.reload} />
@@ -275,11 +275,11 @@ function FeatureAccess({ orgId, sub, overrides, onDone }: { orgId: string; sub: 
             <li key={key} className="flex items-center gap-3 rounded-xl border border-zinc-200 px-3 py-2.5 dark:border-white/[0.08]">
               <span className={`h-2 w-2 shrink-0 rounded-full ${effective ? 'bg-emerald-500' : 'bg-zinc-400'}`} />
               <div className="min-w-0 flex-1">
-                <p className="text-[13.5px] font-medium text-zinc-900 dark:text-zinc-50">{label}</p>
-                <p className="text-[11.5px] text-zinc-500">{notBuilt.has(key) ? 'Not built yet: cannot be sold or overridden' : o ? `Forced ${o.mode === 'FORCE_ON' ? 'on' : 'off'} by ${o.set_by}` : inPlan(key) ? 'Included in plan' : 'Not in plan'}</p>
+                <p className="text-sm font-medium text-zinc-900 dark:text-zinc-50">{label}</p>
+                <p className="text-[13px] text-zinc-500">{notBuilt.has(key) ? 'Not built yet: cannot be sold or overridden' : o ? `Forced ${o.mode === 'FORCE_ON' ? 'on' : 'off'} by ${o.set_by}` : inPlan(key) ? 'Included in plan' : 'Not in plan'}</p>
               </div>
               {editable && !notBuilt.has(key) && (
-                <select aria-label={`${label} access`} disabled={busy} value={o?.mode ?? 'DEFAULT'} onChange={(e) => setPending({ feature: key, mode: e.target.value })} className="h-8 rounded-lg border border-zinc-200 bg-transparent px-1.5 text-[12px] dark:border-white/10">
+                <select aria-label={`${label} access`} disabled={busy} value={o?.mode ?? 'DEFAULT'} onChange={(e) => setPending({ feature: key, mode: e.target.value })} className="h-8 rounded-lg border border-zinc-200 bg-transparent px-1.5 text-[13px] dark:border-white/10">
                   <option value="DEFAULT">Follow plan</option><option value="FORCE_ON">Force on</option><option value="FORCE_OFF">Force off</option>
                 </select>
               )}
@@ -330,9 +330,9 @@ function SubscriptionTab({ orgId, orgName, sub, onChanged }: { orgId: string; or
         {(h.data?.events?.length ?? 0) === 0 ? <Empty title="No events yet" /> : (
           <ul className="mt-3 divide-y divide-zinc-100 dark:divide-white/[0.05]">
             {h.data.events.map((e: any) => (
-              <li key={e.id} className="flex items-start gap-3 px-5 py-3 text-[13.5px]">
-                <div className="min-w-0 flex-1"><p className="font-medium text-zinc-900 dark:text-zinc-100">{titleCase(e.action)}</p><p className="text-[12.5px] text-zinc-500">{e.actor} · {e.reason}</p></div>
-                <time className="shrink-0 text-[12px] text-zinc-500">{dateTime(e.created_at)}</time>
+              <li key={e.id} className="flex items-start gap-3 px-5 py-3 text-sm">
+                <div className="min-w-0 flex-1"><p className="font-medium text-zinc-900 dark:text-zinc-100">{titleCase(e.action)}</p><p className="text-[13px] text-zinc-500">{e.actor} · {e.reason}</p></div>
+                <time className="shrink-0 text-[13px] text-zinc-500">{dateTime(e.created_at)}</time>
               </li>
             ))}
           </ul>
@@ -362,11 +362,11 @@ function BillingTab({ orgId }: { orgId: string }) {
             emptyTitle="No invoices yet"
             emptyHint="Invoices appear after the gateway confirms a payment."
             columns={[
-              { key: 'i', header: 'Invoice', primary: true, cell: (i: any) => <span className="font-mono text-[12.5px]">{i.invoice_number}</span> },
+              { key: 'i', header: 'Invoice', primary: true, cell: (i: any) => <span className="tabular-nums text-[13px]">{i.invoice_number}</span> },
               { key: 's', header: 'Status', cell: (i: any) => <StatusPill status={i.status} /> },
               { key: 'a', header: 'Amount', align: 'right', cell: (i: any) => inr(i.total_amount, { decimals: 2 }) },
               { key: 'm', header: 'Method', cell: (i: any) => i.payment_method ?? '—' },
-              { key: 'r', header: 'Gateway reference', hideOnMobile: true, cell: (i: any) => <span className="font-mono text-[12px] text-zinc-500">{i.razorpay_payment_id ?? '—'}</span> },
+              { key: 'r', header: 'Gateway reference', hideOnMobile: true, cell: (i: any) => <span className="tabular-nums text-[13px] text-zinc-500">{i.razorpay_payment_id ?? '—'}</span> },
               { key: 'd', header: 'Date', cell: (i: any) => <span className="text-zinc-500">{dateOnly(i.paid_at ?? i.created_at)}</span> },
             ]}
           />
@@ -401,10 +401,10 @@ function ActivityTab({ orgId }: { orgId: string }) {
         <Panel title="Recent sign-ins" flush>
           <ul className="mt-3 divide-y divide-zinc-100 dark:divide-white/[0.05]">
             {(dd?.logins ?? []).length === 0 ? <Empty title="No sign-ins recorded" /> : dd.logins.map((l: any, i: number) => (
-              <li key={i} className="flex items-center gap-3 px-5 py-2.5 text-[13px]">
+              <li key={i} className="flex items-center gap-3 px-5 py-2.5 text-sm">
                 <StatusPill status={l.success ? 'OK' : 'FAILED'} label={l.success ? 'Success' : titleCase(l.reason)} />
                 <span className="min-w-0 flex-1 truncate">{l.name} <span className="text-zinc-500">· {titleCase(l.role)}</span></span>
-                <time className="text-[12px] text-zinc-500">{ago(l.created_at)}</time>
+                <time className="text-[13px] text-zinc-500">{ago(l.created_at)}</time>
               </li>
             ))}
           </ul>
@@ -412,9 +412,9 @@ function ActivityTab({ orgId }: { orgId: string }) {
         <Panel title="Restaurant staff activity" description="Sensitive actions taken inside the restaurant" flush>
           <ul className="mt-3 divide-y divide-zinc-100 dark:divide-white/[0.05]">
             {(dd?.merchantAudit ?? []).length === 0 ? <Empty title="Nothing recorded" /> : dd.merchantAudit.map((l: any) => (
-              <li key={l.id} className="flex items-center gap-3 px-5 py-2.5 text-[13px]">
-                <div className="min-w-0 flex-1"><p className="truncate">{titleCase(l.action)}</p><p className="text-[12px] text-zinc-500">{l.staff_name} · {titleCase(l.staff_role)}</p></div>
-                <time className="text-[12px] text-zinc-500">{ago(l.created_at)}</time>
+              <li key={l.id} className="flex items-center gap-3 px-5 py-2.5 text-sm">
+                <div className="min-w-0 flex-1"><p className="truncate">{titleCase(l.action)}</p><p className="text-[13px] text-zinc-500">{l.staff_name} · {titleCase(l.staff_role)}</p></div>
+                <time className="text-[13px] text-zinc-500">{ago(l.created_at)}</time>
               </li>
             ))}
           </ul>
@@ -437,7 +437,7 @@ function NotesTab({ orgId, canWrite, onChanged }: { orgId: string; canWrite: boo
           <form className="mb-4 space-y-2" onSubmit={async (e) => { e.preventDefault(); if (await run(() => sa.addNote(orgId, body, pinned), 'Note added')) { setBody(''); setPinned(false); notes.reload(); onChanged() } }}>
             <TextArea value={body} onChange={(e) => setBody(e.target.value)} placeholder="Add context for the next person: call outcomes, commitments, quirks…" maxLength={2000} />
             <div className="flex items-center justify-between">
-              <label className="flex cursor-pointer items-center gap-2 text-[13px] text-zinc-500"><input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} className="accent-emerald-600" /> Pin to top</label>
+              <label className="flex cursor-pointer items-center gap-2 text-sm text-zinc-500"><input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} className="accent-emerald-600" /> Pin to top</label>
               <Button type="submit" size="sm" disabled={busy || body.trim().length < 2}>{busy && <Spinner />} Add note</Button>
             </div>
           </form>
@@ -446,8 +446,8 @@ function NotesTab({ orgId, canWrite, onChanged }: { orgId: string; canWrite: boo
           <ul className="space-y-2.5">
             {notes.data!.map((n) => (
               <li key={n.id} className="rounded-xl border border-zinc-200 p-3 dark:border-white/[0.08]">
-                <p className="whitespace-pre-wrap text-[13.5px] text-zinc-900 dark:text-zinc-100">{n.body}</p>
-                <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-zinc-500">{n.pinned && <Pin className="h-3 w-3 text-amber-500" />}{n.author_name} · {dateTime(n.created_at)}</p>
+                <p className="whitespace-pre-wrap text-sm text-zinc-900 dark:text-zinc-100">{n.body}</p>
+                <p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-zinc-500">{n.pinned && <Pin className="h-3 w-3 text-amber-500" />}{n.author_name} · {dateTime(n.created_at)}</p>
               </li>
             ))}
           </ul>
@@ -457,9 +457,9 @@ function NotesTab({ orgId, canWrite, onChanged }: { orgId: string; canWrite: boo
         {(audit.data?.items?.length ?? 0) === 0 ? <Empty title="No administrative actions yet" /> : (
           <ul className="mt-3 divide-y divide-zinc-100 dark:divide-white/[0.05]">
             {audit.data.items.map((a: any) => (
-              <li key={a.id} className="px-5 py-3 text-[13px]">
+              <li key={a.id} className="px-5 py-3 text-sm">
                 <p className="text-zinc-900 dark:text-zinc-100">{a.summary}</p>
-                <p className="text-[12px] text-zinc-500">{a.actor_name ?? 'System'} · {dateTime(a.created_at)}{a.reason ? ` · “${a.reason}”` : ''}</p>
+                <p className="text-[13px] text-zinc-500">{a.actor_name ?? 'System'} · {dateTime(a.created_at)}{a.reason ? ` · “${a.reason}”` : ''}</p>
               </li>
             ))}
           </ul>

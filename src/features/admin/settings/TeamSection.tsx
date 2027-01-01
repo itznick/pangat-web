@@ -69,7 +69,7 @@ export function TeamSection() {
             {rows.map((m) => (
               <li key={m.id} className="flex flex-wrap items-center gap-3 px-1 py-3">
                 <div className="min-w-0 flex-1 basis-48">
-                  <p className={cn("truncate text-[14.5px] font-medium", m.isActive ? "text-white" : "text-zinc-500 line-through")}>{m.name}</p>
+                  <p className={cn("truncate text-[15px] font-medium", m.isActive ? "text-white" : "text-zinc-500 line-through")}>{m.name}</p>
                   <p className="truncate text-xs text-zinc-500">{m.email}</p>
                 </div>
                 {isOwner ? (
@@ -78,14 +78,14 @@ export function TeamSection() {
                     value={m.role}
                     disabled={busy === m.id}
                     onChange={(e) => void act(m.id, () => api.staff.update(outlet.id, m.id, { role: e.target.value as StaffMember["role"] }), "Role updated")}
-                    className="h-10 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 text-[13px] text-zinc-200 outline-none focus:border-emerald-400/50"
+                    className="h-10 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 text-sm text-zinc-200 outline-none focus:border-emerald-400/50"
                   >
                     {ROLES.map((r) => <option key={r.value} value={r.value} className="bg-zinc-900">{r.label}</option>)}
                   </select>
                 ) : (
                   <span className="rounded-full bg-white/[0.06] px-2.5 py-1 text-xs text-zinc-300">{roleLabel(m.role)}</span>
                 )}
-                {!m.isActive && <span className="rounded-full bg-rose-400/10 px-2 py-0.5 text-[11px] text-rose-300">Deactivated</span>}
+                {!m.isActive && <span className="rounded-full bg-rose-400/10 px-2 py-0.5 text-[13px] text-rose-300">Deactivated</span>}
                 {isOwner && (
                   <div className="flex gap-1.5">
                     {m.role === "CHEF" && (
@@ -97,7 +97,7 @@ export function TeamSection() {
                           if (pin === null) return
                           void act(m.id, () => api.staff.setPin(outlet.id, m.id, pin.trim()), "Personal PIN saved")
                         }}
-                        className="flex h-10 items-center gap-1.5 rounded-lg border border-white/10 px-3 text-[13px] text-zinc-300 transition-colors hover:bg-white/[0.06] disabled:opacity-50"
+                        className="flex h-10 items-center gap-1.5 rounded-lg border border-white/10 px-3 text-sm text-zinc-300 transition-colors hover:bg-white/[0.06] disabled:opacity-50"
                       >
                         <KeyRound className="h-3.5 w-3.5" /> {m.hasKitchenPin ? "Change PIN" : "Set PIN"}
                       </button>
@@ -118,7 +118,7 @@ export function TeamSection() {
                           }
                         })()
                       }
-                      className="flex h-10 items-center gap-1.5 rounded-lg border border-white/10 px-3 text-[13px] text-zinc-300 transition-colors hover:bg-white/[0.06] disabled:opacity-50"
+                      className="flex h-10 items-center gap-1.5 rounded-lg border border-white/10 px-3 text-sm text-zinc-300 transition-colors hover:bg-white/[0.06] disabled:opacity-50"
                     >
                       <KeyRound className="h-3.5 w-3.5" /> Reset password
                     </button>
@@ -126,7 +126,7 @@ export function TeamSection() {
                       type="button"
                       disabled={busy === m.id}
                       onClick={() => void act(m.id, () => api.staff.update(outlet.id, m.id, { isActive: !m.isActive }), m.isActive ? "Account deactivated" : "Account reactivated")}
-                      className={cn("flex h-10 items-center gap-1.5 rounded-lg border px-3 text-[13px] transition-colors disabled:opacity-50", m.isActive ? "border-rose-400/25 text-rose-300 hover:bg-rose-400/10" : "border-emerald-400/25 text-emerald-300 hover:bg-emerald-400/10")}
+                      className={cn("flex h-10 items-center gap-1.5 rounded-lg border px-3 text-sm transition-colors disabled:opacity-50", m.isActive ? "border-rose-400/25 text-rose-300 hover:bg-rose-400/10" : "border-emerald-400/25 text-emerald-300 hover:bg-emerald-400/10")}
                     >
                       {m.isActive ? <><Ban className="h-3.5 w-3.5" /> Deactivate</> : <><RotateCcw className="h-3.5 w-3.5" /> Reactivate</>}
                     </button>
@@ -151,12 +151,12 @@ export function TeamSection() {
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-300/25 bg-amber-300/[0.06] p-4">
             <div className="min-w-0 flex-1 basis-56">
               <p className="truncate text-xs text-zinc-400">{temp.email}</p>
-              <p className="mt-1 break-all font-mono text-[15px] text-amber-100">{temp.password}</p>
+              <p className="mt-1 break-all tabular-nums text-base text-amber-100">{temp.password}</p>
             </div>
-            <button type="button" onClick={() => { void navigator.clipboard?.writeText(temp.password); toast.success("Copied") }} className="flex h-10 items-center gap-1.5 rounded-lg border border-white/10 px-3 text-[13px] text-zinc-200 hover:bg-white/[0.06]">
+            <button type="button" onClick={() => { void navigator.clipboard?.writeText(temp.password); toast.success("Copied") }} className="flex h-10 items-center gap-1.5 rounded-lg border border-white/10 px-3 text-sm text-zinc-200 hover:bg-white/[0.06]">
               <Copy className="h-3.5 w-3.5" /> Copy
             </button>
-            <button type="button" onClick={() => setTemp(null)} className="h-10 rounded-lg px-3 text-[13px] text-zinc-400 hover:text-white">Done</button>
+            <button type="button" onClick={() => setTemp(null)} className="h-10 rounded-lg px-3 text-sm text-zinc-400 hover:text-white">Done</button>
           </div>
         </Card>
       )}
@@ -192,7 +192,7 @@ function AddMember({ outletId, onDone, onCancel }: { outletId: string; onDone: (
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Full name"><Input value={form.name} onChange={(v) => set("name", v)} autoFocus autoComplete="off" /></Field>
         <Field label="Role">
-          <select value={form.role} onChange={(e) => set("role", e.target.value)} className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-[15px] text-white outline-none focus:border-emerald-400/60">
+          <select value={form.role} onChange={(e) => set("role", e.target.value)} className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 text-base text-white outline-none focus:border-emerald-400/60">
             {ROLES.map((r) => <option key={r.value} value={r.value} className="bg-zinc-900">{r.label}</option>)}
           </select>
           <span className="mt-1.5 block text-xs text-zinc-500">{ROLES.find((r) => r.value === form.role)?.hint}</span>
@@ -201,7 +201,7 @@ function AddMember({ outletId, onDone, onCancel }: { outletId: string; onDone: (
         <Field label="Phone" optional><Input value={form.phone} onChange={(v) => set("phone", v)} inputMode="tel" /></Field>
       </div>
       <Field label="Starting password" hint="At least 10 characters. They will be asked to choose their own password the first time they sign in.">
-        <Input value={form.password} onChange={(v) => set("password", v)} type="text" autoComplete="off" className="font-mono" />
+        <Input value={form.password} onChange={(v) => set("password", v)} type="text" autoComplete="off" className="tabular-nums" />
       </Field>
       {err && <p role="alert" className="rounded-lg border border-rose-400/25 bg-rose-400/10 px-3 py-2 text-xs text-rose-300">{err}</p>}
       <div className="flex justify-end gap-2">

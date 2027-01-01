@@ -31,30 +31,30 @@ const QrKitModal = lazy(() => import("../components/qr/QrKitModal").then((m) => 
 const STATUS_CONFIG: Record<TableStatus, { label: string; bg: string; border: string; text: string; badge: string }> = {
   VACANT: {
     label: "Vacant",
-    bg: "bg-white dark:bg-zinc-900/70 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/50 shadow-xs",
+    bg: "bg-white dark:bg-zinc-900/70 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/50 ",
     border: "border-zinc-200 dark:border-zinc-800",
     text: "text-zinc-700 dark:text-zinc-300 font-bold",
     badge: "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700",
   },
   OCCUPIED: {
     label: "Seated / to pay",
-    bg: "bg-rose-50/50 dark:bg-rose-950/20 hover:bg-rose-50/80 dark:hover:bg-rose-950/30 shadow-xs",
+    bg: "bg-rose-50/50 dark:bg-rose-950/20 hover:bg-rose-50/80 dark:hover:bg-rose-950/30 ",
     border: "border-rose-200 dark:border-rose-900/40",
-    text: "text-rose-700 dark:text-rose-300 font-black",
+    text: "text-rose-700 dark:text-rose-300 font-bold",
     badge: "bg-rose-100 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-500/30",
   },
   PREPPING: {
     label: "Prepping",
-    bg: "bg-amber-50/50 dark:bg-amber-950/20 hover:bg-amber-50/80 dark:hover:bg-amber-950/30 shadow-xs",
+    bg: "bg-amber-50/50 dark:bg-amber-950/20 hover:bg-amber-50/80 dark:hover:bg-amber-950/30 ",
     border: "border-amber-200 dark:border-amber-900/40",
-    text: "text-amber-700 dark:text-amber-300 font-black",
+    text: "text-amber-700 dark:text-amber-300 font-bold",
     badge: "bg-amber-100 dark:bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-500/30",
   },
   SERVED: {
     label: "Served / Paid",
-    bg: "bg-emerald-50/50 dark:bg-emerald-950/20 hover:bg-emerald-50/80 dark:hover:bg-emerald-950/30 shadow-xs",
+    bg: "bg-emerald-50/50 dark:bg-emerald-950/20 hover:bg-emerald-50/80 dark:hover:bg-emerald-950/30 ",
     border: "border-emerald-200 dark:border-emerald-900/40",
-    text: "text-emerald-700 dark:text-emerald-300 font-black",
+    text: "text-emerald-700 dark:text-emerald-300 font-bold",
     badge: "bg-emerald-100 dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30",
   },
 }
@@ -248,7 +248,7 @@ export function AdminTablesPage() {
   return (
     <div className="flex flex-col min-h-full overflow-auto bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
       {/* Page header */}
-      <div className="sticky top-0 z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between px-4 sm:px-6 py-4 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-sm border-b border-zinc-200 dark:border-zinc-800 gap-3">
+      <div className="sticky top-0 z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between px-4 sm:px-6 py-4 bg-white/95 dark:bg-zinc-950/95 border-b border-zinc-200 dark:border-zinc-800 gap-3">
         <div>
           <Breadcrumb>
             <BreadcrumbList>
@@ -257,7 +257,7 @@ export function AdminTablesPage() {
               <BreadcrumbItem><BreadcrumbPage>Floor & Tables</BreadcrumbPage></BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
-          <h1 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 mt-1">Floor & Table Management</h1>
+          <h1 className="text-xl font-semibold text-zinc-900 dark:text-zinc-100 mt-1">Floor & Table Management</h1>
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3 flex-wrap w-full sm:w-auto justify-start sm:justify-end">
@@ -272,7 +272,7 @@ export function AdminTablesPage() {
             size="sm"
             onClick={() => setBatchPrintOpen(true)}
             variant="outline"
-            className="flex-1 sm:flex-none gap-1.5 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-semibold cursor-pointer shadow-xs min-h-10"
+            className="flex-1 sm:flex-none gap-1.5 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-semibold cursor-pointer min-h-10"
           >
             <Printer className="h-3.5 w-3.5" />
             <span>Print All QRs</span>
@@ -292,7 +292,7 @@ export function AdminTablesPage() {
             onClick={handleOpenAddModal}
             disabled={atTableLimit && !canOverride}
             title={atTableLimit && !canOverride ? "Your plan's table limit is reached. Upgrade to add more." : undefined}
-            className="flex-1 sm:flex-none gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-xs min-h-10"
+            className="flex-1 sm:flex-none gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs min-h-10"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Add Table</span>
@@ -304,7 +304,7 @@ export function AdminTablesPage() {
             size="sm"
             onClick={handleRefresh}
             disabled={isRefreshing}
-            className="gap-2 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 text-xs shadow-xs min-h-10"
+            className="gap-2 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 text-xs min-h-10"
           >
             <RefreshCw className={cn("h-3.5 w-3.5", isRefreshing && "animate-spin")} />
             <span>Refresh</span>
@@ -322,12 +322,12 @@ export function AdminTablesPage() {
               className={cn(
                 "px-3 py-1.5 rounded-full text-xs font-semibold border transition-all duration-200 capitalize cursor-pointer min-h-10",
                 filterStatus === status
-                  ? "bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-900 dark:border-zinc-100 shadow-xs"
-                  : "bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:border-zinc-300 dark:hover:border-zinc-700 hover:text-zinc-900 dark:hover:text-zinc-200 shadow-xs"
+                  ? "bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-900 dark:border-zinc-100 "
+                  : "bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:border-zinc-300 dark:hover:border-zinc-700 hover:text-zinc-900 dark:hover:text-zinc-200 "
               )}
             >
               {status === "all" ? "All Tables" : STATUS_CONFIG[status].label}
-              <span className="ml-1.5 text-[10px] opacity-70">
+              <span className="ml-1.5 text-[13px] opacity-70">
                 ({tablesLoadFailed ? "–" : counts[status]})
               </span>
             </button>
@@ -339,7 +339,7 @@ export function AdminTablesPage() {
             <QrCode className="hidden h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300 sm:block" />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">Print new QR cards for your tables</p>
-              <p className="mt-0.5 text-[13px] leading-snug text-amber-900/80 dark:text-amber-100/80">Each table now has its own secure code, so nobody can order for another table by editing the link. Your old cards still open the menu but can’t take table orders.</p>
+              <p className="mt-0.5 text-sm leading-snug text-amber-900/80 dark:text-amber-100/80">Each table now has its own secure code, so nobody can order for another table by editing the link. Your old cards still open the menu but can’t take table orders.</p>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2">
               <Button size="sm" onClick={() => setBatchPrintOpen(true)} className="min-h-10 bg-emerald-600 text-xs font-semibold text-white hover:bg-emerald-500"><Printer className="mr-1.5 h-3.5 w-3.5" /> Print all cards</Button>
@@ -360,7 +360,7 @@ export function AdminTablesPage() {
               <div
                 key={table.id}
                 className={cn(
-                  "rounded-2xl border p-4 flex flex-col justify-between gap-3.5 transition-all duration-200 relative group shadow-sm",
+                  "rounded-2xl border p-4 flex flex-col justify-between gap-3.5 transition-all duration-200 relative group ",
                   config.bg,
                   config.border
                 )}
@@ -369,10 +369,10 @@ export function AdminTablesPage() {
                 <div className="space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <span className={cn("text-2xl font-black font-mono tracking-tight block leading-tight", config.text)}>
+                      <span className={cn("text-2xl font-bold tabular-nums block leading-tight", config.text)}>
                         {displayName}
                       </span>
-                      <span className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider block mt-0.5">
+                      <span className="text-[13px] font-semibold text-zinc-500 block mt-0.5">
                         {isOutdoor ? "Outdoor Table" : "Indoor Table"}
                       </span>
                     </div>
@@ -397,7 +397,7 @@ export function AdminTablesPage() {
 
                   <div className="flex items-center">
                     <span className={cn(
-                      "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[10px] font-bold uppercase tracking-wider",
+                      "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[13px] font-bold",
                       config.badge
                     )}>
                       <span className="w-1.5 h-1.5 rounded-full bg-current opacity-80" />
@@ -410,7 +410,7 @@ export function AdminTablesPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedQrTable(table.tableNumber)}
-                  className="w-full py-2 px-3 rounded-xl text-xs font-bold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 hover:text-emerald-300 border border-emerald-500/30 hover:border-emerald-500/50 transition-all cursor-pointer flex items-center justify-center gap-2 shadow-xs group/qr"
+                  className="w-full py-2 px-3 rounded-xl text-xs font-bold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 hover:text-emerald-300 border border-emerald-500/30 hover:border-emerald-500/50 transition-all cursor-pointer flex items-center justify-center gap-2 group/qr"
                   title={`View, download and print QR code standee for ${displayName}`}
                 >
                   <QrCode className="h-4 w-4 shrink-0 text-emerald-400 transition-transform group-hover/qr:scale-110" />
@@ -423,7 +423,7 @@ export function AdminTablesPage() {
                     disabled={renewingId === table.id}
                     title="Use this if the card was lost, or someone is ordering with a photo of it"
                     aria-label={`New QR code for table ${displayName}`}
-                    className="-my-1.5 inline-flex min-h-9 items-center gap-1.5 self-start text-[11px] font-semibold text-zinc-500 underline-offset-2 hover:text-zinc-900 hover:underline disabled:opacity-60 dark:text-zinc-400 dark:hover:text-zinc-100"
+                    className="-my-1.5 inline-flex min-h-9 items-center gap-1.5 self-start text-[13px] font-semibold text-zinc-500 underline-offset-2 hover:text-zinc-900 hover:underline disabled:opacity-60 dark:text-zinc-400 dark:hover:text-zinc-100"
                   >
                     {renewingId === table.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <RotateCcwKey className="h-3 w-3" />}
                     Card lost or copied? New code
@@ -432,11 +432,11 @@ export function AdminTablesPage() {
 
                 {/* Bottom: Quick status change selector */}
                 <div className="space-y-1">
-                  <label className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider block">
+                  <label className="text-[13px] font-semibold text-zinc-500 block">
                     Update Status
                   </label>
                   <select
-                    className="text-xs bg-white dark:bg-zinc-900 hover:bg-zinc-100/70 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 focus:border-emerald-500 rounded-xl px-2.5 py-1.5 text-zinc-900 dark:text-zinc-200 cursor-pointer focus:outline-none focus:ring-1 focus:ring-emerald-500 w-full font-medium transition-colors shadow-xs"
+                    className="text-xs bg-white dark:bg-zinc-900 hover:bg-zinc-100/70 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 focus:border-emerald-500 rounded-xl px-2.5 py-1.5 text-zinc-900 dark:text-zinc-200 cursor-pointer focus:outline-none focus:ring-1 focus:ring-emerald-500 w-full font-medium transition-colors "
                     value={table.status}
                     onChange={(e) => handleStatusChange(table.id, displayName, e.target.value as TableStatus)}
                   >
@@ -452,7 +452,7 @@ export function AdminTablesPage() {
         </div>
 
         {filtered.length === 0 && (
-          <div className="py-20 flex flex-col items-center justify-center text-center bg-white dark:bg-zinc-900/50 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-8 shadow-xs">
+          <div className="py-20 flex flex-col items-center justify-center text-center bg-white dark:bg-zinc-900/50 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-8 ">
             <LayoutGrid className="h-10 w-10 text-zinc-500 mb-3" />
             <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-300">{tablesLoadFailed ? "Your tables could not be loaded" : "No tables found"}</h3>
             <p className="text-xs text-zinc-500 mt-1 max-w-sm">
@@ -489,7 +489,7 @@ export function AdminTablesPage() {
 
       {/* Add Table Dialog */}
       <Dialog open={addModalOpen} onOpenChange={setAddModalOpen}>
-        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 p-6 shadow-xl">
+        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 p-6 ">
           <DialogHeader>
             <DialogTitle className="text-base font-semibold text-zinc-900 dark:text-white flex items-center gap-2">
               <Plus className="h-4 w-4 text-emerald-500" />
@@ -509,11 +509,11 @@ export function AdminTablesPage() {
                 value={newTableNum}
                 onChange={(e) => setNewTableNum(e.target.value.toUpperCase())}
                 placeholder="e.g. T13, OD05, VIP1"
-                className="bg-zinc-50 dark:bg-zinc-950 border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-white font-mono text-sm font-bold uppercase tracking-wider"
+                className="bg-zinc-50 dark:bg-zinc-950 border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-white tabular-nums text-sm font-bold"
                 autoFocus
                 required
               />
-              <p className="text-[11px] text-zinc-500 mt-1">
+              <p className="text-[13px] text-zinc-500 mt-1">
                 Tip: Use <strong>T01-T99</strong> for indoor tables, or <strong>OD01-OD99</strong> for outdoor seating.
               </p>
             </div>

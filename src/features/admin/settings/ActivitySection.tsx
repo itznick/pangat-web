@@ -88,10 +88,10 @@ export function ActivitySection() {
           {items?.map((e) => (
             <li key={e.id} className="px-1 py-3">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <p className="text-[14px] font-medium text-white">{pretty(e.action)}</p>
+                <p className="text-[15px] font-medium text-white">{pretty(e.action)}</p>
                 <time className="text-xs text-zinc-500" dateTime={e.createdAt}>{new Date(e.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" })}</time>
               </div>
-              <p className="mt-0.5 text-[12.5px] text-zinc-500">
+              <p className="mt-0.5 text-[13px] text-zinc-500">
                 {e.staffName ? `${e.staffName}${e.staffRole ? ` (${e.staffRole.replace(/_/g, " ").toLowerCase()})` : ""}` : "System"} · {detail(e)}
                 {e.ip ? <span className="text-zinc-500"> · {e.ip}</span> : null}
               </p>
@@ -100,7 +100,7 @@ export function ActivitySection() {
         </ul>
       )}
       {total > 25 && (
-        <div className="flex items-center justify-between pt-2 text-[13px] text-zinc-400">
+        <div className="flex items-center justify-between pt-2 text-sm text-zinc-400">
           <button type="button" disabled={page === 1} onClick={() => setPage((p) => p - 1)} className="h-10 rounded-lg px-3 hover:text-white disabled:opacity-40">← Newer</button>
           <span>Page {page} of {Math.ceil(total / 25)}</span>
           <button type="button" disabled={page * 25 >= total} onClick={() => setPage((p) => p + 1)} className="h-10 rounded-lg px-3 hover:text-white disabled:opacity-40">Older →</button>
@@ -133,7 +133,7 @@ export function SignInActivityCard() {
         <ul className="-mx-1 divide-y divide-white/[0.06]">
           {rows?.slice(0, 30).map((r, i) => (
             <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-1 py-2.5">
-              <p className="text-[13.5px] text-white">
+              <p className="text-sm text-white">
                 <span className={r.success ? "text-emerald-400" : "text-rose-400"}>{r.success ? "Signed in" : "Failed"}</span> · {r.email}
                 {!r.success && r.reason ? <span className="text-zinc-500"> ({r.reason.replace(/_/g, " ").toLowerCase()})</span> : null}
               </p>
@@ -167,7 +167,7 @@ export function PlatformAccessCard() {
         <ul className="-mx-1 divide-y divide-white/[0.06]">
           {rows?.map((r, i) => (
             <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-1 py-2.5">
-              <p className="text-[13.5px] text-white">
+              <p className="text-sm text-white">
                 {r.actorName ?? "Pangat team member"} <span className="text-zinc-500">({String(r.actorRole ?? "staff").replace(/_/g, " ").toLowerCase()})</span> · {r.action === "MERCHANT_DATA_CHANGED" ? "changed" : "viewed"} {r.area ?? "data"}
               </p>
               <time className="text-xs text-zinc-500" dateTime={r.createdAt}>{when(r.createdAt)}</time>

@@ -33,7 +33,7 @@ export function PangatLogo({
         viewBox="0 0 56 56"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className={cn(iconSize, "shrink-0 transition-transform duration-200 group-hover:scale-105")}
+        className={cn(iconSize, "shrink-0 transition-transform duration-200 ")}
         aria-label="Pangat logo"
         {...props}
       >
@@ -81,7 +81,7 @@ export function PangatLogo({
       {/* Optional Wordmark */}
       {showText && (
         <div className="flex items-baseline gap-1.5">
-          <span className={cn("font-bold tracking-tight text-zinc-900 dark:text-white font-heading", textSize)}>
+          <span className={cn("font-bold text-zinc-900 dark:text-white font-heading", textSize)}>
             Pangat
           </span>
           <span className={cn("font-serif text-emerald-700 dark:text-emerald-400 font-medium", devanagariSize)}>

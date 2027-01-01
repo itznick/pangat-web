@@ -17,7 +17,7 @@ export function OnboardingBar({ percent }: { percent: number }) {
   return (
     <div className="flex min-w-[96px] items-center gap-2" title={`${percent}% of onboarding steps done`}>
       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-500/15"><div className={`h-full rounded-full ${percent === 100 ? 'bg-emerald-500' : percent >= 60 ? 'bg-sky-500' : 'bg-amber-500'}`} style={{ width: `${percent}%` }} /></div>
-      <span className="w-8 text-right text-[12px] tabular-nums text-zinc-500">{percent}%</span>
+      <span className="w-8 text-right text-[13px] tabular-nums text-zinc-500">{percent}%</span>
     </div>
   )
 }
@@ -76,12 +76,12 @@ export function RestaurantsPage() {
                 cell: (r: any) => (
                   <div className="min-w-0">
                     <p className="flex items-center gap-1.5 font-medium text-zinc-900 dark:text-zinc-50">{r.name}{r.verification_status === 'VERIFIED' && <BadgeCheck className="h-4 w-4 text-sky-500" aria-label="Verified" />}</p>
-                    <p className="truncate text-[12px] text-zinc-500">{r.owner_name ?? '—'} · {r.owner_email ?? '—'}</p>
+                    <p className="truncate text-[13px] text-zinc-500">{r.owner_name ?? '—'} · {r.owner_email ?? '—'}</p>
                   </div>
                 ),
               },
               { key: 'status', header: 'Account', cell: (r: any) => <StatusPill status={r.status} /> },
-              { key: 'sub', header: 'Subscription', cell: (r: any) => (r.subscription_status ? <div><StatusPill status={r.subscription_status} /><p className="mt-0.5 text-[11.5px] text-zinc-500">{r.plan_name}</p></div> : <span className="text-zinc-500">None</span>) },
+              { key: 'sub', header: 'Subscription', cell: (r: any) => (r.subscription_status ? <div><StatusPill status={r.subscription_status} /><p className="mt-0.5 text-[13px] text-zinc-500">{r.plan_name}</p></div> : <span className="text-zinc-500">None</span>) },
               { key: 'outlets', header: 'Outlets', sortKey: 'outlets', align: 'right', cell: (r: any) => <span>{r.outlets}</span> },
               { key: 'orders', header: 'Orders 30d', sortKey: 'orders', align: 'right', cell: (r: any) => num(r.orders_30d) },
               { key: 'gmv', header: 'GMV', sortKey: 'gmv', align: 'right', cell: (r: any) => inr(r.gmv, { compact: true }) },

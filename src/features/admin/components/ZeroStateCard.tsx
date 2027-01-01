@@ -16,12 +16,12 @@ export function ZeroStateCard({ onAddOutlet }: ZeroStateCardProps) {
 
   return (
     <div className="df min-h-[70vh] flex flex-col items-center justify-center p-6 text-center">
-      <div className="max-w-xl w-full rounded-3xl border border-white/10 bg-gradient-to-b from-zinc-900/90 to-zinc-950 p-8 sm:p-12 shadow-2xl relative overflow-hidden backdrop-blur-xl">
+      <div className="max-w-xl w-full rounded-3xl border border-white/10 bg-surface-low p-8 sm:p-12 relative overflow-hidden ">
         {/* Glow */}
         <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-72 h-72 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col items-center">
-          <div className="w-16 h-16 rounded-3xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-6 shadow-xl shadow-emerald-950">
+          <div className="w-16 h-16 rounded-3xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-6  ">
             <Store className="w-8 h-8" />
           </div>
 
@@ -30,7 +30,7 @@ export function ZeroStateCard({ onAddOutlet }: ZeroStateCardProps) {
             <span>Welcome to Pangat Hospitality</span>
           </div>
 
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-white font-heading">
+          <h2 className="text-2xl sm:text-3xl font-bold text-white font-heading">
             No Active Dining Outlets Configured
           </h2>
 
@@ -56,7 +56,7 @@ export function ZeroStateCard({ onAddOutlet }: ZeroStateCardProps) {
           <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
             <Button
               onClick={() => (onAddOutlet ? onAddOutlet() : navigate('/onboarding'))}
-              className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-white font-bold gap-2 px-6 shadow-xl shadow-emerald-950 cursor-pointer"
+              className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-white font-bold gap-2 px-6 cursor-pointer"
             >
               <span>Setup Dining Outlet Now</span>
               <ArrowRight className="w-4 h-4" />

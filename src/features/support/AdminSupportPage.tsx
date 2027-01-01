@@ -27,7 +27,7 @@ export function AdminSupportPage() {
             emptyHint="When you need help, start a new request and we will get back to you."
             emptyAction={<Button size="sm" onClick={() => setCreating(true)}><LifeBuoy className="h-4 w-4" /> New request</Button>}
             columns={[
-              { key: 's', header: 'Request', primary: true, cell: (t: Row) => <div><p className="font-medium text-zinc-900 dark:text-zinc-50"><span className="mr-1.5 font-mono text-[11.5px] text-zinc-500">SUP-{t.number}</span>{t.subject}</p><p className="text-[12px] text-zinc-500">{titleCase(t.category)} · opened {ago(t.created_at)}</p></div> },
+              { key: 's', header: 'Request', primary: true, cell: (t: Row) => <div><p className="font-medium text-zinc-900 dark:text-zinc-50"><span className="mr-1.5 tabular-nums text-[13px] text-zinc-500">SUP-{t.number}</span>{t.subject}</p><p className="text-[13px] text-zinc-500">{titleCase(t.category)} · opened {ago(t.created_at)}</p></div> },
               { key: 'st', header: 'Status', cell: (t: Row) => <StatusPill status={t.status} /> },
               { key: 'u', header: 'Last update', cell: (t: Row) => <span className="text-zinc-500">{ago(t.updated_at)}</span> },
             ]}
@@ -65,14 +65,14 @@ function Thread({ id, onClose, onChanged }: { id: string | null; onClose: () => 
   const { busy, run } = useAction()
   const tk = t.data?.ticket
   return (
-    <Drawer open={id !== null} onClose={onClose} width="max-w-xl" title={tk ? <span><span className="mr-2 font-mono text-[13px] text-zinc-500">SUP-{tk.number}</span>{tk.subject}</span> : 'Request'} subtitle={tk && <StatusPill status={tk.status} />}>
+    <Drawer open={id !== null} onClose={onClose} width="max-w-xl" title={tk ? <span><span className="mr-2 tabular-nums text-sm text-zinc-500">SUP-{tk.number}</span>{tk.subject}</span> : 'Request'} subtitle={tk && <StatusPill status={tk.status} />}>
       {!tk ? <Skeleton className="h-40" /> : (
         <div className="space-y-4">
           {tk.resolution && <Notice tone="good" title="Resolution">{tk.resolution}</Notice>}
           <ol className="space-y-2.5">
             {t.data!.events.length === 0 ? <Empty title="No messages yet" /> : t.data!.events.map((e: Row, i: number) => (
-              <li key={i} className={`rounded-xl border p-3 text-[13.5px] ${e.author_kind === 'MERCHANT' ? 'border-emerald-500/25 bg-emerald-500/[0.06]' : 'border-zinc-200 dark:border-white/[0.08]'}`}>
-                <p className="mb-1 text-[12px] text-zinc-500"><b className="text-zinc-700 dark:text-zinc-300">{e.author_kind === 'MERCHANT' ? 'You' : 'Pangat team'}</b> · <time title={dateTime(e.created_at)}>{ago(e.created_at)}</time></p>
+              <li key={i} className={`rounded-xl border p-3 text-sm ${e.author_kind === 'MERCHANT' ? 'border-emerald-500/25 bg-emerald-500/[0.06]' : 'border-zinc-200 dark:border-white/[0.08]'}`}>
+                <p className="mb-1 text-[13px] text-zinc-500"><b className="text-zinc-700 dark:text-zinc-300">{e.author_kind === 'MERCHANT' ? 'You' : 'Pangat team'}</b> · <time title={dateTime(e.created_at)}>{ago(e.created_at)}</time></p>
                 <p className="whitespace-pre-wrap text-zinc-900 dark:text-zinc-100">{e.body}</p>
               </li>
             ))}

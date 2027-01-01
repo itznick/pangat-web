@@ -355,7 +355,7 @@ export function DinerMenuPage() {
   }, hasInFlightOrder ? 20_000 : null, { immediate: true })
 
   return (
-    <div className="min-h-dvh bg-[#050506]">
+    <div className="min-h-dvh bg-surface">
       <div className="max-w-md mx-auto relative min-h-dvh bg-zinc-950 sm:border-x sm:border-white/[0.06]">
         <DinerTopBar
           cafeName={restaurant.name || (isLoading ? "Loading…" : notFound ? "Restaurant not found" : "Menu")}
@@ -370,7 +370,7 @@ export function DinerMenuPage() {
             <QrCode className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
             <div className="min-w-0">
               <p className="text-sm font-semibold text-amber-200">{wrongKey ? `This link can’t order for table ${scannedTable}` : `We don’t have a table “${scannedTable}”`}</p>
-              <p className="mt-0.5 text-[13px] leading-snug text-zinc-400">
+              <p className="mt-0.5 text-sm leading-snug text-zinc-400">
                 {checks?.tableKey
                   ? "You can look through the menu. To order, scan the QR code on your table, or ask a staff member to take your order."
                   : "You can still order. Choose dine-in at checkout and enter the number shown on your table, or ask a staff member."}
@@ -386,7 +386,7 @@ export function DinerMenuPage() {
             </span>
             <div className="min-w-0">
               <p className="text-sm font-semibold text-amber-200">{ordering?.reason === "closed" ? "We’re closed right now" : "Ordering is paused"}</p>
-              <p className="mt-0.5 text-[13px] leading-snug text-zinc-400">{ordering?.message}</p>
+              <p className="mt-0.5 text-sm leading-snug text-zinc-400">{ordering?.message}</p>
             </div>
           </div>
         ) : (
@@ -395,7 +395,7 @@ export function DinerMenuPage() {
 
         {/* In-flight Active Order Reminder Banner (Session Persistence) */}
         {hasInFlightOrder && (
-          <div className="mx-4 mt-3 p-3 rounded-xl bg-gradient-to-r from-emerald-950/80 to-zinc-900 border border-emerald-500/40 flex items-center justify-between shadow-lg">
+          <div className="mx-4 mt-3 p-3 rounded-xl bg-mist border border-emerald-500/40 flex items-center justify-between ">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center">
                 <ChefHat className="h-4 w-4 text-emerald-400" />
@@ -404,7 +404,7 @@ export function DinerMenuPage() {
                 <p className="text-xs font-bold text-zinc-100">
                   Active Order #{activeOrder.id.slice(-3).toUpperCase()} in progress
                 </p>
-                <p className="text-[11px] text-emerald-400 capitalize">
+                <p className="text-[13px] text-emerald-400 capitalize">
                   Status: {activeOrder.orderStatus.toLowerCase()}
                 </p>
               </div>
@@ -478,9 +478,9 @@ export function DinerMenuPage() {
                 <div key={i} className="flex gap-3 rounded-2xl border border-white/[0.06] bg-zinc-900/60 p-3 animate-pulse">
                   <div className="h-16 w-16 shrink-0 rounded-xl bg-zinc-800" />
                   <div className="flex-1 space-y-2 py-1">
-                    <div className="h-3.5 w-2/3 rounded bg-zinc-800" />
-                    <div className="h-3 w-full rounded bg-zinc-800/70" />
-                    <div className="h-3 w-1/4 rounded bg-zinc-800" />
+                    <div className="h-3.5 w-2/3 rounded-md bg-zinc-800" />
+                    <div className="h-3 w-full rounded-md bg-zinc-800/70" />
+                    <div className="h-3 w-1/4 rounded-md bg-zinc-800" />
                   </div>
                 </div>
               ))}
@@ -488,7 +488,7 @@ export function DinerMenuPage() {
           ) : activeCategoryId === "all" && !searchQuery && groupedItems ? (
             Object.entries(groupedItems).map(([category, items]) => (
               <section key={category}>
-                <h2 className="text-xs font-bold text-zinc-400 uppercase tracking-widest mb-3 px-0.5">
+                <h2 className="text-xs font-bold text-zinc-400 mb-3 px-0.5">
                   {category}
                 </h2>
                 <div className="space-y-3">

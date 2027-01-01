@@ -18,7 +18,7 @@ export function ExportHistory() {
             { key: 'k', header: 'Export', primary: true, cell: (x: any) => <span className="font-medium">{titleCase(x.kind)}{x.organization_name ? ` · ${x.organization_name}` : ''}</span> },
             { key: 'b', header: 'By', cell: (x: any) => x.requested_by_name ?? '—' },
             { key: 'r', header: 'Rows / size', align: 'right', cell: (x: any) => { const rows = Object.values(x.row_counts ?? {}).reduce((a: number, v: any) => a + Number(v), 0); return rows ? `${num(rows)} rows` : `${Math.max(1, Math.round((x.bytes ?? 0) / 1024))} KB` } },
-            { key: 'c', header: 'Checksum', hideOnMobile: true, cell: (x: any) => <code className="text-[11.5px] text-zinc-500">{String(x.checksum).slice(0, 14)}…</code> },
+            { key: 'c', header: 'Checksum', hideOnMobile: true, cell: (x: any) => <code className="text-[13px] text-zinc-500">{String(x.checksum).slice(0, 14)}…</code> },
             { key: 'd', header: 'When', cell: (x: any) => <span className="text-zinc-500">{ago(x.created_at)}</span> },
           ]} />
       </div>

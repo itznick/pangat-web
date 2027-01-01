@@ -64,12 +64,12 @@ function Transactions() {
             emptyTitle="No transactions"
             emptyHint="Payments appear here once the gateway confirms them."
             columns={[
-              { key: 'inv', header: 'Invoice', primary: true, cell: (r: any) => <span className="font-mono text-[12.5px]">{r.invoice_number}</span> },
-              { key: 'org', header: 'Restaurant', sortKey: 'restaurant', cell: (r: any) => <div><p className="font-medium text-zinc-900 dark:text-zinc-50">{r.organization_name}</p><p className="text-[11.5px] text-zinc-500">{r.plan_name}</p></div> },
+              { key: 'inv', header: 'Invoice', primary: true, cell: (r: any) => <span className="tabular-nums text-[13px]">{r.invoice_number}</span> },
+              { key: 'org', header: 'Restaurant', sortKey: 'restaurant', cell: (r: any) => <div><p className="font-medium text-zinc-900 dark:text-zinc-50">{r.organization_name}</p><p className="text-[13px] text-zinc-500">{r.plan_name}</p></div> },
               { key: 'st', header: 'Status', sortKey: 'status', cell: (r: any) => <StatusPill status={r.status} label={r.status === 'DRAFT' ? 'Pending' : undefined} /> },
-              { key: 'amt', header: 'Amount', sortKey: 'amount', align: 'right', cell: (r: any) => <div><p>{inr(r.total_amount, { decimals: 2 })}</p>{r.refunded_amount > 0 && <p className="text-[11.5px] text-violet-500">−{inr(r.refunded_amount, { decimals: 2 })} refunded</p>}</div> },
+              { key: 'amt', header: 'Amount', sortKey: 'amount', align: 'right', cell: (r: any) => <div><p>{inr(r.total_amount, { decimals: 2 })}</p>{r.refunded_amount > 0 && <p className="text-[13px] text-violet-500">−{inr(r.refunded_amount, { decimals: 2 })} refunded</p>}</div> },
               { key: 'm', header: 'Method', cell: (r: any) => r.payment_method ? titleCase(r.payment_method) : '—' },
-              { key: 'ref', header: 'Gateway reference', hideOnMobile: true, cell: (r: any) => <span className="font-mono text-[12px] text-zinc-500">{r.razorpay_payment_id ?? '—'}</span> },
+              { key: 'ref', header: 'Gateway reference', hideOnMobile: true, cell: (r: any) => <span className="tabular-nums text-[13px] text-zinc-500">{r.razorpay_payment_id ?? '—'}</span> },
               { key: 'd', header: 'Date', sortKey: 'date', cell: (r: any) => <span className="text-zinc-500">{dateOnly(r.paid_at ?? r.created_at)}</span> },
             ]}
           />
@@ -83,8 +83,8 @@ function Transactions() {
               { label: 'Restaurant', value: <button className="text-emerald-600 hover:underline dark:text-emerald-400" onClick={() => navigate(`/super-admin/restaurants/${open.organization_id}?tab=billing`)}>{open.organization_name}</button> },
               { label: 'Plan', value: open.plan_name },
               { label: 'Gateway', value: titleCase(open.gateway) },
-              { label: 'Payment id', value: <code className="break-all text-[12.5px]">{open.razorpay_payment_id ?? '—'}</code> },
-              { label: 'Gateway invoice id', value: <code className="break-all text-[12.5px]">{open.razorpay_invoice_id ?? '—'}</code> },
+              { label: 'Payment id', value: <code className="break-all text-[13px]">{open.razorpay_payment_id ?? '—'}</code> },
+              { label: 'Gateway invoice id', value: <code className="break-all text-[13px]">{open.razorpay_invoice_id ?? '—'}</code> },
               { label: 'Method', value: open.payment_method ? titleCase(open.payment_method) : '—' },
               { label: 'Base amount', value: inr(open.base_amount, { decimals: 2 }) },
               { label: 'GST', value: inr(open.tax_amount, { decimals: 2 }) },
@@ -125,8 +125,8 @@ function Revenue() {
       </div>
       <Panel title="Subscription revenue" description="Verified payments per period (incl. GST)">{!d ? <Skeleton className="h-[220px]" /> : <BarChart ariaLabel="Revenue" data={d.series.map((r: any) => ({ label: label(r.bucket), value: r.amount }))} format={(n) => inr(n, { compact: true })} height={220} />}</Panel>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="By payment method">{!d ? <Skeleton className="h-[150px]" /> : d.byMethod.length === 0 ? <p className="py-8 text-center text-[13px] text-zinc-500">No payments in this period.</p> : <Donut slices={d.byMethod.map((m: any, i: number) => ({ label: titleCase(m.method), value: m.n, color: SERIES[i] }))} center={{ value: d.byMethod.reduce((a: number, m: any) => a + m.n, 0), label: 'payments' }} />}</Panel>
-        <Panel title="By plan">{!d ? <Skeleton className="h-[150px]" /> : d.byPlan.length === 0 ? <p className="py-8 text-center text-[13px] text-zinc-500">No payments in this period.</p> : <Donut slices={d.byPlan.map((m: any, i: number) => ({ label: m.plan, value: Math.round(m.amount), color: SERIES[i] }))} center={{ value: inr(d.byPlan.reduce((a: number, m: any) => a + m.amount, 0), { compact: true }), label: 'collected' }} />}</Panel>
+        <Panel title="By payment method">{!d ? <Skeleton className="h-[150px]" /> : d.byMethod.length === 0 ? <p className="py-8 text-center text-sm text-zinc-500">No payments in this period.</p> : <Donut slices={d.byMethod.map((m: any, i: number) => ({ label: titleCase(m.method), value: m.n, color: SERIES[i] }))} center={{ value: d.byMethod.reduce((a: number, m: any) => a + m.n, 0), label: 'payments' }} />}</Panel>
+        <Panel title="By plan">{!d ? <Skeleton className="h-[150px]" /> : d.byPlan.length === 0 ? <p className="py-8 text-center text-sm text-zinc-500">No payments in this period.</p> : <Donut slices={d.byPlan.map((m: any, i: number) => ({ label: m.plan, value: Math.round(m.amount), color: SERIES[i] }))} center={{ value: inr(d.byPlan.reduce((a: number, m: any) => a + m.amount, 0), { compact: true }), label: 'collected' }} />}</Panel>
       </div>
     </div>
   )
@@ -148,7 +148,7 @@ function Reconciliation() {
             <ul className="mt-3 divide-y divide-zinc-100 dark:divide-white/[0.05]">
               {c.items.slice(0, 8).map((it: any, i: number) => (
                 <li key={i}>
-                  <button disabled={!it.organization_id} onClick={() => it.organization_id && navigate(`/super-admin/restaurants/${it.organization_id}`)} className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 px-5 py-2.5 text-left text-[13px] enabled:hover:bg-zinc-500/[0.06]">
+                  <button disabled={!it.organization_id} onClick={() => it.organization_id && navigate(`/super-admin/restaurants/${it.organization_id}`)} className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 px-5 py-2.5 text-left text-sm enabled:hover:bg-zinc-500/[0.06]">
                     <span className="min-w-0 flex-1 truncate font-medium text-zinc-900 dark:text-zinc-100">{it.organization_name ?? it.invoice_number ?? it.event_type}</span>
                     <span className="text-zinc-500">{it.invoice_number ?? it.error ?? (it.current_period_end ? `period ended ${dateOnly(it.current_period_end)}` : '')}</span>
                     {it.amount !== undefined && <span className="tabular-nums">{inr(it.amount, { decimals: 2 })}</span>}
@@ -182,13 +182,13 @@ function Reports() {
         {cards.map((c) => (
           <section key={c.kind} className="console-card flex flex-col rounded-2xl p-5">
             <span className="mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"><FileSpreadsheet className="h-[18px] w-[18px]" /></span>
-            <h3 className="text-[14.5px] font-semibold text-zinc-900 dark:text-zinc-50">{c.title}</h3>
-            <p className="mt-1 flex-1 text-[13px] text-zinc-500">{c.desc}</p>
+            <h3 className="text-[15px] font-semibold text-zinc-900 dark:text-zinc-50">{c.title}</h3>
+            <p className="mt-1 flex-1 text-sm text-zinc-500">{c.desc}</p>
             <Button className="mt-4" variant="outline" onClick={() => go(c.kind)} disabled={csv.exporting}>{csv.running === c.kind ? <Spinner /> : <Download className="h-4 w-4" />} Download CSV</Button>
           </section>
         ))}
       </div>
-      <p className="text-[12.5px] text-zinc-500">Every download is recorded with a checksum. See the full list under <Link to="/super-admin/monitoring?tab=data" className="text-emerald-600 hover:underline dark:text-emerald-400">Monitoring → Data &amp; recovery</Link>.</p>
+      <p className="text-[13px] text-zinc-500">Every download is recorded with a checksum. See the full list under <Link to="/super-admin/monitoring?tab=data" className="text-emerald-600 hover:underline dark:text-emerald-400">Monitoring → Data &amp; recovery</Link>.</p>
     </div>
   )
 }

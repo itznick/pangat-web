@@ -58,7 +58,7 @@ export function RoiCalculator({ onOpenPilot }: RoiCalculatorProps) {
                 onChange={setTicketSize}
                 marks={["₹150 chai", "₹600 roastery", "₹1,200 dining"]}
               />
-              <p className="border-t border-white/[0.07] pt-6 text-[13px] leading-relaxed text-zinc-500">
+              <p className="border-t border-white/[0.07] pt-6 text-sm leading-relaxed text-zinc-500">
                 An illustrative model, not a measurement or a guarantee: it assumes 14 minutes recovered per table turn (about 6 waiting for a menu and 8 for the bill) and 22% more
                 peak-hour tables. Your results will vary and Pangat does not promise any revenue uplift.
               </p>
@@ -66,7 +66,7 @@ export function RoiCalculator({ onOpenPilot }: RoiCalculatorProps) {
 
             {/* Result */}
             <div className="border-t border-white/[0.07] bg-white/[0.03] dark:bg-black/30 p-7 sm:p-12 lg:border-l lg:border-t-0">
-              <p className="text-[13px] text-zinc-400">Additional revenue, every month</p>
+              <p className="text-sm text-zinc-400">Additional revenue, every month</p>
               <p className="lp-display lp-grad-text mt-3 text-[3.4rem] leading-none sm:text-[5.2rem]">
                 ₹<NumberTicker value={monthlyExtraRevenue} />
               </p>
@@ -130,7 +130,7 @@ function Control({
         aria-label={label}
         className="w-full py-2"
       />
-      <div className="mt-2 flex justify-between text-[11px] text-zinc-500">
+      <div className="mt-2 flex justify-between text-[13px] text-zinc-500">
         {marks.map((m) => (
           <span key={m}>{m}</span>
         ))}
@@ -142,7 +142,7 @@ function Control({
 function Stat({ icon: Icon, label, value, unit }: { icon: React.ElementType; label: string; value: string; unit: string }) {
   return (
     <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
-      <p className="flex items-center gap-2 text-[12px] text-zinc-400">
+      <p className="flex items-center gap-2 text-[13px] text-zinc-400">
         <Icon className="h-3.5 w-3.5" /> {label}
       </p>
       <p className="lp-display mt-2 text-[1.9rem] tabular-nums text-white">

@@ -52,22 +52,22 @@ export function OnlinePaymentsCard({ isOwner, canManage, online, onToggle, refre
     }
   }
 
-  if (loadError) return <Card title="Online payments" desc="Let guests pay by UPI, card or netbanking straight into your own Razorpay account."><p role="alert" className="text-[13px] text-rose-300">{loadError}</p></Card>
-  if (!acc) return <Card title="Online payments"><div className="flex items-center gap-2 text-[13px] text-zinc-500"><Loader2 className="h-4 w-4 animate-spin" /> Checking…</div></Card>
+  if (loadError) return <Card title="Online payments" desc="Let guests pay by UPI, card or netbanking straight into your own Razorpay account."><p role="alert" className="text-sm text-rose-300">{loadError}</p></Card>
+  if (!acc) return <Card title="Online payments"><div className="flex items-center gap-2 text-sm text-zinc-500"><Loader2 className="h-4 w-4 animate-spin" /> Checking…</div></Card>
 
   const act = activationLabel(acc.activationStatus)
   return (
     <Card title="Online payments" desc="Let guests pay by UPI, card or netbanking straight into your own Razorpay account. The money settles to your bank by Razorpay; Pangat never holds it.">
       {!acc.platformReady ? (
-        <p className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-[13px] text-zinc-400">Online payments are being set up by Pangat and will appear here soon. UPI and counter payments keep working in the meantime.</p>
+        <p className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-zinc-400">Online payments are being set up by Pangat and will appear here soon. UPI and counter payments keep working in the meantime.</p>
       ) : !acc.connected ? (
         <div className="space-y-4">
           {acc.status === "REVOKED" || acc.status === "ERROR" ? (
-            <p role="alert" className="flex items-start gap-2 rounded-xl border border-amber-400/25 bg-amber-400/[0.07] px-4 py-3 text-[13px] text-amber-100"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> {acc.lastError || "Your Razorpay connection ended."} Connect again to start taking online payments.</p>
+            <p role="alert" className="flex items-start gap-2 rounded-xl border border-amber-400/25 bg-amber-400/[0.07] px-4 py-3 text-sm text-amber-100"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> {acc.lastError || "Your Razorpay connection ended."} Connect again to start taking online payments.</p>
           ) : null}
-          <ol className="space-y-2 text-[13.5px] text-zinc-300">
+          <ol className="space-y-2 text-sm text-zinc-300">
             {CONNECT_STEPS.map((s, i) => (
-              <li key={s} className="flex gap-3"><span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/10 text-[11px] font-semibold text-zinc-200">{i + 1}</span><span>{s}</span></li>
+              <li key={s} className="flex gap-3"><span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/10 text-[13px] font-semibold text-zinc-200">{i + 1}</span><span>{s}</span></li>
             ))}
           </ol>
           {isOwner ? (
@@ -75,19 +75,19 @@ export function OnlinePaymentsCard({ isOwner, canManage, online, onToggle, refre
               {busy === "connect" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ExternalLink className="h-4 w-4" />} Connect Razorpay
             </button>
           ) : (
-            <p className="text-[13px] text-zinc-500">Only the owner can connect a Razorpay account.</p>
+            <p className="text-sm text-zinc-500">Only the owner can connect a Razorpay account.</p>
           )}
-          <p className="flex items-center gap-1.5 text-[12px] text-zinc-500"><ShieldCheck className="h-3.5 w-3.5" /> Pangat stores only a revocable permission token, encrypted. You can remove access any time from here or from your Razorpay dashboard.</p>
+          <p className="flex items-center gap-1.5 text-[13px] text-zinc-500"><ShieldCheck className="h-3.5 w-3.5" /> Pangat stores only a revocable permission token, encrypted. You can remove access any time from here or from your Razorpay dashboard.</p>
         </div>
       ) : (
         <div className="space-y-4">
           <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="flex items-center gap-2 text-[14px] font-medium text-white"><CheckCircle2 className="h-4 w-4 text-emerald-400" /> Razorpay account <span className="font-mono text-[13px] text-zinc-300">{acc.accountId}</span></p>
-              <span className={cn("rounded-full border px-2.5 py-0.5 text-[11px] font-semibold", acc.mode === "live" ? "border-emerald-400/30 text-emerald-300" : "border-amber-300/30 text-amber-200")}>{acc.mode === "live" ? "Live" : "Test mode: no real money"}</span>
+              <p className="flex items-center gap-2 text-[15px] font-medium text-white"><CheckCircle2 className="h-4 w-4 text-emerald-400" /> Razorpay account <span className="tabular-nums text-sm text-zinc-300">{acc.accountId}</span></p>
+              <span className={cn("rounded-full border px-2.5 py-0.5 text-[13px] font-semibold", acc.mode === "live" ? "border-emerald-400/30 text-emerald-300" : "border-amber-300/30 text-amber-200")}>{acc.mode === "live" ? "Live" : "Test mode: no real money"}</span>
             </div>
-            <p className={cn("mt-1.5 text-[13px]", TONE[act.tone])}>{act.label}</p>
-            {acc.reason && <p role="status" className="mt-1.5 text-[13px] leading-relaxed text-zinc-400">{acc.reason}</p>}
+            <p className={cn("mt-1.5 text-sm", TONE[act.tone])}>{act.label}</p>
+            {acc.reason && <p role="status" className="mt-1.5 text-sm leading-relaxed text-zinc-400">{acc.reason}</p>}
           </div>
           <Switch
             checked={online}
@@ -97,11 +97,11 @@ export function OnlinePaymentsCard({ isOwner, canManage, online, onToggle, refre
           />
           {isOwner && (
             <div className="flex flex-wrap items-center gap-3 border-t border-white/[0.06] pt-4">
-              {acc.needsReconnect && <button type="button" onClick={() => void connect()} disabled={busy !== null} className="lp-btn lp-btn-primary !h-10 !px-4 !text-[13px]">{busy === "connect" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ExternalLink className="h-4 w-4" />} Reconnect Razorpay</button>}
+              {acc.needsReconnect && <button type="button" onClick={() => void connect()} disabled={busy !== null} className="lp-btn lp-btn-primary !h-10 !px-4 !text-sm">{busy === "connect" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ExternalLink className="h-4 w-4" />} Reconnect Razorpay</button>}
               {!confirmDisconnect ? (
-                <button type="button" onClick={() => setConfirmDisconnect(true)} className="text-[13px] text-zinc-500 underline-offset-2 hover:text-zinc-300 hover:underline">Disconnect Razorpay</button>
+                <button type="button" onClick={() => setConfirmDisconnect(true)} className="text-sm text-zinc-500 underline-offset-2 hover:text-zinc-300 hover:underline">Disconnect Razorpay</button>
               ) : (
-                <span role="alertdialog" aria-label="Disconnect Razorpay" className="flex flex-wrap items-center gap-2 text-[13px] text-zinc-300">
+                <span role="alertdialog" aria-label="Disconnect Razorpay" className="flex flex-wrap items-center gap-2 text-sm text-zinc-300">
                   Guests will no longer be offered online payment at any outlet.
                   <button type="button" onClick={() => void disconnect()} disabled={busy !== null} className="rounded-lg bg-rose-500 px-3 py-1.5 text-white hover:bg-rose-400 disabled:opacity-60">{busy === "disconnect" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Yes, disconnect"}</button>
                   <button type="button" onClick={() => setConfirmDisconnect(false)} className="px-2 py-1.5 text-zinc-400 hover:text-white">Keep</button>

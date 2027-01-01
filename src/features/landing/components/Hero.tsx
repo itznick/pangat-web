@@ -76,14 +76,14 @@ export function Hero({ onOpenPilot, onOpenDemo }: HeroProps) {
         </div>
         <div className="lp-grid-bg absolute inset-0" />
         <div className="lp-grain" />
-        <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-b from-transparent to-[var(--lp-bg)]" />
+        <div className="absolute inset-x-0 bottom-0 h-48 (--lp-bg)]" />
       </div>
 
       <div className="relative mx-auto max-w-[1180px] px-5 sm:px-8">
         <div className="flex flex-col items-center text-center">
           <Reveal className="lp-glass mb-7 inline-flex items-center gap-2.5 rounded-full py-1.5 pl-2 pr-4 sm:mb-9">
-            <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">New</span>
-            <span className="text-[13px] text-zinc-300">Table ordering and kitchen display for Indian restaurants</span>
+            <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[13px] font-semibold text-emerald-300">New</span>
+            <span className="text-sm text-zinc-300">Table ordering and kitchen display for Indian restaurants</span>
           </Reveal>
 
           <h1 className="lp-display max-w-[15ch] text-[2.9rem] sm:max-w-none sm:text-[5.2rem] lg:text-[6.6rem]">
@@ -107,7 +107,7 @@ export function Hero({ onOpenPilot, onOpenDemo }: HeroProps) {
             </button>
           </Reveal>
 
-          <Reveal as="p" delay={800} className="mt-6 text-[13px] text-zinc-500">
+          <Reveal as="p" delay={800} className="mt-6 text-sm text-zinc-500">
             Plans from ₹699 a month + GST · No credit card · We help you set up
           </Reveal>
         </div>
@@ -162,15 +162,15 @@ export function Hero({ onOpenPilot, onOpenDemo }: HeroProps) {
                   <Check className="h-4 w-4" strokeWidth={3} />
                 </span>
                 <div className="text-left">
-                  <p className="text-[12px] font-semibold text-white">New order · Table 04</p>
-                  <p className="text-[10.5px] text-zinc-400">Sent to your kitchen display</p>
+                  <p className="text-[13px] font-semibold text-white">New order · Table 04</p>
+                  <p className="text-[13px] text-zinc-400">Sent to your kitchen display</p>
                 </div>
               </div>
 
               <button
                 type="button"
                 onClick={testChime}
-                className={`lp-glass absolute -left-2 top-[6%] z-20 hidden items-center gap-2 rounded-full py-2 pl-3 pr-4 text-[12px] transition-all duration-300 hover:scale-[1.03] lg:inline-flex ${
+                className={`lp-glass absolute -left-2 top-[6%] z-20 hidden items-center gap-2 rounded-full py-2 pl-3 pr-4 text-[13px] transition-all duration-300 lg:inline-flex ${
                   chimeNow ? "!border-amber-400/50 text-amber-200" : "text-zinc-300"
                 }`}
                 aria-label="Play the kitchen chime"
@@ -185,7 +185,7 @@ export function Hero({ onOpenPilot, onOpenDemo }: HeroProps) {
               <button
                 type="button"
                 onClick={testChime}
-                className={`lp-glass inline-flex items-center gap-2 rounded-full px-4 py-2 text-[12px] ${chimeNow ? "!border-amber-400/50 text-amber-200" : "text-zinc-300"}`}
+                className={`lp-glass inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] ${chimeNow ? "!border-amber-400/50 text-amber-200" : "text-zinc-300"}`}
               >
                 <BellRing className={`h-3.5 w-3.5 ${chimeNow ? "lp-ring" : ""}`} />
                 {beat.stage === "none" ? "Hear the kitchen chime" : chimeNow ? "Ding! Table 04" : `Kitchen: ${beat.stage === "new" ? "new order" : beat.stage === "prep" ? "preparing" : "ready"}`}

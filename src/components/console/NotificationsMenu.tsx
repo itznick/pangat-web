@@ -68,7 +68,7 @@ export function NotificationsMenu({ items, loading, failed }: { items: Notice[];
       >
         <Bell className="h-[18px] w-[18px]" />
         {unread > 0 && (
-          <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-400 px-1 text-[10px] font-bold text-zinc-950 ring-2 ring-[#050506]">
+          <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-400 px-1 text-[13px] font-bold text-zinc-950 ring-2 ring-surface">
             {unread > 9 ? "9+" : unread}
           </span>
         )}
@@ -79,10 +79,10 @@ export function NotificationsMenu({ items, loading, failed }: { items: Notice[];
         <div
           role="dialog"
           aria-label="Notifications"
-          className="absolute right-0 top-full z-50 mt-2 w-[min(380px,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-white/10 bg-[#0e0e12] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)] animate-in fade-in slide-in-from-top-1 zoom-in-95 duration-150"
+          className="absolute right-0 top-full z-50 mt-2 w-[min(380px,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-white/10 bg-surface-low shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)] animate-in fade-in slide-in-from-top-1 zoom-in-95 duration-150"
         >
           <div className="flex items-center justify-between border-b border-white/[0.07] px-4 py-3">
-            <p className="font-heading text-[15px] font-semibold text-white">Notifications</p>
+            <p className="font-heading text-base font-semibold text-white">Notifications</p>
             <button
               type="button"
               disabled={unread === 0}
@@ -121,7 +121,7 @@ export function NotificationsMenu({ items, loading, failed }: { items: Notice[];
                       <Icon className="h-4 w-4" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className={cn("block text-[13.5px] leading-snug", isUnread ? "font-medium text-white" : "text-zinc-400")}>{n.title}</span>
+                      <span className={cn("block text-sm leading-snug", isUnread ? "font-medium text-white" : "text-zinc-400")}>{n.title}</span>
                       {n.body && <span className="mt-0.5 block text-xs leading-relaxed text-zinc-500">{n.body}</span>}
                       {n.actionLabel && <span className="mt-1.5 inline-block text-xs text-emerald-300">{n.actionLabel} →</span>}
                     </span>

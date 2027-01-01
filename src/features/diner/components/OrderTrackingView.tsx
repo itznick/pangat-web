@@ -385,7 +385,7 @@ export function OrderTrackingView({
   return (
     <div className="min-h-dvh bg-zinc-950 flex flex-col pb-12">
       {/* Top bar */}
-      <div className="sticky top-0 z-30 flex items-center gap-1 bg-zinc-950/95 backdrop-blur-md border-b border-zinc-800 px-2 py-2">
+      <div className="sticky top-0 z-30 flex items-center gap-1 bg-zinc-950/95 border-b border-zinc-800 px-2 py-2">
         <button
           type="button"
           onClick={() => navigate(menuPath)}
@@ -427,7 +427,7 @@ export function OrderTrackingView({
         {/* Order Cancelled Banner */}
         {currentStatus === "CANCELLED" && (
           <div className="bg-rose-950/40 border border-rose-500/40 rounded-2xl p-5 text-center space-y-2">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/20 border border-rose-500/30 text-rose-400 text-xs font-bold uppercase">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/20 border border-rose-500/30 text-rose-400 text-xs font-bold ">
               <XCircle className="h-3.5 w-3.5" />
               Order Cancelled
             </div>
@@ -435,7 +435,7 @@ export function OrderTrackingView({
               This order has been cancelled by the restaurant.
             </p>
             {order?.cancellationReason && (
-              <p className="text-xs text-rose-300/80 bg-rose-900/30 rounded-lg p-2 border border-rose-800/40 font-mono">
+              <p className="text-xs text-rose-300/80 bg-rose-900/30 rounded-lg p-2 border border-rose-800/40 tabular-nums">
                 Reason: {order.cancellationReason}
               </p>
             )}
@@ -453,10 +453,10 @@ export function OrderTrackingView({
         )}
 
         {/* Token Card */}
-        <div className="text-center py-5 bg-zinc-900 rounded-2xl border border-zinc-800 shadow-lg">
+        <div className="text-center py-5 bg-zinc-900 rounded-2xl border border-zinc-800 ">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-600/20 border border-emerald-600/30 mb-2">
             <Hash className="h-3.5 w-3.5 text-emerald-400" />
-            <span className="text-emerald-400 font-bold text-xs uppercase tracking-wide">
+            <span className="text-emerald-400 font-bold text-xs ">
               {order?.orderType === "TAKEAWAY"
                 ? "Takeaway Token"
                 : order?.orderType === "DELIVERY"
@@ -464,7 +464,7 @@ export function OrderTrackingView({
                 : "Table Order Token"}
             </span>
           </div>
-          <div className="text-5xl font-black text-zinc-100 tracking-tight">#{tokenId}</div>
+          <div className="text-5xl font-bold text-zinc-100 ">#{tokenId}</div>
           <p className="text-xs text-zinc-400 mt-1.5">
             {currentStatus === "CANCELLED"
               ? "This order will not be prepared"
@@ -489,7 +489,7 @@ export function OrderTrackingView({
               {order.deliveryAddress}
             </p>
             {order.deliveryInstructions && (
-              <p className="text-[11px] text-purple-300/80 italic">
+              <p className="text-[13px] text-purple-300/80 italic">
                 Note: {order.deliveryInstructions}
               </p>
             )}
@@ -497,7 +497,7 @@ export function OrderTrackingView({
         )}
 
         {/* Step Progress Tracker (a cancelled order has no progress to show) */}
-        {isLive && <div className="bg-zinc-900 rounded-2xl border border-zinc-800 p-5 shadow-lg">
+        {isLive && <div className="bg-zinc-900 rounded-2xl border border-zinc-800 p-5 ">
           <div className="mb-5">
             <h3 className="text-sm font-bold text-zinc-200">Live Order Progress</h3>
             <p className="text-xs text-zinc-500 mt-0.5">Real-time kitchen status</p>
@@ -525,9 +525,9 @@ export function OrderTrackingView({
                       className={cn(
                         "w-10 h-10 rounded-full flex items-center justify-center border-2 flex-shrink-0 transition-all duration-300 z-10",
                         isCompleted
-                          ? "border-emerald-500 bg-emerald-600 text-white shadow-md shadow-emerald-950"
+                          ? "border-emerald-500 bg-emerald-600 text-white  "
                           : isActive
-                          ? "border-emerald-400 bg-emerald-500/20 text-emerald-400 animate-pulse shadow-lg shadow-emerald-500/30"
+                          ? "border-emerald-400 bg-emerald-500/20 text-emerald-400 animate-pulse  "
                           : "border-zinc-700 bg-zinc-800/80 text-zinc-500"
                       )}
                     >
@@ -546,12 +546,12 @@ export function OrderTrackingView({
                           {step.label}
                         </p>
                         {isCompleted && (
-                          <span className="text-[11px] font-semibold text-emerald-400">
+                          <span className="text-[13px] font-semibold text-emerald-400">
                             Completed ✓
                           </span>
                         )}
                         {isActive && (
-                          <span className="text-[11px] font-semibold text-emerald-400 flex items-center gap-1">
+                          <span className="text-[13px] font-semibold text-emerald-400 flex items-center gap-1">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
                             In Progress
                           </span>
@@ -590,7 +590,7 @@ export function OrderTrackingView({
               <Sparkles className="h-5 w-5 text-emerald-400 flex-shrink-0" />
               <div>
                 <p className="text-xs font-bold text-emerald-300">Order Placed & Served!</p>
-                <p className="text-[11px] text-zinc-300">
+                <p className="text-[13px] text-zinc-300">
                   {tableId ? `All items have been served to Table ${tableId}. Enjoy your meal!` : "Your order is complete. Enjoy your meal!"}
                 </p>
               </div>
@@ -602,14 +602,14 @@ export function OrderTrackingView({
         {isLive && (currentStatus === "COMPLETED" || showFeedbackSheet || order?.paymentStatus === "PAID") && (
           <div
             ref={feedbackRef}
-            className="bg-gradient-to-b from-zinc-900 to-zinc-900/90 rounded-2xl border border-amber-500/30 p-5 shadow-xl space-y-4 animate-in fade-in duration-300"
+            className="bg-surface-low rounded-2xl border border-amber-500/30 p-5 space-y-4 animate-in fade-in duration-300"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Star className="h-4 w-4 text-amber-400 fill-amber-400" />
                 <h3 className="text-sm font-bold text-zinc-100">Rate Your Experience</h3>
               </div>
-              <span className="text-[11px] font-medium text-amber-400/90 bg-amber-400/10 px-2 py-0.5 rounded-full border border-amber-400/20">
+              <span className="text-[13px] font-medium text-amber-400/90 bg-amber-400/10 px-2 py-0.5 rounded-full border border-amber-400/20">
                 1-Tap Feedback
               </span>
             </div>
@@ -625,7 +625,7 @@ export function OrderTrackingView({
                       aria-label={`${star} ${star === 1 ? "star" : "stars"}`}
                       aria-pressed={selectedRating >= star}
                       onClick={() => setSelectedRating(star)}
-                      className="p-2 rounded-lg transition-transform active:scale-90 hover:scale-110"
+                      className="p-2 rounded-lg transition-transform  "
                     >
                       <Star
                         className={cn(
@@ -672,7 +672,7 @@ export function OrderTrackingView({
                     <label htmlFor="feedback-note" className="text-zinc-400 font-medium">
                       Add a quick note / compliment
                     </label>
-                    <span className="text-[10px] text-zinc-500 font-mono">
+                    <span className="text-[13px] text-zinc-500 tabular-nums">
                       {feedbackComment.length}/250
                     </span>
                   </div>
@@ -683,14 +683,14 @@ export function OrderTrackingView({
                     maxLength={250}
                     placeholder="e.g. Piping hot misal, quick service! (max 250 chars)"
                     rows={2}
-                    className="w-full text-xs bg-zinc-950/80 border border-zinc-800 focus:border-amber-400/60 rounded-xl p-2.5 text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-amber-400/40 resize-none transition-all shadow-inner"
+                    className="w-full text-xs bg-zinc-950/80 border border-zinc-800 focus:border-amber-400/60 rounded-xl p-2.5 text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-amber-400/40 resize-none transition-all "
                   />
                 </div>
 
                 {/* Submit Feedback */}
                 <button
                   onClick={handleFeedbackSubmit}
-                  className="w-full h-11 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-amber-500/20 transition-all active:scale-[0.98] cursor-pointer"
+                  className="w-full h-11 rounded-full bg-haldi text-on-haldi font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                 >
                   <Heart className="h-3.5 w-3.5 fill-current" />
                   Submit Feedback
@@ -717,7 +717,7 @@ export function OrderTrackingView({
 
         {/* Payment Settled Verified Badge */}
         {order?.paymentStatus === "PAID" && (
-          <div className="bg-emerald-950/30 border border-emerald-500/50 rounded-2xl p-4 flex items-center justify-between shadow-lg animate-in fade-in duration-300">
+          <div className="bg-emerald-950/30 border border-emerald-500/50 rounded-2xl p-4 flex items-center justify-between animate-in fade-in duration-300">
             <div className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shrink-0">
                 <CheckCircle2 className="h-5 w-5" />
@@ -732,14 +732,14 @@ export function OrderTrackingView({
                     ? "Paid online • Thank You!"
                     : "Paid via UPI • Thank You!"}
                 </span>
-                <span className="text-[11px] text-zinc-400">
+                <span className="text-[13px] text-zinc-400">
                   {order.paymentMethod === "PAY_AT_COUNTER"
                     ? "Receipt closed by steward"
                     : "Payment confirmed by the restaurant"} · Total ₹{Number(order.totalAmount || 0).toFixed(2)}
                 </span>
               </div>
             </div>
-            <span className="text-[11px] font-bold text-emerald-400 bg-emerald-400/10 px-2.5 py-1 rounded-full border border-emerald-500/30">
+            <span className="text-[13px] font-bold text-emerald-400 bg-emerald-400/10 px-2.5 py-1 rounded-full border border-emerald-500/30">
               Confirmed ✓
             </span>
           </div>
@@ -747,11 +747,11 @@ export function OrderTrackingView({
 
         {/* Pay at Counter Outstanding Action Card */}
         {isPayAtCounterPending && (
-          <div className="bg-amber-950/20 border border-amber-500/40 rounded-2xl p-4 space-y-3.5 shadow-lg">
+          <div className="bg-amber-950/20 border border-amber-500/40 rounded-2xl p-4 space-y-3.5 ">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Store className="h-4 w-4 text-amber-400" />
-                <span className="text-xs font-bold text-amber-300 uppercase tracking-wider">
+                <span className="text-xs font-bold text-amber-300">
                   Pay at Billing Counter
                 </span>
               </div>
@@ -763,7 +763,7 @@ export function OrderTrackingView({
             <div className="p-3 rounded-xl bg-zinc-900/80 border border-zinc-800 space-y-1.5 text-xs">
               <div className="flex items-center justify-between text-zinc-300">
                 <span className="text-zinc-400">Order Token:</span>
-                <span className="font-mono font-bold text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded">
+                <span className="tabular-nums font-bold text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded-full">
                   #{tokenId}
                 </span>
               </div>
@@ -786,7 +786,7 @@ export function OrderTrackingView({
             {payee && (
             <button
               onClick={handlePayOnlineUpi}
-              className="w-full h-11 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-600/20 border border-emerald-500/50 transition-all active:scale-[0.98]"
+              className="w-full h-11 rounded-full bg-leaf text-on-leaf font-bold text-xs flex items-center justify-center gap-1.5 border border-emerald-500/50 transition-all "
             >
               <QrCode className="h-4 w-4" />
               Pay Online via UPI QR (₹{Number(order.totalAmount || 0).toFixed(2)})
@@ -807,11 +807,11 @@ export function OrderTrackingView({
 
         {/* Cash on Delivery Outstanding Action Card */}
         {isCodPending && (
-          <div className="bg-purple-950/20 border border-purple-500/40 rounded-2xl p-4 space-y-3.5 shadow-lg">
+          <div className="bg-purple-950/20 border border-purple-500/40 rounded-2xl p-4 space-y-3.5 ">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Bike className="h-4 w-4 text-purple-400" />
-                <span className="text-xs font-bold text-purple-300 uppercase tracking-wider">
+                <span className="text-xs font-bold text-purple-300">
                   Cash on Delivery (Pending)
                 </span>
               </div>
@@ -825,7 +825,7 @@ export function OrderTrackingView({
             {payee && (
             <button
               onClick={handlePayOnlineUpi}
-              className="w-full h-11 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-600/20 border border-emerald-500/50 transition-all active:scale-[0.98]"
+              className="w-full h-11 rounded-full bg-leaf text-on-leaf font-bold text-xs flex items-center justify-center gap-1.5 border border-emerald-500/50 transition-all "
             >
               <QrCode className="h-4 w-4" />
               Pay Online via UPI QR (₹{Number(order.totalAmount || 0).toFixed(2)})
@@ -836,11 +836,11 @@ export function OrderTrackingView({
 
         {/* UPI Instant Outstanding Action Card */}
         {isUpiPending && (
-          <div className="bg-emerald-950/20 border border-emerald-500/40 rounded-2xl p-4 space-y-3.5 shadow-lg">
+          <div className="bg-emerald-950/20 border border-emerald-500/40 rounded-2xl p-4 space-y-3.5 ">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-2">
                 <Zap className="h-4 w-4 text-emerald-400" />
-                <span className="text-xs font-bold text-emerald-300 uppercase tracking-wider">
+                <span className="text-xs font-bold text-emerald-300">
                   UPI Payment Pending
                 </span>
               </div>
@@ -858,7 +858,7 @@ export function OrderTrackingView({
             {payee && (
             <button
               onClick={handlePayOnlineUpi}
-              className="w-full h-11 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-600/20 border border-emerald-500/50 transition-all active:scale-[0.98]"
+              className="w-full h-11 rounded-full bg-leaf text-on-leaf font-bold text-xs flex items-center justify-center gap-1.5 border border-emerald-500/50 transition-all "
             >
               <QrCode className="h-4 w-4" />
               Show UPI QR / Open App (₹{Number(order.totalAmount || 0).toFixed(2)})
@@ -869,22 +869,22 @@ export function OrderTrackingView({
 
         {/* Order Summary & Items List */}
         {order && (
-          <div className="bg-zinc-900 rounded-2xl border border-zinc-800 p-4 shadow-lg space-y-3">
+          <div className="bg-zinc-900 rounded-2xl border border-zinc-800 p-4 space-y-3">
             <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2.5">
-              <h3 className="text-xs font-bold text-zinc-400 uppercase tracking-wider">
+              <h3 className="text-xs font-bold text-zinc-400">
                 Order Summary
               </h3>
               <div className="flex items-center gap-1.5">
                 {order.paymentStatus === "PAID" ? (
-                  <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                  <span className="px-2 py-0.5 rounded-full text-[13px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                     Paid via {order.paymentMethod === "COD" ? "COD" : methodName(order.paymentMethod)}
                   </span>
                 ) : !isLive ? (
-                  <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                  <span className="px-2 py-0.5 rounded-full text-[13px] font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/30">
                     {order.paymentStatus === "REFUNDED" ? "Refunded" : order.paymentStatus === "REFUND_PENDING" ? "Refund Pending" : "Cancelled"}
                   </span>
                 ) : (
-                  <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                  <span className="px-2 py-0.5 rounded-full text-[13px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">
                     {order.paymentMethod === "PAY_AT_COUNTER"
                       ? "Pay at Counter Pending"
                       : order.paymentMethod === "COD"
@@ -905,7 +905,7 @@ export function OrderTrackingView({
                       {item.quantity}× {item.name}
                     </span>
                     {item.selectedModifiers.length > 0 && (
-                      <p className="text-[11px] text-zinc-500">
+                      <p className="text-[13px] text-zinc-500">
                         {item.selectedModifiers.map((m) => m.name).join(", ")}
                       </p>
                     )}
@@ -937,7 +937,7 @@ export function OrderTrackingView({
         {/* Add More Items CTA (Requirement 3: High-contrast Dark Styled Button) */}
         <button
           onClick={() => navigate(menuPath)}
-          className="w-full h-12 rounded-xl bg-zinc-900 hover:bg-zinc-850 active:scale-[0.99] border border-zinc-700/80 hover:border-emerald-500/50 text-zinc-100 font-bold text-sm flex items-center justify-center gap-2 shadow-lg transition-all duration-200"
+          className="w-full h-12 rounded-xl bg-zinc-900 hover:bg-zinc-850 border border-zinc-700/80 hover:border-emerald-500/50 text-zinc-100 font-bold text-sm flex items-center justify-center gap-2 transition-all duration-200"
         >
           <Plus className="h-4 w-4 text-emerald-400" />
           {tableId ? `Add More Items to Table ${tableId}` : "Order Something Else"}
@@ -967,38 +967,38 @@ export function OrderTrackingView({
             {/* Amount Badge */}
             <div className="py-2.5 px-3.5 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between">
               <span className="text-xs text-zinc-400">Total Payable:</span>
-              <span className="text-lg font-black text-emerald-400">
+              <span className="text-lg font-bold text-emerald-400">
                 ₹{Number(order?.totalAmount || 0).toFixed(2)}
               </span>
             </div>
 
             {payee && (
               <div className="rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-left">
-                <p className="text-[10px] text-zinc-500 uppercase tracking-wider font-semibold">You are paying</p>
+                <p className="text-[13px] text-zinc-500 font-semibold">You are paying</p>
                 <p className="text-sm font-bold text-zinc-100">{payee.name}</p>
-                <p className="mt-1 text-[11px] leading-snug text-zinc-400">Before you confirm, check that your UPI app shows this name. Paying does not mark your order paid: the restaurant does that once the money arrives.</p>
+                <p className="mt-1 text-[13px] leading-snug text-zinc-400">Before you confirm, check that your UPI app shows this name. Paying does not mark your order paid: the restaurant does that once the money arrives.</p>
               </div>
             )}
 
             {/* Dynamic Scannable QR Code */}
-            <div className="flex justify-center p-3 bg-white rounded-2xl shadow-inner mx-auto w-fit">
+            <div className="flex justify-center p-3 bg-white rounded-2xl mx-auto w-fit">
               <QrCodeImage value={upiUri} size={180} />
             </div>
 
-            <p className="text-[11px] text-zinc-400 leading-snug">
+            <p className="text-[13px] text-zinc-400 leading-snug">
               Scan using any UPI app (Google Pay, PhonePe, Paytm, CRED or BHIM)
             </p>
 
             {/* Copyable UPI VPA ID */}
             <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs">
               <div className="min-w-0 flex-1 text-left">
-                <p className="text-[10px] text-zinc-500 uppercase tracking-wider font-semibold">UPI ID / VPA</p>
-                <p className="font-mono font-bold text-zinc-200 break-all">{vpa}</p>
+                <p className="text-[13px] text-zinc-500 font-semibold">UPI ID / VPA</p>
+                <p className="tabular-nums font-bold text-zinc-200 break-all">{vpa}</p>
               </div>
               <button
                 type="button"
                 onClick={handleCopyVpa}
-                className="flex shrink-0 min-h-10 items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 font-medium transition-colors"
+                className="flex shrink-0 min-h-10 items-center gap-1 px-2.5 py-1.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 font-medium transition-colors"
               >
                 {copiedVpa ? (
                   <>
@@ -1025,7 +1025,7 @@ export function OrderTrackingView({
                   console.warn("Could not launch app directly:", e)
                 }
               }}
-              className="w-full h-11 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-600/20 transition-all active:scale-[0.98]"
+              className="w-full h-11 rounded-xl bg-leaf text-on-leaf font-bold text-xs flex items-center justify-center gap-1.5 transition-all "
             >
               <ExternalLink className="h-3.5 w-3.5" />
               Open in UPI App (GPay / PhonePe)
@@ -1087,7 +1087,7 @@ function ServiceChargeLine({ order, token }: { order: Order; token?: string }) {
               type="button"
               disabled={busy}
               onClick={() => change(!included)}
-              className="inline-flex min-h-11 min-w-16 justify-center items-center rounded-lg border border-zinc-700 px-2.5 text-[11px] font-semibold text-zinc-200 hover:border-emerald-500/60 disabled:opacity-50"
+              className="inline-flex min-h-11 min-w-16 justify-center items-center rounded-lg border border-zinc-700 px-2.5 text-[13px] font-semibold text-zinc-200 hover:border-emerald-500/60 disabled:opacity-50"
             >
               {busy ? <Loader2 className="h-3 w-3 animate-spin" aria-label="Updating" /> : included ? "Remove" : "Add"}
             </button>
@@ -1095,7 +1095,7 @@ function ServiceChargeLine({ order, token }: { order: Order; token?: string }) {
           <span className="tabular-nums">{included ? `₹${amount.toFixed(2)}` : "Not added"}</span>
         </span>
       </div>
-      {error && <p role="alert" className="text-[11px] text-rose-300">{error}</p>}
+      {error && <p role="alert" className="text-[13px] text-rose-300">{error}</p>}
     </div>
   )
 }

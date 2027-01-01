@@ -163,7 +163,7 @@ export function ReceiveStockModal({
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label className="text-xs uppercase font-bold tracking-wider text-zinc-500">
+              <Label className="text-xs font-bold text-zinc-500">
                 Delivery Line Items ({rows.length})
               </Label>
               <Button

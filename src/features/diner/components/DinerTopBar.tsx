@@ -36,14 +36,14 @@ export function DinerTopBar({ cafeName, tableId, vegOnly = false, closed = false
   }
 
   return (
-    <div id="diner-topbar" className="sticky top-0 [@media(max-height:500px)]:static z-30 bg-zinc-950/80 backdrop-blur-xl border-b border-white/[0.07] px-4 py-3 space-y-2.5">
+    <div id="diner-topbar" className="sticky top-0 [@media(max-height:500px)]:static z-30 bg-zinc-950/80 border-b border-white/[0.07] px-4 py-3 space-y-2.5">
       {/* Row 1: Cafe name + Table ID + Live connectivity */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         {/* the basis makes the pills wrap under the name, not over it, when the phone's text size is very large */}
         <div className="flex items-center gap-3 min-w-0 grow basis-36">
           <PangatLogo size="sm" className="shrink-0" />
           <div className="min-w-0">
-            <h1 title={cafeName} className="truncate font-heading text-base font-semibold text-zinc-100 tracking-tight">{cafeName}</h1>
+            <h1 title={cafeName} className="truncate font-heading text-base font-semibold text-zinc-100 ">{cafeName}</h1>
             <p className="text-xs text-zinc-400 font-medium">{!tableId ? "" : /^takeaway$/i.test(tableId) ? "Takeaway" : `Table ${tableId}`}</p>
           </div>
         </div>
@@ -78,7 +78,7 @@ export function DinerTopBar({ cafeName, tableId, vegOnly = false, closed = false
           className={cn(
             "flex min-h-9 items-center gap-1.5 px-3.5 rounded-full text-xs font-semibold border transition-all duration-200",
             dietaryFilter === "VEG"
-              ? "bg-emerald-600 border-emerald-600 text-white shadow-sm shadow-emerald-600/40"
+              ? "bg-emerald-600 border-emerald-600 text-white  "
               : "bg-zinc-900 border-zinc-700 text-zinc-400 hover:border-emerald-600/50 hover:text-emerald-400"
           )}
         >
@@ -93,7 +93,7 @@ export function DinerTopBar({ cafeName, tableId, vegOnly = false, closed = false
           className={cn(
             "flex min-h-9 items-center gap-1.5 px-3.5 rounded-full text-xs font-semibold border transition-all duration-200",
             dietaryFilter === "NON_VEG"
-              ? "bg-rose-600 border-rose-600 text-white shadow-sm shadow-rose-600/40"
+              ? "bg-rose-600 border-rose-600 text-white  "
               : "bg-zinc-900 border-zinc-700 text-zinc-400 hover:border-rose-600/50 hover:text-rose-400"
           )}
         >

@@ -59,7 +59,7 @@ export function Footer({ onOpenPilot }: FooterProps) {
               <MessageCircle className="h-4 w-4" /> {SUPPORT_WHATSAPP_NUMBER ? "Chat on WhatsApp" : "Email the Pangat team"}
             </a>
           </Reveal>
-          <Reveal as="p" delay={550} className="mt-5 text-[13px] text-zinc-500">
+          <Reveal as="p" delay={550} className="mt-5 text-sm text-zinc-500">
             Usually replies within 2 hours · No credit card · No hardware to buy
           </Reveal>
         </div>
@@ -91,13 +91,13 @@ export function Footer({ onOpenPilot }: FooterProps) {
           <div>
             <div className="flex items-center gap-2.5">
               <PangatLogo size="sm" />
-              <span className="font-heading text-xl font-semibold tracking-tight text-white">Pangat</span>
-              <span className="rounded-full border border-white/10 bg-white/[0.05] px-2 py-0.5 text-[11px] text-zinc-400">पंगत</span>
+              <span className="font-heading text-xl font-semibold text-white">Pangat</span>
+              <span className="rounded-full border border-white/10 bg-white/[0.05] px-2 py-0.5 text-[13px] text-zinc-400">पंगत</span>
             </div>
             <p className="mt-4 max-w-[19rem] text-[0.95rem] leading-relaxed text-zinc-500">
               Modern dining speed, rooted in timeless hospitality. Table ordering and kitchen orchestration for independent cafes.
             </p>
-            <a href={`mailto:${SUPPORT_EMAIL}`} className="mt-4 inline-flex min-h-8 items-center gap-2 text-[13px] text-zinc-400 transition-colors hover:text-white">
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="mt-4 inline-flex min-h-8 items-center gap-2 text-sm text-zinc-400 transition-colors hover:text-white">
               <Mail className="h-3.5 w-3.5" /> {SUPPORT_EMAIL}
             </a>
           </div>
@@ -124,7 +124,7 @@ export function Footer({ onOpenPilot }: FooterProps) {
           </FooterCol>
         </div>
 
-        <div className="mt-16 flex flex-col items-center justify-between gap-4 border-t border-white/[0.07] pt-6 text-[12px] text-zinc-500 sm:flex-row">
+        <div className="mt-16 flex flex-col items-center justify-between gap-4 border-t border-white/[0.07] pt-6 text-[13px] text-zinc-500 sm:flex-row">
           <span className="flex items-center gap-2">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
             © 2026 Pangat Technologies · Made in Pune, Maharashtra
@@ -167,7 +167,7 @@ export function Footer({ onOpenPilot }: FooterProps) {
 function FooterCol({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="mb-4 text-[13px] font-medium text-white">{title}</p>
+      <p className="mb-4 text-sm font-medium text-white">{title}</p>
       <div className="flex flex-col items-start gap-1 text-[0.95rem] text-zinc-500 [&>a]:inline-flex [&>a]:min-h-8 [&>a]:items-center [&>button]:min-h-8 [&>a]:transition-colors [&>a]:hover:text-white [&>button]:cursor-pointer [&>button]:transition-colors [&>button]:hover:text-white">
         {children}
       </div>

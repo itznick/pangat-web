@@ -159,7 +159,7 @@ export function KDSPage() {
 
       {/* Audio alert chime visual indicator */}
       {showChimeToast && (
-        <div role="status" className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 lg:left-auto lg:translate-x-0 lg:right-6 lg:top-20 lg:bottom-auto z-50 flex items-center gap-2.5 bg-emerald-500 text-zinc-950 px-4 py-2.5 rounded-xl font-semibold text-xs shadow-xl shadow-emerald-950/50 border border-emerald-400/50 animate-in fade-in slide-in-from-top-2 duration-200">
+        <div role="status" className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 lg:left-auto lg:translate-x-0 lg:right-6 lg:top-20 lg:bottom-auto z-50 flex items-center gap-2.5 bg-emerald-500 text-zinc-950 px-4 py-2.5 rounded-xl font-semibold text-xs border border-emerald-400/50 animate-in fade-in slide-in-from-top-2 duration-200">
           <BellRing className="h-4 w-4 animate-pulse" />
           <span>New Order Received</span>
         </div>
@@ -172,10 +172,10 @@ export function KDSPage() {
           {columns.map((col) => (
             <div key={col.label} className="flex items-center gap-2">
               <div className={`w-2 h-2 rounded-full ${col.dotColor}`} />
-              <span className={`text-xs font-semibold uppercase tracking-wider ${col.color}`}>
+              <span className={`text-xs font-semibold ${col.color}`}>
                 {col.label}
               </span>
-              <span className="text-xs text-zinc-500 font-mono">({unread ? "–" : col.count})</span>
+              <span className="text-xs text-zinc-500 tabular-nums">({unread ? "–" : col.count})</span>
             </div>
           ))}
         </div>
@@ -191,13 +191,13 @@ export function KDSPage() {
               onClick={() => setMobileStage(col.id)}
               className={`flex-1 min-w-0 min-h-11 py-1.5 px-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 whitespace-nowrap ${
                 mobileStage === col.id
-                  ? "bg-zinc-800 text-white shadow-xs"
+                  ? "bg-zinc-800 text-white "
                   : "text-zinc-500 hover:text-zinc-300"
               }`}
             >
               <div className={`w-1.5 h-1.5 rounded-full ${col.dotColor}`} />
               <span>{col.short}</span>
-              <span className="text-[11px] font-mono opacity-80">({unread ? "–" : col.count})</span>
+              <span className="text-[13px] tabular-nums opacity-80">({unread ? "–" : col.count})</span>
             </button>
           ))}
         </ScrollRow>
@@ -206,7 +206,7 @@ export function KDSPage() {
           variant="outline"
           size="sm"
           onClick={() => setShowOutOfStock(true)}
-          className="gap-1.5 border-amber-500/30 text-amber-400 hover:bg-amber-500/10 hover:border-amber-500/50 text-xs font-medium shadow-xs shrink-0 h-11"
+          className="gap-1.5 border-amber-500/30 text-amber-400 hover:bg-amber-500/10 hover:border-amber-500/50 text-xs font-medium shrink-0 h-11"
         >
           <AlertTriangle className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Out of Stock Items</span>
@@ -221,7 +221,7 @@ export function KDSPage() {
             {/* Column header */}
             <div className="flex items-center gap-2 px-4 py-3 border-b border-zinc-800/80 shrink-0 bg-zinc-900/40">
               <div className={`w-2 h-2 rounded-full ${col.dotColor}`} />
-              <h2 className={`text-sm font-semibold tracking-tight ${col.color}`}>{col.label}</h2>
+              <h2 className={`text-sm font-semibold ${col.color}`}>{col.label}</h2>
               <span className="ml-auto text-xs font-medium text-zinc-500">
                 {col.count === 0 ? emptyLabel : `${col.count} ticket${col.count > 1 ? "s" : ""}`}
               </span>
@@ -255,7 +255,7 @@ export function KDSPage() {
         <div className="flex-1 flex flex-col overflow-hidden rounded-2xl bg-zinc-900/30 border border-zinc-800/80">
           <div className="flex items-center gap-2 px-4 py-2.5 border-b border-zinc-800/80 shrink-0 bg-zinc-900/40">
             <div className={`w-2 h-2 rounded-full ${activeMobileColumn.dotColor}`} />
-            <h2 className={`text-sm font-semibold tracking-tight ${activeMobileColumn.color}`}>{activeMobileColumn.label}</h2>
+            <h2 className={`text-sm font-semibold ${activeMobileColumn.color}`}>{activeMobileColumn.label}</h2>
             <span className="ml-auto text-xs font-medium text-zinc-500">
               {activeMobileColumn.count === 0 ? emptyLabel : `${activeMobileColumn.count} ticket${activeMobileColumn.count > 1 ? "s" : ""}`}
             </span>

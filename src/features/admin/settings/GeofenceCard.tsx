@@ -55,7 +55,7 @@ export function GeofenceCard({ value, onChange, delivery, error }: { value: Outl
     }
   }
 
-  const button = "inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-3.5 text-[13.5px] text-zinc-200 transition-colors hover:bg-white/[0.09] disabled:opacity-50"
+  const button = "inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-3.5 text-sm text-zinc-200 transition-colors hover:bg-white/[0.09] disabled:opacity-50"
 
   return (
     <Card title="Ordering area" desc="Stop fake orders from a photo of your table QR code: guests must be at your restaurant to place an order." error={error}>
@@ -95,7 +95,7 @@ export function GeofenceCard({ value, onChange, delivery, error }: { value: Outl
               </>
             )}
           </div>
-          {note && <p role="status" className={note.tone === "good" ? "text-[13px] text-emerald-300" : "text-[13px] text-amber-200"}>{note.text}</p>}
+          {note && <p role="status" className={note.tone === "good" ? "text-sm text-emerald-300" : "text-sm text-amber-200"}>{note.text}</p>}
           <Field label="How close guests must be" hint="100 m suits most restaurants. Phones indoors can be 20 to 80 m off, and we allow for that error, so avoid going very low.">
             <div className="flex items-center gap-2">
               <Input value={value.radiusMeters ? String(value.radiusMeters) : ""} onChange={(v) => onChange({ radiusMeters: Number(v.replace(/\D/g, "").slice(0, 5)) || 0 })} inputMode="numeric" aria-label="How close guests must be, in metres" className="!w-24 text-center" />
@@ -108,8 +108,8 @@ export function GeofenceCard({ value, onChange, delivery, error }: { value: Outl
             label="Check takeaway orders too"
             desc={value.includeTakeaway ? "Guests order takeaway at the restaurant." : "Guests can order takeaway ahead from anywhere, so a fake takeaway order is possible."}
           />
-          {delivery && <p className="rounded-lg border border-amber-300/20 bg-amber-300/[0.07] px-3 py-2 text-[13px] text-amber-200">Delivery is on, and delivery orders are not checked because they always come from elsewhere. If you don’t deliver, switch it off under Order types &amp; payments.</p>}
-          <p className="text-[13px] leading-relaxed text-zinc-500">Your staff can always take an order from the console for a guest whose phone can’t share its location.</p>
+          {delivery && <p className="rounded-lg border border-amber-300/20 bg-amber-300/[0.07] px-3 py-2 text-sm text-amber-200">Delivery is on, and delivery orders are not checked because they always come from elsewhere. If you don’t deliver, switch it off under Order types &amp; payments.</p>}
+          <p className="text-sm leading-relaxed text-zinc-500">Your staff can always take an order from the console for a guest whose phone can’t share its location.</p>
         </>
       )}
     </Card>

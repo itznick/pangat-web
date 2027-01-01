@@ -69,8 +69,8 @@ export function CommandPalette({ open, onClose, items }: { open: boolean; onClos
   let lastGroup = ""
   return (
     <div ref={modalRef} role="dialog" aria-modal="true" aria-label="Command palette" className="df fixed inset-0 z-[70] flex items-start justify-center px-3 pt-[12vh]">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150" onClick={onClose} />
-      <div className="relative w-full max-w-[560px] overflow-hidden rounded-2xl border border-white/10 bg-[#0c0c0f] shadow-[0_40px_100px_-20px_rgba(0,0,0,0.9)] animate-in fade-in zoom-in-95 slide-in-from-top-2 duration-200">
+      <div className="absolute inset-0 bg-black/60 animate-in fade-in duration-150" onClick={onClose} />
+      <div className="relative w-full max-w-[560px] overflow-hidden rounded-2xl border border-white/10 bg-surface-low shadow-[0_40px_100px_-20px_rgba(0,0,0,0.9)] animate-in fade-in zoom-in-95 slide-in-from-top-2 duration-200">
         <div className="flex items-center gap-3 border-b border-white/[0.07] px-4">
           <Search className="h-4 w-4 shrink-0 text-zinc-500" />
           <input
@@ -79,10 +79,10 @@ export function CommandPalette({ open, onClose, items }: { open: boolean; onClos
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKeyDown}
             placeholder="Jump to a page or run an action…"
-            className="h-14 w-full bg-transparent text-[15px] text-white outline-none placeholder:text-zinc-500"
+            className="h-14 w-full bg-transparent text-base text-white outline-none placeholder:text-zinc-500"
             aria-label="Search commands"
           />
-          <kbd className="rounded-md border border-white/10 px-1.5 py-0.5 text-[10px] text-zinc-500">Esc</kbd>
+          <kbd className="rounded-md border border-white/10 px-1.5 py-0.5 text-[13px] text-zinc-500">Esc</kbd>
         </div>
 
         <div ref={listRef} className="max-h-[min(56vh,420px)] overflow-y-auto p-2">
@@ -95,14 +95,14 @@ export function CommandPalette({ open, onClose, items }: { open: boolean; onClos
               const Icon = item.icon
               return (
                 <React.Fragment key={item.id}>
-                  {header && <p className="px-3 pb-1 pt-3 text-[11px] font-medium uppercase tracking-[0.1em] text-zinc-500 first:pt-1">{header}</p>}
+                  {header && <p className="px-3 pb-1 pt-3 text-[13px] font-medium text-zinc-500 first:pt-1">{header}</p>}
                   <button
                     type="button"
                     data-idx={idx}
                     onMouseMove={() => setActive(idx)}
                     onClick={() => run(item)}
                     className={cn(
-                      "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[14px] transition-colors",
+                      "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[15px] transition-colors",
                       idx === active ? "bg-white/[0.08] text-white" : "text-zinc-300"
                     )}
                   >
@@ -111,7 +111,7 @@ export function CommandPalette({ open, onClose, items }: { open: boolean; onClos
                     {item.shortcut && (
                       <span className="flex gap-1">
                         {item.shortcut.split(" ").map((k) => (
-                          <kbd key={k} className="min-w-5 rounded-md border border-white/10 px-1.5 py-0.5 text-center text-[10px] text-zinc-500">{k}</kbd>
+                          <kbd key={k} className="min-w-5 rounded-md border border-white/10 px-1.5 py-0.5 text-center text-[13px] text-zinc-500">{k}</kbd>
                         ))}
                       </span>
                     )}
@@ -122,8 +122,8 @@ export function CommandPalette({ open, onClose, items }: { open: boolean; onClos
           )}
         </div>
 
-        <div className="flex items-center gap-4 border-t border-white/[0.07] px-4 py-2.5 text-[11px] text-zinc-500">
-          <span className="flex items-center gap-1.5"><kbd className="rounded border border-white/10 px-1">↑</kbd><kbd className="rounded border border-white/10 px-1">↓</kbd> Navigate</span>
+        <div className="flex items-center gap-4 border-t border-white/[0.07] px-4 py-2.5 text-[13px] text-zinc-500">
+          <span className="flex items-center gap-1.5"><kbd className="rounded-md border border-white/10 px-1">↑</kbd><kbd className="rounded-md border border-white/10 px-1">↓</kbd> Navigate</span>
           <span className="flex items-center gap-1.5"><CornerDownLeft className="h-3 w-3" /> Open</span>
         </div>
       </div>

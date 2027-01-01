@@ -152,7 +152,7 @@ export function AdminInventoryPage() {
   return (
     <div className="flex flex-col h-full overflow-auto bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
       {/* ── Sticky Page Header (Matching Admin Layout) ───────────────────────── */}
-      <div className="sticky top-0 z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between px-4 sm:px-6 py-4 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-sm border-b border-zinc-200 dark:border-zinc-800 gap-3">
+      <div className="sticky top-0 z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between px-4 sm:px-6 py-4 bg-white/95 dark:bg-zinc-950/95 border-b border-zinc-200 dark:border-zinc-800 gap-3">
         <div>
           <Breadcrumb>
             <BreadcrumbList>
@@ -179,7 +179,7 @@ export function AdminInventoryPage() {
             size="sm"
             onClick={loadData}
             disabled={loading}
-            className="border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-semibold h-8 rounded-lg shadow-xs min-h-10"
+            className="border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-semibold h-8 rounded-lg min-h-10"
           >
             <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${loading ? "animate-spin" : ""}`} />
             Refresh
@@ -190,7 +190,7 @@ export function AdminInventoryPage() {
             size="sm"
             onClick={() => setShowReceiveModal(true)}
             disabled={!restaurantId || activeIngredients.length === 0}
-            className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 text-xs font-semibold h-8 rounded-lg shadow-xs cursor-pointer min-h-10"
+            className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 text-xs font-semibold h-8 rounded-lg cursor-pointer min-h-10"
           >
             <PackagePlus className="w-3.5 h-3.5 mr-1.5" />
             Receive Delivery
@@ -200,7 +200,7 @@ export function AdminInventoryPage() {
             size="sm"
             onClick={() => setShowAddModal(true)}
             disabled={!restaurantId}
-            className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold h-8 rounded-lg shadow-xs cursor-pointer min-h-10"
+            className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold h-8 rounded-lg cursor-pointer min-h-10"
           >
             <Plus className="w-3.5 h-3.5 mr-1" />
             Add Ingredient
@@ -212,92 +212,92 @@ export function AdminInventoryPage() {
         {loadError && (
           <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-400/25 bg-rose-400/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-200">
             <span>{loadError.message}</span>
-            <button type="button" onClick={loadData} className="h-9 rounded-lg border border-rose-300/30 px-3 hover:bg-slate-900/10 dark:hover:bg-white/10">Try again</button>
+            <button type="button" onClick={loadData} className="h-9 rounded-full border border-rose-300/30 px-3 hover:bg-slate-900/10 dark:hover:bg-white/10">Try again</button>
           </div>
         )}
         {/* ── Metric KPI Cards ──────────────────────────────────────────────── */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900 p-4 sm:p-5 flex flex-col gap-3 shadow-xs">
+          <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900 p-4 sm:p-5 flex flex-col gap-3 ">
             <div className="flex items-start justify-between">
               <div className="w-9 h-9 rounded-xl bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center">
                 <Boxes className="h-4.5 w-4.5 text-zinc-600 dark:text-zinc-300" />
               </div>
-              <span className="text-[11px] font-mono text-zinc-500 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-full font-medium">
+              <span className="text-[13px] tabular-nums text-zinc-500 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-full font-medium">
                 Active
               </span>
             </div>
             <div>
-              <p className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
+              <p className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">
                 {totalItems}
               </p>
               <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 mt-1">
                 Tracked Ingredients
               </p>
-              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">Kitchen raw materials</p>
+              <p className="text-[13px] text-zinc-500 dark:text-zinc-400 mt-0.5">Kitchen raw materials</p>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900 p-4 sm:p-5 flex flex-col gap-3 shadow-xs">
+          <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900 p-4 sm:p-5 flex flex-col gap-3 ">
             <div className="flex items-start justify-between">
               <div className="w-9 h-9 rounded-xl bg-amber-500/10 flex items-center justify-center">
                 <AlertTriangle className="h-4.5 w-4.5 text-amber-500" />
               </div>
               {lowStockCount > 0 && (
-                <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20">
+                <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[13px] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20">
                   Reorder
                 </span>
               )}
             </div>
             <div>
-              <p className="text-2xl font-bold tracking-tight text-amber-600 dark:text-amber-400">
+              <p className="text-2xl font-bold text-amber-600 dark:text-amber-400">
                 {lowStockCount}
               </p>
               <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 mt-1">
                 Low Stock Alerts
               </p>
-              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">At or below reorder threshold</p>
+              <p className="text-[13px] text-zinc-500 dark:text-zinc-400 mt-0.5">At or below reorder threshold</p>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900 p-4 sm:p-5 flex flex-col gap-3 shadow-xs">
+          <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900 p-4 sm:p-5 flex flex-col gap-3 ">
             <div className="flex items-start justify-between">
               <div className="w-9 h-9 rounded-xl bg-rose-500/10 flex items-center justify-center">
                 <XCircle className="h-4.5 w-4.5 text-rose-500" />
               </div>
               {outOfStockCount > 0 && (
-                <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20">
+                <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[13px] font-semibold bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20">
                   Critical
                 </span>
               )}
             </div>
             <div>
-              <p className="text-2xl font-bold tracking-tight text-rose-600 dark:text-rose-400">
+              <p className="text-2xl font-bold text-rose-600 dark:text-rose-400">
                 {outOfStockCount}
               </p>
               <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 mt-1">
                 Depleted / Out of Stock
               </p>
-              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">Needs immediate supplier restock</p>
+              <p className="text-[13px] text-zinc-500 dark:text-zinc-400 mt-0.5">Needs immediate supplier restock</p>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900 p-4 sm:p-5 flex flex-col gap-3 shadow-xs">
+          <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900 p-4 sm:p-5 flex flex-col gap-3 ">
             <div className="flex items-start justify-between">
               <div className="w-9 h-9 rounded-xl bg-emerald-500/10 flex items-center justify-center">
                 <TrendingUp className="h-4.5 w-4.5 text-emerald-600 dark:text-emerald-400" />
               </div>
-              <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full font-semibold">
+              <span className="text-[13px] tabular-nums text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full font-semibold">
                 Asset
               </span>
             </div>
             <div>
-              <p className="text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400 tabular-nums">
+              <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
                 ₹{totalValuation.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
               </p>
               <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 mt-1">
                 Total Stock Valuation
               </p>
-              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">Estimated on-hand inventory value</p>
+              <p className="text-[13px] text-zinc-500 dark:text-zinc-400 mt-0.5">Estimated on-hand inventory value</p>
             </div>
           </div>
         </div>
@@ -312,7 +312,7 @@ export function AdminInventoryPage() {
             className={cn(
               "px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap min-h-10",
               activeTab === "INGREDIENTS"
-                ? "bg-emerald-600 text-white shadow-xs"
+                ? "bg-emerald-600 text-white "
                 : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
             )}
           >
@@ -328,7 +328,7 @@ export function AdminInventoryPage() {
             className={cn(
               "px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap min-h-10",
               activeTab === "RECIPES"
-                ? "bg-emerald-600 text-white shadow-xs"
+                ? "bg-emerald-600 text-white "
                 : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
             )}
           >
@@ -344,7 +344,7 @@ export function AdminInventoryPage() {
             className={cn(
               "px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap min-h-10",
               activeTab === "LEDGER"
-                ? "bg-emerald-600 text-white shadow-xs"
+                ? "bg-emerald-600 text-white "
                 : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
             )}
           >
@@ -362,7 +362,7 @@ export function AdminInventoryPage() {
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
                 <Input
                   placeholder="Search ingredients or SKU..."
-                  className="pl-9 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 text-xs rounded-xl h-9 shadow-xs w-full"
+                  className="pl-9 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 text-xs rounded-xl h-9 w-full"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
@@ -385,7 +385,7 @@ export function AdminInventoryPage() {
                     className={cn(
                       "px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer min-h-10",
                       stockFilter === f.key
-                        ? "bg-emerald-600 border-emerald-600 text-white shadow-xs"
+                        ? "bg-emerald-600 border-emerald-600 text-white "
                         : "bg-white dark:bg-zinc-900/60 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:border-zinc-300 dark:hover:border-zinc-700 hover:text-zinc-900 dark:hover:text-zinc-200"
                     )}
                   >
@@ -396,7 +396,7 @@ export function AdminInventoryPage() {
             </div>
 
             {/* Table / Mobile Cards */}
-            <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 overflow-hidden shadow-xs">
+            <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 overflow-hidden ">
               <Table className="hidden md:table">
                 <TableHeader>
                   <TableRow className="border-b border-zinc-200/80 dark:border-zinc-800/80 hover:bg-transparent">
@@ -448,7 +448,7 @@ export function AdminInventoryPage() {
                                 {ing.name}
                               </p>
                               {ing.sku && (
-                                <p className="text-[10px] font-mono text-zinc-500">
+                                <p className="text-[13px] tabular-nums text-zinc-500">
                                   SKU: {ing.sku}
                                 </p>
                               )}
@@ -456,12 +456,12 @@ export function AdminInventoryPage() {
                           </TableCell>
 
                           <TableCell>
-                            <span className="font-mono text-xs text-zinc-700 dark:text-zinc-300 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700/60 px-2 py-0.5 rounded uppercase font-medium">
+                            <span className="tabular-nums text-xs text-zinc-700 dark:text-zinc-300 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700/60 px-2 py-0.5 rounded-full font-medium">
                               {ing.unit}
                             </span>
                           </TableCell>
 
-                          <TableCell className="text-right font-mono font-bold">
+                          <TableCell className="text-right tabular-nums font-bold">
                             <span
                               className={
                                 isOut
@@ -475,31 +475,31 @@ export function AdminInventoryPage() {
                             </span>
                           </TableCell>
 
-                          <TableCell className="text-right font-mono text-xs text-zinc-500">
+                          <TableCell className="text-right tabular-nums text-xs text-zinc-500">
                             {min > 0 ? `${min} ${ing.unit}` : "—"}
                           </TableCell>
 
-                          <TableCell className="text-right font-mono text-xs text-zinc-700 dark:text-zinc-300">
+                          <TableCell className="text-right tabular-nums text-xs text-zinc-700 dark:text-zinc-300">
                             ₹{cost.toFixed(2)}
                           </TableCell>
 
-                          <TableCell className="text-right font-mono text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                          <TableCell className="text-right tabular-nums text-xs font-semibold text-zinc-900 dark:text-zinc-100">
                             ₹{value.toFixed(2)}
                           </TableCell>
 
                           <TableCell>
                             {isOut ? (
-                              <span className="font-semibold text-rose-700 dark:text-rose-300 bg-rose-500/10 px-2.5 py-0.5 rounded-full border border-rose-500/25 text-[11px] inline-flex items-center gap-1.5">
+                              <span className="font-semibold text-rose-700 dark:text-rose-300 bg-rose-500/10 px-2.5 py-0.5 rounded-full border border-rose-500/25 text-[13px] inline-flex items-center gap-1.5">
                                 <XCircle className="h-3 w-3 text-rose-500" />
                                 <span>Out of Stock</span>
                               </span>
                             ) : isLow ? (
-                              <span className="font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-500/25 text-[11px] inline-flex items-center gap-1.5">
+                              <span className="font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-500/25 text-[13px] inline-flex items-center gap-1.5">
                                 <AlertTriangle className="h-3 w-3 text-amber-500" />
                                 <span>Low Stock</span>
                               </span>
                             ) : (
-                              <span className="font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/25 text-[11px] inline-flex items-center gap-1.5">
+                              <span className="font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/25 text-[13px] inline-flex items-center gap-1.5">
                                 <CheckCircle2 className="h-3 w-3 text-emerald-500" />
                                 <span>Adequate</span>
                               </span>
@@ -550,22 +550,22 @@ export function AdminInventoryPage() {
                         <div>
                           <h3 className="font-bold text-sm text-zinc-900 dark:text-zinc-100">{ing.name}</h3>
                           {ing.sku && (
-                            <p className="text-[10px] font-mono text-zinc-500">SKU: {ing.sku}</p>
+                            <p className="text-[13px] tabular-nums text-zinc-500">SKU: {ing.sku}</p>
                           )}
                         </div>
 
                         {isOut ? (
-                          <span className="font-semibold text-rose-700 dark:text-rose-300 bg-rose-500/10 px-2.5 py-0.5 rounded-full border border-rose-500/25 text-[11px] inline-flex items-center gap-1">
+                          <span className="font-semibold text-rose-700 dark:text-rose-300 bg-rose-500/10 px-2.5 py-0.5 rounded-full border border-rose-500/25 text-[13px] inline-flex items-center gap-1">
                             <XCircle className="h-3 w-3 text-rose-500" />
                             <span>Out of Stock</span>
                           </span>
                         ) : isLow ? (
-                          <span className="font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-500/25 text-[11px] inline-flex items-center gap-1">
+                          <span className="font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-500/25 text-[13px] inline-flex items-center gap-1">
                             <AlertTriangle className="h-3 w-3 text-amber-500" />
                             <span>Low Stock</span>
                           </span>
                         ) : (
-                          <span className="font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/25 text-[11px] inline-flex items-center gap-1">
+                          <span className="font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/25 text-[13px] inline-flex items-center gap-1">
                             <CheckCircle2 className="h-3 w-3 text-emerald-500" />
                             <span>Adequate</span>
                           </span>
@@ -574,29 +574,29 @@ export function AdminInventoryPage() {
 
                       <div className="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200/60 dark:border-zinc-800/60 text-xs">
                         <div>
-                          <span className="text-[10px] text-zinc-500 block">Available Stock</span>
+                          <span className="text-[13px] text-zinc-500 block">Available Stock</span>
                           <span className={cn(
-                            "font-mono font-bold text-sm",
+                            "tabular-nums font-bold text-sm",
                             isOut ? "text-rose-600 dark:text-rose-400" : isLow ? "text-amber-600 dark:text-amber-400" : "text-zinc-900 dark:text-zinc-100"
                           )}>
                             {stock} {ing.unit}
                           </span>
                         </div>
                         <div>
-                          <span className="text-[10px] text-zinc-500 block">Reorder Min</span>
-                          <span className="font-mono text-zinc-700 dark:text-zinc-300 font-medium">
+                          <span className="text-[13px] text-zinc-500 block">Reorder Min</span>
+                          <span className="tabular-nums text-zinc-700 dark:text-zinc-300 font-medium">
                             {min > 0 ? `${min} ${ing.unit}` : "—"}
                           </span>
                         </div>
                         <div>
-                          <span className="text-[10px] text-zinc-500 block">Cost / Unit</span>
-                          <span className="font-mono text-zinc-700 dark:text-zinc-300">
+                          <span className="text-[13px] text-zinc-500 block">Cost / Unit</span>
+                          <span className="tabular-nums text-zinc-700 dark:text-zinc-300">
                             ₹{cost.toFixed(2)}
                           </span>
                         </div>
                         <div>
-                          <span className="text-[10px] text-zinc-500 block">Est. Valuation</span>
-                          <span className="font-mono font-semibold text-zinc-900 dark:text-zinc-100">
+                          <span className="text-[13px] text-zinc-500 block">Est. Valuation</span>
+                          <span className="tabular-nums font-semibold text-zinc-900 dark:text-zinc-100">
                             ₹{value.toFixed(2)}
                           </span>
                         </div>
@@ -650,7 +650,7 @@ export function AdminInventoryPage() {
               </div>
             </div>
 
-            <div className="bg-[#ffffff] dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-800 overflow-hidden shadow-xl">
+            <div className="bg-[#ffffff] dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-800 overflow-hidden ">
               <Table className="hidden md:table">
                 <TableHeader>
                   <TableRow className="border-zinc-200/80 dark:border-zinc-800/80 hover:bg-transparent">
@@ -677,18 +677,18 @@ export function AdminInventoryPage() {
                         </TableCell>
 
                         <TableCell>
-                          <span className="font-mono font-medium text-xs text-slate-700 dark:text-zinc-300">
+                          <span className="tabular-nums font-medium text-xs text-slate-700 dark:text-zinc-300">
                             {inr(item.price)}
                           </span>
                         </TableCell>
 
                         <TableCell>
                           {recipe ? (
-                            <span className="font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/30 text-[11px] inline-flex items-center gap-1.5">
+                            <span className="font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/30 text-[13px] inline-flex items-center gap-1.5">
                               <span>Active (v{recipe.version})</span>
                             </span>
                           ) : (
-                            <span className="text-zinc-500 bg-zinc-100 dark:bg-zinc-800/80 px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 text-[11px] inline-flex items-center">
+                            <span className="text-zinc-500 bg-zinc-100 dark:bg-zinc-800/80 px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 text-[13px] inline-flex items-center">
                               No Recipe
                             </span>
                           )}
@@ -700,7 +700,7 @@ export function AdminInventoryPage() {
                               {recipe.ingredients.map((ri, idx) => (
                                 <span
                                   key={idx}
-                                  className="text-[11px] px-2 py-0.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700/80 rounded text-slate-700 dark:text-zinc-300 font-mono"
+                                  className="text-[13px] px-2 py-0.5 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700/80 rounded-full text-slate-700 dark:text-zinc-300 tabular-nums"
                                 >
                                   {ri.ingredient?.name || "Ing"}: {ri.quantity} {ri.unit}
                                 </span>
@@ -738,15 +738,15 @@ export function AdminInventoryPage() {
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <h3 className="font-bold text-sm text-slate-900 dark:text-zinc-100">{item.name}</h3>
-                          <span className="font-mono text-xs text-zinc-400">{inr(item.price)}</span>
+                          <span className="tabular-nums text-xs text-zinc-400">{inr(item.price)}</span>
                         </div>
 
                         {recipe ? (
-                          <span className="font-bold text-emerald-300 bg-emerald-500/10 px-2.5 py-0.5 rounded-lg border border-emerald-500/30 text-[11px] inline-flex items-center gap-1">
+                          <span className="font-bold text-emerald-300 bg-emerald-500/10 px-2.5 py-0.5 rounded-lg border border-emerald-500/30 text-[13px] inline-flex items-center gap-1">
                             <span>Active (v{recipe.version})</span>
                           </span>
                         ) : (
-                          <span className="text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800/80 px-2.5 py-0.5 rounded-lg border border-slate-300 dark:border-zinc-700 text-[11px]">
+                          <span className="text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800/80 px-2.5 py-0.5 rounded-lg border border-slate-300 dark:border-zinc-700 text-[13px]">
                             No Recipe
                           </span>
                         )}
@@ -758,7 +758,7 @@ export function AdminInventoryPage() {
                             {recipe.ingredients.map((ri, idx) => (
                               <span
                                 key={idx}
-                                className="text-[10px] px-2 py-0.5 bg-slate-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700/80 rounded text-slate-700 dark:text-zinc-300 font-mono"
+                                className="text-[13px] px-2 py-0.5 bg-slate-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700/80 rounded-full text-slate-700 dark:text-zinc-300 tabular-nums"
                               >
                                 {ri.ingredient?.name || "Ing"}: {ri.quantity} {ri.unit}
                               </span>

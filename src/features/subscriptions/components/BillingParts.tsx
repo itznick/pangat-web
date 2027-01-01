@@ -28,7 +28,7 @@ export function UsageMeter({ label, used, limit, unit = "" }: { label: string; u
   const tone = known && used > limit ? "bg-rose-400" : pct >= 80 ? "bg-amber-300" : "bg-emerald-400"
   return (
     <div>
-      <div className="mb-1.5 flex items-baseline justify-between text-[13px]">
+      <div className="mb-1.5 flex items-baseline justify-between text-sm">
         <span className="text-zinc-300">{label}</span>
         <span className="tabular-nums text-zinc-400">
           <span className="text-white">{used}</span>
@@ -46,10 +46,10 @@ export function Row({ label, children, hint }: { label: string; children: React.
   return (
     <div className="flex items-center justify-between gap-6 border-b border-white/[0.06] py-3.5 last:border-0">
       <div className="min-w-0">
-        <p className="text-[14px] text-zinc-400">{label}</p>
+        <p className="text-[15px] text-zinc-400">{label}</p>
         {hint && <p className="mt-0.5 text-xs text-zinc-500">{hint}</p>}
       </div>
-      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 text-right text-[14px] font-medium text-white">{children}</div>
+      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 text-right text-[15px] font-medium text-white">{children}</div>
     </div>
   )
 }

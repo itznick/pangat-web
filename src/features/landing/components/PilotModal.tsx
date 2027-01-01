@@ -86,10 +86,10 @@ export function PilotModal({ isOpen, onClose, intent }: PilotModalProps) {
   }
 
   return (
-    <div ref={modalRef} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }} role="dialog" aria-modal="true" aria-label="Book a free trial" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xl animate-in fade-in duration-200">
+    <div ref={modalRef} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }} role="dialog" aria-modal="true" aria-label="Book a free trial" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 animate-in fade-in duration-200">
       {/* Toast Notification */}
       {toastVisible && (
-        <div className="fixed top-6 inset-x-4 mx-auto w-fit max-w-[calc(100vw-2rem)] z-[60] flex items-center gap-2.5 px-5 py-3 rounded-2xl bg-white text-zinc-950 shadow-2xl animate-in slide-in-from-top duration-300">
+        <div className="fixed top-6 inset-x-4 mx-auto w-fit max-w-[calc(100vw-2rem)] z-[60] flex items-center gap-2.5 px-5 py-3 rounded-2xl bg-white text-zinc-950 animate-in slide-in-from-top duration-300">
           <Clock className="w-4 h-4 text-zinc-950 shrink-0" />
           <span className="text-xs sm:text-sm font-medium">
             Demo request received. Our team will connect within 4 hours.
@@ -97,7 +97,7 @@ export function PilotModal({ isOpen, onClose, intent }: PilotModalProps) {
         </div>
       )}
 
-      <div className="relative w-full max-w-lg rounded-3xl border border-white/[0.08] bg-zinc-950 text-white p-6 sm:p-9 shadow-2xl max-h-[92dvh] overflow-y-auto ring-1 ring-white/[0.04]">
+      <div className="relative w-full max-w-lg rounded-3xl border border-white/[0.08] bg-zinc-950 text-white p-6 sm:p-9 max-h-[92dvh] overflow-y-auto ring-1 ring-white/[0.04]">
         {/* Close Button */}
         <button
           type="button"
@@ -114,7 +114,7 @@ export function PilotModal({ isOpen, onClose, intent }: PilotModalProps) {
               <span>{enterprise ? "Enterprise enquiry" : "Based in Pune"}</span>
             </div>
 
-            <h3 className="text-2xl font-bold tracking-tight text-white font-heading">
+            <h3 className="text-2xl font-bold text-white font-heading">
               {enterprise ? "Talk to us about Enterprise" : "Book your free trial"}
             </h3>
             <p className="text-xs sm:text-sm text-zinc-400 mt-1 leading-relaxed">
@@ -250,7 +250,7 @@ export function PilotModal({ isOpen, onClose, intent }: PilotModalProps) {
                 <button
                   type="submit"
                   disabled={submitting || !consent}
-                  className="w-full bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-sm rounded-full py-3.5 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 shadow-lg transition-all duration-200 active:scale-[0.98] flex items-center justify-center gap-2"
+                  className="w-full bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-sm rounded-full py-3.5 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 transition-all duration-200 flex items-center justify-center gap-2"
                 >
                   {submitting ? (
                     <>

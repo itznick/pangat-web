@@ -234,14 +234,14 @@ function SettingsForm({ embedded }: { embedded: boolean }) {
               return (
                 <React.Fragment key={s.id}>
                   {startsGroup && <span aria-hidden className="mx-2 my-1.5 hidden h-px bg-white/[0.07] md:block" />}
-                  {(i === 0 || startsGroup) && <span aria-hidden className="hidden px-3 pb-1 pt-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-zinc-500 md:block">{s.group}</span>}
+                  {(i === 0 || startsGroup) && <span aria-hidden className="hidden px-3 pb-1 pt-2 text-[13px] font-semibold text-zinc-500 md:block">{s.group}</span>}
                   <button
                     type="button"
                     role="tab"
                     aria-selected={on}
                     onClick={() => setSection(s.id)}
                     className={cn(
-                      "flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[13.5px] transition-colors md:w-full",
+                      "flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm transition-colors md:w-full",
                       on ? "bg-white/[0.09] font-medium text-white" : "text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-200"
                     )}
                   >
@@ -310,7 +310,7 @@ function SettingsForm({ embedded }: { embedded: boolean }) {
                     const upd = (patch: Partial<typeof h>) => setOps({ hours: { ...ops.hours, [key]: { ...h, ...patch } } as OutletOperations["hours"] })
                     return (
                       <div key={key} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-                        <span className="w-24 text-[13.5px] text-zinc-300">{label}</span>
+                        <span className="w-24 text-sm text-zinc-300">{label}</span>
                         <label className="flex items-center gap-2 text-xs text-zinc-500">
                           <input type="checkbox" checked={!h.closed} onChange={(e) => upd({ closed: !e.target.checked })} className="h-4 w-4 accent-emerald-500" aria-label={`${label} open`} />
                           {h.closed ? "Closed" : "Open"}
@@ -332,7 +332,7 @@ function SettingsForm({ embedded }: { embedded: boolean }) {
                     const m = ops.hours.mon
                     setOps({ hours: Object.fromEntries(DAY_ORDER.map(({ key }) => [key, { ...m }])) as Record<DayKey, typeof m> })
                   }}
-                  className="text-[13px] text-emerald-300 underline-offset-4 hover:underline"
+                  className="text-sm text-emerald-300 underline-offset-4 hover:underline"
                 >
                   Copy Monday’s hours to every day
                 </button>
@@ -376,11 +376,11 @@ function SettingsForm({ embedded }: { embedded: boolean }) {
             <>
               <Card title="GST" desc={isOwner ? "Applied to every guest bill and printed on receipts." : "Applied to every guest bill. Only the owner can change tax details."}>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_140px]">
-                  <Field label="GSTIN" optional error={problems.gstin}><Input value={form.gstin} onChange={(v) => set("gstin", v.toUpperCase())} disabled={!isOwner} className="font-mono uppercase" maxLength={15} placeholder="27AAAAA0000A1Z5" /></Field>
+                  <Field label="GSTIN" optional error={problems.gstin}><Input value={form.gstin} onChange={(v) => set("gstin", v.toUpperCase())} disabled={!isOwner} className="tabular-nums uppercase" maxLength={15} placeholder="27AAAAA0000A1Z5" /></Field>
                   <Field label="GST rate (%)" error={problems.gst}><DecimalInput value={form.gstPercentage} onValue={(n) => set("gstPercentage", n)} disabled={!isOwner} /></Field>
                 </div>
-                <Field label="HSN / SAC code" optional hint="9963 is the usual code for restaurant services."><Input value={form.hsnSac} onChange={(v) => set("hsnSac", v)} disabled={!isOwner} className="!w-40 font-mono" maxLength={10} /></Field>
-                <Field label="FSSAI licence number" optional error={problems.fssai} hint="14 digits. The law requires it on every bill; it is printed on yours automatically."><Input value={form.fssaiLicense} onChange={(v) => set("fssaiLicense", v.replace(/\D/g, "").slice(0, 14))} disabled={!isOwner} className="!w-56 font-mono" inputMode="numeric" maxLength={14} placeholder="12345678901234" /></Field>
+                <Field label="HSN / SAC code" optional hint="9963 is the usual code for restaurant services."><Input value={form.hsnSac} onChange={(v) => set("hsnSac", v)} disabled={!isOwner} className="!w-40 tabular-nums" maxLength={10} /></Field>
+                <Field label="FSSAI licence number" optional error={problems.fssai} hint="14 digits. The law requires it on every bill; it is printed on yours automatically."><Input value={form.fssaiLicense} onChange={(v) => set("fssaiLicense", v.replace(/\D/g, "").slice(0, 14))} disabled={!isOwner} className="!w-56 tabular-nums" inputMode="numeric" maxLength={14} placeholder="12345678901234" /></Field>
               </Card>
               <Card title="Service charge" desc="Offered to guests as an optional line they can choose at checkout. By law it is never added to a bill by default, and a guest can remove it before paying. Set 0 to stop offering it.">
                 <Field label="Service charge (%)" error={problems.service} hint="When a guest chooses it, GST is charged on the food, the service charge and any delivery fee together.">
@@ -390,7 +390,7 @@ function SettingsForm({ embedded }: { embedded: boolean }) {
               <Card title="Settlement" desc="Where guest payments land.">
                 <Field label="UPI ID" error={problems.upi} hint={isOwner ? "Guests pay this ID directly and Pangat takes no commission. Your cashier confirms each payment." : "Only the owner can change the settlement account."}>
                   <div className="relative">
-                    <Input value={form.upiVpa} onChange={(v) => set("upiVpa", v)} disabled={!isOwner} className="font-mono" autoCapitalize="none" />
+                    <Input value={form.upiVpa} onChange={(v) => set("upiVpa", v)} disabled={!isOwner} className="tabular-nums" autoCapitalize="none" />
                     {!isOwner && <Lock className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />}
                   </div>
                 </Field>
@@ -398,7 +398,7 @@ function SettingsForm({ embedded }: { embedded: boolean }) {
               </Card>
               <Card title="Receipts" desc="Printed at the bottom of every customer receipt.">
                 <Field label="Footer message" optional hint="e.g. Thank you for dining with us. Follow us @yourcafe.">
-                  <textarea value={ops.receiptFooter} onChange={(e) => setOps({ receiptFooter: e.target.value })} maxLength={240} rows={3} className="w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-[15px] text-white outline-none placeholder:text-zinc-500 focus:border-emerald-400/50" placeholder="Thank you for dining with us!" />
+                  <textarea value={ops.receiptFooter} onChange={(e) => setOps({ receiptFooter: e.target.value })} maxLength={240} rows={3} className="w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-base text-white outline-none placeholder:text-zinc-500 focus:border-emerald-400/50" placeholder="Thank you for dining with us!" />
                   <p className="mt-1 text-right text-xs text-zinc-500">{ops.receiptFooter.length}/240</p>
                 </Field>
               </Card>
@@ -434,7 +434,7 @@ function SettingsForm({ embedded }: { embedded: boolean }) {
       {/* Save bar: only when there is something to save */}
       <div
         className={cn(
-          "z-20 flex items-center justify-between gap-3 border-t border-white/[0.07] bg-[#0c0c0f]/95 px-5 py-3.5 backdrop-blur-xl transition-all duration-300",
+          "z-20 flex items-center justify-between gap-3 border-t border-white/[0.07] bg-surface-low/95 px-5 py-3.5 transition-all duration-300",
           embedded ? "sticky -bottom-6 -mx-4 mt-6 -mb-6 rounded-b-[1.6rem] sm:-bottom-8 sm:-mx-8 sm:-mb-8 sm:px-8" : "sticky bottom-0 -mx-4 mt-8 sm:-mx-6 sm:px-6",
           dirty || status !== "idle" ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-full opacity-0"
         )}
@@ -507,7 +507,7 @@ function KitchenPinCard({ outletId }: { outletId?: string }) {
   return (
     <Card title="Kitchen display PIN" desc="Your kitchen signs in with this PIN and the outlet ID (the last part of your kitchen display link) on the Kitchen PIN tab of the sign-in page. It can only open the kitchen screen.">
       <div>
-        <label htmlFor="kitchen-pin" className="mb-1.5 block text-[13px] text-zinc-300">{configured ? "Set a new PIN" : "Create a PIN"}</label>
+        <label htmlFor="kitchen-pin" className="mb-1.5 block text-sm text-zinc-300">{configured ? "Set a new PIN" : "Create a PIN"}</label>
         <div className="flex flex-col gap-2.5 sm:flex-row">
           <input
             id="kitchen-pin"
@@ -517,7 +517,7 @@ function KitchenPinCard({ outletId }: { outletId?: string }) {
             inputMode="numeric"
             autoComplete="off"
             placeholder="4 to 6 digits"
-            className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 font-mono text-[15px] tracking-[0.3em] text-white outline-none transition-colors placeholder:font-sans placeholder:tracking-normal placeholder:text-zinc-500 focus:border-emerald-400/60 focus:bg-white/[0.06] focus:ring-2 focus:ring-emerald-400/15 sm:max-w-[220px]"
+            className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 tabular-nums text-base text-white outline-none transition-colors placeholder:font-sans placeholder:tracking-normal placeholder:text-zinc-500 focus:border-emerald-400/60 focus:bg-white/[0.06] focus:ring-2 focus:ring-emerald-400/15 sm:max-w-[220px]"
           />
           <button type="button" onClick={() => void save()} disabled={saving || !valid || !outletId} className="lp-btn lp-btn-primary !h-11 !px-6 !text-sm disabled:opacity-50 sm:w-auto">
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : configured ? "Change PIN" : "Save PIN"}

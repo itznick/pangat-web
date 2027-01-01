@@ -201,7 +201,7 @@ export function RecipeModal({
               Configure Dish Recipe
             </DialogTitle>
             {currentRecipe && (
-              <Badge variant="outline" className="flex items-center gap-1 font-mono text-xs bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200">
+              <Badge variant="outline" className="flex items-center gap-1 tabular-nums text-xs bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200">
                 <History className="w-3 h-3" />
                 Active Version: v{currentRecipe.version}
               </Badge>
@@ -233,18 +233,18 @@ export function RecipeModal({
 
             <div className="p-3 bg-zinc-100/70 dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-zinc-500 uppercase tracking-wider">Dish Name</p>
+                <p className="text-xs font-medium text-zinc-500">Dish Name</p>
                 <p className="font-bold text-zinc-900 dark:text-zinc-100">{menuItem.name}</p>
               </div>
               <div className="text-right">
-                <p className="text-xs font-medium text-zinc-500 uppercase tracking-wider">Selling Price</p>
+                <p className="text-xs font-medium text-zinc-500">Selling Price</p>
                 <p className="font-bold text-zinc-900 dark:text-zinc-100">{inr(menuItem.price)}</p>
               </div>
             </div>
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label className="text-xs uppercase font-bold tracking-wider text-zinc-500">
+                <Label className="text-xs font-bold text-zinc-500">
                   Required Ingredients ({rows.length})
                 </Label>
                 <Button
@@ -298,7 +298,7 @@ export function RecipeModal({
                         <select
                           value={row.unit}
                           onChange={(e) => handleRowChange(idx, "unit", e.target.value as UnitOfMeasure)}
-                          className="w-full h-9 px-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md text-sm text-zinc-900 dark:text-zinc-100 font-mono"
+                          className="w-full h-9 px-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md text-sm text-zinc-900 dark:text-zinc-100 tabular-nums"
                         >
                           {(() => {
                             // only units the server can convert to this ingredient's own unit (T-111)

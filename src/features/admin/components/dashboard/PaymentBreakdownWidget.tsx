@@ -72,7 +72,7 @@ export function PaymentBreakdownWidget() {
     grandTotal > 0 ? Math.round((amount / grandTotal) * 100) : 0
 
   return (
-    <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 h-full flex flex-col justify-between shadow-xs">
+    <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 h-full flex flex-col justify-between ">
       {/* Widget Header */}
       <div className="flex items-center gap-2.5 px-4 py-3.5 border-b border-zinc-200/80 dark:border-zinc-800/80">
         <div className="w-7 h-7 rounded-lg bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center">
@@ -80,7 +80,7 @@ export function PaymentBreakdownWidget() {
         </div>
         <div>
           <h3 className="text-xs font-bold text-zinc-900 dark:text-zinc-100">Payment Breakdown</h3>
-          <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Today's collection by mode</p>
+          <p className="text-[13px] text-zinc-500 dark:text-zinc-400">Today's collection by mode</p>
         </div>
       </div>
 
@@ -89,9 +89,9 @@ export function PaymentBreakdownWidget() {
         <div className="flex items-center justify-between p-3.5 rounded-xl bg-zinc-50/80 dark:bg-zinc-800/40 border border-zinc-200/70 dark:border-zinc-700/50">
           <div>
             <span className="text-xs text-zinc-600 dark:text-zinc-400 font-medium block">Total Collected</span>
-            <span className="text-[11px] text-zinc-500">Gross verified settlement</span>
+            <span className="text-[13px] text-zinc-500">Gross verified settlement</span>
           </div>
-          <span className="text-base font-bold text-zinc-900 dark:text-zinc-50 tabular-nums tracking-tight">
+          <span className="text-base font-bold text-zinc-900 dark:text-zinc-50 tabular-nums ">
             {inr(upiTotal + counterTotal)}
           </span>
         </div>
@@ -123,12 +123,12 @@ export function PaymentBreakdownWidget() {
                   <div className="flex items-center gap-2">
                     <SegIcon className={`h-3.5 w-3.5 ${seg.color}`} />
                     <span className="font-medium text-zinc-700 dark:text-zinc-300">{seg.label}</span>
-                    <span className="text-[10px] text-zinc-500 font-medium">
+                    <span className="text-[13px] text-zinc-500 font-medium">
                       ({seg.count} order{seg.count !== 1 ? "s" : ""})
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-medium text-zinc-500">{pct}%</span>
+                    <span className="text-[13px] font-medium text-zinc-500">{pct}%</span>
                     <span className={`font-semibold tabular-nums ${seg.color}`}>
                       {inr(seg.amount)}
                     </span>
@@ -148,7 +148,7 @@ export function PaymentBreakdownWidget() {
 
         {/* Failed / disputed footnote */}
         {failedOrders.length > 0 && (
-          <p className="text-[11px] text-rose-500/90 dark:text-rose-400/90 text-center pt-1 font-medium">
+          <p className="text-[13px] text-rose-500/90 dark:text-rose-400/90 text-center pt-1 font-medium">
             {failedOrders.length} failed payment{failedOrders.length !== 1 ? "s" : ""} — review in Orders ledger
           </p>
         )}

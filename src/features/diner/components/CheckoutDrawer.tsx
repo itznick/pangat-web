@@ -234,14 +234,14 @@ export function CheckoutDrawer({
             </div>
             <div>
               <DrawerTitle className="text-base font-bold text-zinc-100">Checkout & Order</DrawerTitle>
-              <p className="text-[11px] text-zinc-500 font-medium">Check your items before you order</p>
+              <p className="text-[13px] text-zinc-500 font-medium">Check your items before you order</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close checkout"
-            className="flex h-10 w-10 items-center justify-center rounded-xl hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 transition-colors"
+            className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 transition-colors"
           >
             <X className="h-4 w-4" />
           </button>
@@ -251,7 +251,7 @@ export function CheckoutDrawer({
       <DrawerContent ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 sm:px-4 py-4 space-y-5 sm:space-y-6">
         {/* Order Type Selection */}
         <div className="space-y-2">
-          {!wrongTableLink && <span className="text-xs font-bold uppercase tracking-wider text-zinc-300">
+          {!wrongTableLink && <span className="text-xs font-bold text-zinc-300">
             How would you like it?
           </span>}
           <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(1, (["DINE_IN", "TAKEAWAY", "DELIVERY"] as OrderType[]).filter(typeAllowed).length)}, minmax(0, 1fr))` }}>
@@ -313,7 +313,7 @@ export function CheckoutDrawer({
           )}
           {orderType === "DINE_IN" && typeAllowed("DINE_IN") && (
             tableId ? (
-              <p className="text-[11px] text-zinc-400 bg-zinc-900/60 p-2 rounded-lg border border-zinc-800">
+              <p className="text-[13px] text-zinc-400 bg-zinc-900/60 p-2 rounded-lg border border-zinc-800">
                 Serving to Table: <span className="font-bold text-emerald-400">{tableId}</span>
               </p>
             ) : (
@@ -336,7 +336,7 @@ export function CheckoutDrawer({
                   )}
                 />
                 {hasAttemptedSubmit && !isTableValid && (
-                  <p className="text-[11px] text-rose-400">Please enter your table number.</p>
+                  <p className="text-[13px] text-rose-400">Please enter your table number.</p>
                 )}
               </div>
             )
@@ -409,7 +409,7 @@ export function CheckoutDrawer({
 
         {/* Cart Items List */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-zinc-400 px-0.5">
+          <div className="flex items-center justify-between text-xs font-bold text-zinc-400 px-0.5">
             <span>Items Ordered</span>
             <span className="text-zinc-500 font-medium">
               {entries.length} {entries.length === 1 ? "item" : "items"}
@@ -482,7 +482,7 @@ export function CheckoutDrawer({
         </div>
 
         {/* Bill Breakdown Card */}
-        <div className="bg-zinc-900/80 rounded-2xl p-4 border border-zinc-800 space-y-2.5 shadow-sm">
+        <div className="bg-zinc-900/80 rounded-2xl p-4 border border-zinc-800 space-y-2.5 ">
           <div className="flex justify-between text-sm">
             <span className="text-zinc-400">Subtotal</span>
             <span className="text-zinc-200 font-medium">₹{Number(subtotal || 0).toFixed(2)}</span>
@@ -502,7 +502,7 @@ export function CheckoutDrawer({
                     ₹{Number(addServiceCharge ? serviceCharge : billTotals(toPaise(subtotal), 0, serviceChargePercentage).serviceCharge).toFixed(2)}
                   </span>
                 </span>
-                <span className="mt-0.5 block text-[11px] leading-snug text-zinc-500">
+                <span className="mt-0.5 block text-[13px] leading-snug text-zinc-500">
                   Optional, and only added if you tick it. You can also remove it before you pay.
                 </span>
               </span>
@@ -534,20 +534,20 @@ export function CheckoutDrawer({
           <div className="flex justify-between items-center pt-0.5">
             <div>
               <span className="text-sm font-bold text-zinc-100">Total Payable</span>
-              <p className="text-[11px] text-zinc-500">Includes all applicable charges</p>
+              <p className="text-[13px] text-zinc-500">Includes all applicable charges</p>
             </div>
-            <span className="text-lg font-black text-emerald-400">₹{finalTotal.toFixed(2)}</span>
+            <span className="text-lg font-bold text-emerald-400">₹{finalTotal.toFixed(2)}</span>
           </div>
         </div>
 
         {/* Payment Selector */}
         <div className="space-y-3 pt-1">
           <div className="flex items-center justify-between px-0.5">
-            <span className="text-xs font-bold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+            <span className="text-xs font-bold text-zinc-300 flex items-center gap-1.5">
               <Wallet className="h-3.5 w-3.5 text-emerald-400" />
               Select Payment Method
             </span>
-            <span className="text-[11px] text-zinc-500 font-medium">Choose preferred mode</span>
+            <span className="text-[13px] text-zinc-500 font-medium">Choose preferred mode</span>
           </div>
 
           <div role="radiogroup" aria-label="Payment method" className="grid grid-cols-1 gap-3.5">
@@ -558,7 +558,7 @@ export function CheckoutDrawer({
               className={cn(
                 "p-4 rounded-2xl border transition-all duration-200 cursor-pointer relative outline-none focus-visible:ring-2 focus-visible:ring-emerald-400",
                 paymentMethod === "UPI_INSTANT"
-                  ? "bg-gradient-to-r from-emerald-950/40 to-zinc-900 border-emerald-500 ring-1 ring-emerald-500/50 shadow-lg shadow-emerald-950/50"
+                  ? "bg-mist border-emerald-500 ring-1 ring-emerald-500/50  "
                   : "bg-zinc-900/50 border-zinc-800/90 hover:border-zinc-700 hover:bg-zinc-900/80"
               )}
             >
@@ -585,7 +585,7 @@ export function CheckoutDrawer({
                     <p className="text-sm font-bold text-zinc-100 flex items-center gap-1.5">
                       UPI Instant Pay
                     </p>
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex-shrink-0">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[13px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex-shrink-0">
                       <Sparkles className="h-2.5 w-2.5" />
                       Recommended
                     </span>
@@ -609,7 +609,7 @@ export function CheckoutDrawer({
                 className={cn(
                   "p-4 rounded-2xl border transition-all duration-200 cursor-pointer relative",
                   paymentMethod === "ONLINE"
-                    ? "bg-gradient-to-r from-sky-950/40 to-zinc-900 border-sky-500 ring-1 ring-sky-500/50 shadow-lg shadow-sky-950/50"
+                    ? "bg-neel-soft border-sky-500 ring-1 ring-sky-500/50  "
                     : "bg-zinc-900/50 border-zinc-800/90 hover:border-zinc-700 hover:bg-zinc-900/80"
                 )}
               >
@@ -635,7 +635,7 @@ export function CheckoutDrawer({
                 className={cn(
                   "p-4 rounded-2xl border transition-all duration-200 cursor-pointer relative outline-none focus-visible:ring-2 focus-visible:ring-emerald-400",
                   paymentMethod === "COD"
-                    ? "bg-gradient-to-r from-purple-950/40 to-zinc-900 border-purple-500 ring-1 ring-purple-500/50 shadow-lg shadow-purple-950/40"
+                    ? "bg-mist border-purple-500 ring-1 ring-purple-500/50  "
                     : "bg-zinc-900/50 border-zinc-800/90 hover:border-zinc-700 hover:bg-zinc-900/80"
                 )}
               >
@@ -662,7 +662,7 @@ export function CheckoutDrawer({
                       <p className="text-sm font-bold text-zinc-100 flex items-center gap-1.5">
                         Cash on Delivery (COD)
                       </p>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30 flex-shrink-0">
+                      <span className="px-2 py-0.5 rounded-full text-[13px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30 flex-shrink-0">
                         Doorstep Pay
                       </span>
                     </div>
@@ -678,7 +678,7 @@ export function CheckoutDrawer({
                 className={cn(
                   "p-4 rounded-2xl border transition-all duration-200 cursor-pointer relative outline-none focus-visible:ring-2 focus-visible:ring-emerald-400",
                   paymentMethod === "PAY_AT_COUNTER"
-                    ? "bg-gradient-to-r from-amber-950/30 to-zinc-900 border-amber-500 ring-1 ring-amber-500/50 shadow-lg shadow-amber-950/40"
+                    ? "bg-haldi-soft border-amber-500 ring-1 ring-amber-500/50  "
                     : "bg-zinc-900/50 border-zinc-800/90 hover:border-zinc-700 hover:bg-zinc-900/80"
                 )}
               >
@@ -705,7 +705,7 @@ export function CheckoutDrawer({
                       <p className="text-sm font-bold text-zinc-100 flex items-center gap-1.5">
                         Pay at Counter
                       </p>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 flex-shrink-0">
+                      <span className="px-2 py-0.5 rounded-full text-[13px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 flex-shrink-0">
                         Cash / Card
                       </span>
                     </div>
@@ -722,11 +722,11 @@ export function CheckoutDrawer({
         {/* Who is ordering: confirmed with a code after "Place order", so there is nothing to type here */}
         {verifiesGuest && guest && (
           <div className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-900/40 py-1.5 pl-3.5 pr-1.5">
-            <p className="flex min-w-0 items-center gap-2 text-[13px] text-zinc-300">
+            <p className="flex min-w-0 items-center gap-2 text-sm text-zinc-300">
               <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" />
               <span>Ordering as <span className="font-semibold tabular-nums text-zinc-100">{maskMobile(guest.phone)}</span></span>
             </p>
-            <button type="button" onClick={onForgetGuest} className="min-h-10 shrink-0 rounded-lg px-3 text-[13px] font-semibold text-emerald-400 hover:bg-zinc-800">Not you?</button>
+            <button type="button" onClick={onForgetGuest} className="min-h-10 shrink-0 rounded-full px-3 text-sm font-semibold text-emerald-400 hover:bg-zinc-800">Not you?</button>
           </div>
         )}
 
@@ -737,7 +737,7 @@ export function CheckoutDrawer({
               <Smartphone className="h-3.5 w-3.5 text-emerald-400" />
               Mobile Number {orderType === "DELIVERY" ? <span className="text-rose-400">*</span> : <span className="text-zinc-500 font-normal">(Optional)</span>}
             </span>
-            <span className="text-[11px] leading-snug text-zinc-500 font-normal pl-5">
+            <span className="text-[13px] leading-snug text-zinc-500 font-normal pl-5">
               {orderType === "DELIVERY" ? "Required for delivery agent" : "Optional: only used if the restaurant needs to reach you about this order"}
               {" "}
               <a href="/privacy" target="_blank" rel="noopener noreferrer" className="inline-block py-1.5 text-emerald-400 underline underline-offset-2">Privacy Notice</a>
@@ -757,7 +757,7 @@ export function CheckoutDrawer({
               autoComplete="tel-national"
               onChange={(e) => setMobile(mobileDigits(e.target.value))}
               className={cn(
-                "w-full h-12 pl-13 pr-4 rounded-xl bg-zinc-900 border text-sm text-zinc-100 placeholder:text-zinc-500 font-medium tracking-wide focus:outline-none transition-all",
+                "w-full h-12 pl-13 pr-4 rounded-xl bg-zinc-900 border text-sm text-zinc-100 placeholder:text-zinc-500 font-medium focus:outline-none transition-all",
                 hasAttemptedSubmit && !isMobileValid
                   ? "border-rose-500/80 focus:ring-1 focus:ring-rose-500/40 bg-rose-950/10"
                   : "border-zinc-700 focus:border-emerald-500/70 focus:ring-1 focus:ring-emerald-500/40"
@@ -778,7 +778,7 @@ export function CheckoutDrawer({
         {collectsPersonalData && (
           <div aria-invalid={hasAttemptedSubmit && !isConsentValid} tabIndex={-1} className={cn("rounded-xl border p-3", hasAttemptedSubmit && !isConsentValid ? "border-rose-500/50 bg-rose-950/30" : "border-zinc-800 bg-zinc-900/40")}>
             <ConsentCheckbox checked={consent} onChange={setConsent} purpose="by this restaurant and Pangat only to prepare, deliver and bill this order" />
-            {hasAttemptedSubmit && !isConsentValid && <p className="mt-1.5 text-[11px] text-rose-300">Please tick to continue. We need your agreement to use your details.</p>}
+            {hasAttemptedSubmit && !isConsentValid && <p className="mt-1.5 text-[13px] text-rose-300">Please tick to continue. We need your agreement to use your details.</p>}
           </div>
         )}
 
@@ -795,7 +795,7 @@ export function CheckoutDrawer({
           </div>
         )}
         {needsLocation(operations, orderType) && !orderingClosed && !errorMessage && (
-          <p className="flex items-start gap-2 text-[11px] leading-snug text-zinc-400">
+          <p className="flex items-start gap-2 text-[13px] leading-snug text-zinc-400">
             <MapPin className="mt-px h-3.5 w-3.5 shrink-0 text-emerald-400" />
             <span>This restaurant takes orders from guests who are there. Your phone will ask to share your location; we use it once to check and don’t keep it.</span>
           </p>
@@ -804,13 +804,13 @@ export function CheckoutDrawer({
           className={cn(
             "w-full h-12 sm:h-13 text-xs sm:text-sm font-bold rounded-xl min-h-[44px] touch-manipulation",
             paymentMethod === "UPI_INSTANT"
-              ? "bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white shadow-xl shadow-emerald-600/30 border border-emerald-500/50"
+              ? "bg-leaf text-on-leaf border border-emerald-500/50"
               : paymentMethod === "ONLINE"
-              ? "bg-gradient-to-r from-sky-600 to-sky-500 hover:from-sky-500 hover:to-sky-400 text-white shadow-xl shadow-sky-600/30 border border-sky-500/50"
+              ? "bg-leaf text-on-leaf border border-sky-500/50"
               : paymentMethod === "COD"
-              ? "bg-gradient-to-r from-purple-600 to-purple-500 hover:from-purple-500 hover:to-purple-400 text-white shadow-xl shadow-purple-600/30 border border-purple-500/50"
-              : "bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-black shadow-xl shadow-amber-600/30 border border-amber-500/50",
-            "whitespace-normal leading-tight text-center transition-all duration-200 active:scale-[0.98]"
+              ? "bg-leaf text-on-leaf border border-purple-500/50"
+              : "bg-haldi text-on-haldi border border-amber-500/50",
+            "whitespace-normal leading-tight text-center transition-all duration-200 "
           )}
           onClick={handleSubmit}
           disabled={entries.length === 0 || isSubmitting || orderingClosed || scanToOrder}

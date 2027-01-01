@@ -122,11 +122,11 @@ export function AdjustStockModal({
 
           <div className="p-3 bg-zinc-100/70 dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
             <div>
-              <p className="text-xs font-medium text-zinc-500 uppercase tracking-wider">Target Ingredient</p>
+              <p className="text-xs font-medium text-zinc-500">Target Ingredient</p>
               <p className="font-semibold text-zinc-900 dark:text-zinc-100">{ingredient.name}</p>
             </div>
             <div className="text-right">
-              <p className="text-xs font-medium text-zinc-500 uppercase tracking-wider">Current Stock</p>
+              <p className="text-xs font-medium text-zinc-500">Current Stock</p>
               <p className="font-bold text-zinc-900 dark:text-zinc-100">
                 {currentStock} <span className="text-xs text-zinc-500">{ingredient.unit}</span>
               </p>

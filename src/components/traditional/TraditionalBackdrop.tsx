@@ -31,7 +31,7 @@ export function TraditionalBackdrop({
       aria-hidden="true"
     >
       {/* 1. Warm Deccan Stone Foundation Gradient */}
-      <div className="absolute inset-0 bg-gradient-to-b from-[#0b0a09] via-[#0f0e0c] to-[#090807]" />
+      <div className="absolute inset-0 " />
 
       {/* 2. Soft Ambient Warm Terracotta & Turmeric Hospitality Glows */}
       {showWarmGlow && (

@@ -131,13 +131,13 @@ export function AddOutletModal({ open, onClose }: AddOutletModalProps) {
 
   const input = (bad: boolean) =>
     cn(
-      'h-11 w-full rounded-xl border bg-white/[0.04] px-3.5 text-[15px] text-white outline-none transition-colors placeholder:text-zinc-500 focus:bg-white/[0.06] focus:ring-2',
+      'h-11 w-full rounded-xl border bg-white/[0.04] px-3.5 text-base text-white outline-none transition-colors placeholder:text-zinc-500 focus:bg-white/[0.06] focus:ring-2',
       bad ? 'border-rose-400/60 focus:ring-rose-400/15' : 'border-white/10 focus:border-emerald-400/60 focus:ring-emerald-400/15'
     )
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="df max-w-[calc(100vw-1.5rem)] overflow-hidden border-white/10 bg-[#0c0c0f] p-0 text-white sm:max-w-[34rem]">
+      <DialogContent className="df max-w-[calc(100vw-1.5rem)] overflow-hidden border-white/10 bg-surface-low p-0 text-white sm:max-w-[34rem]">
         <form onSubmit={submit} noValidate className="flex max-h-[min(88dvh,46rem)] flex-col">
           {/* Header */}
           <div className="flex items-start gap-4 border-b border-white/[0.07] px-5 pb-4 pt-5 sm:px-7 sm:pt-6">
@@ -145,9 +145,9 @@ export function AddOutletModal({ open, onClose }: AddOutletModalProps) {
               <Store className="h-5 w-5" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium uppercase tracking-[0.1em] text-emerald-300/80">{organization?.name || 'Your brand'}</p>
-              <h2 className="font-heading text-[1.3rem] font-semibold leading-tight tracking-tight">Add an outlet</h2>
-              <p className="mt-1 text-[13px] leading-relaxed text-zinc-500">A new branch gets its own tables, QR codes, menu and kitchen screen.</p>
+              <p className="text-xs font-medium text-emerald-300/80">{organization?.name || 'Your brand'}</p>
+              <h2 className="font-heading text-[1.3rem] font-semibold leading-tight ">Add an outlet</h2>
+              <p className="mt-1 text-sm leading-relaxed text-zinc-500">A new branch gets its own tables, QR codes, menu and kitchen screen.</p>
             </div>
             <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-white/10 hover:text-white">
               <X className="h-5 w-5" />
@@ -157,13 +157,13 @@ export function AddOutletModal({ open, onClose }: AddOutletModalProps) {
           {/* Body */}
           <div className="space-y-5 overflow-y-auto px-5 py-5 sm:px-7">
             {blockedReason && (
-              <div role="alert" className="flex items-start gap-2 rounded-xl border border-amber-300/25 bg-amber-300/[0.06] p-3 text-[13px] text-amber-200">
+              <div role="alert" className="flex items-start gap-2 rounded-xl border border-amber-300/25 bg-amber-300/[0.06] p-3 text-sm text-amber-200">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{blockedReason}</span>
               </div>
             )}
             {serverError && (
-              <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-[13px] text-rose-200">
+              <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-sm text-rose-200">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{serverError}</span>
               </div>
@@ -185,14 +185,14 @@ export function AddOutletModal({ open, onClose }: AddOutletModalProps) {
 
             <Field label="Guest link" error={show('slug')} hint={slug && !errors.slug ? undefined : 'Guests open this link from the table QR.'}>
               <div className={cn('flex h-11 items-center overflow-hidden rounded-xl border bg-white/[0.04] transition-colors focus-within:ring-2', show('slug') ? 'border-rose-400/60 focus-within:ring-rose-400/15' : 'border-white/10 focus-within:border-emerald-400/60 focus-within:ring-emerald-400/15')}>
-                <span className="hidden shrink-0 pl-3.5 pr-1 text-[13px] text-zinc-500 sm:inline">/r/</span>
+                <span className="hidden shrink-0 pl-3.5 pr-1 text-sm text-zinc-500 sm:inline">/r/</span>
                 <input
                   value={slug}
                   onChange={(e) => { setSlugTouched(true); setSlug(slugify(e.target.value)) }}
                   autoCapitalize="none"
                   spellCheck={false}
                   placeholder="the-pangat-baner"
-                  className="h-full min-w-0 flex-1 bg-transparent px-3.5 font-mono text-[14px] text-white outline-none placeholder:text-zinc-500 sm:pl-0"
+                  className="h-full min-w-0 flex-1 bg-transparent px-3.5 tabular-nums text-[15px] text-white outline-none placeholder:text-zinc-500 sm:pl-0"
                   aria-invalid={!!show('slug')}
                 />
                 <span className="flex shrink-0 items-center gap-1.5 pr-3.5 text-xs">
@@ -207,7 +207,7 @@ export function AddOutletModal({ open, onClose }: AddOutletModalProps) {
               <Field label="UPI ID for payments" error={show('upi')}>
                 <div className="relative">
                   <QrCode className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-                  <input value={upi} onChange={(e) => setUpi(e.target.value.trim())} placeholder="outlet@bank" autoCapitalize="none" spellCheck={false} className={cn(input(!!show('upi')), 'pl-10 font-mono text-[14px]')} aria-invalid={!!show('upi')} />
+                  <input value={upi} onChange={(e) => setUpi(e.target.value.trim())} placeholder="outlet@bank" autoCapitalize="none" spellCheck={false} className={cn(input(!!show('upi')), 'pl-10 tabular-nums text-[15px]')} aria-invalid={!!show('upi')} />
                 </div>
               </Field>
               <Field label="GST rate (%)" error={show('gst')}>
@@ -217,7 +217,7 @@ export function AddOutletModal({ open, onClose }: AddOutletModalProps) {
 
             <Field label="Tables to create" hint={`${tableLimit === -1 ? '' : `Your plan allows up to ${tableLimit} tables per outlet. `}Creates ${tables === 1 ? 'T01' : `T01 to T${String(tables).padStart(2, '0')}`}, each with its own QR code. You can add more later.`}>
               <div className="flex items-center gap-2">
-                <button type="button" aria-label="Fewer tables" onClick={() => setTables((t) => Math.max(1, t - 1))} className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 text-zinc-300 transition-colors hover:bg-white/[0.06] active:scale-95">
+                <button type="button" aria-label="Fewer tables" onClick={() => setTables((t) => Math.max(1, t - 1))} className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 text-zinc-300 transition-colors hover:bg-white/[0.06] ">
                   <Minus className="h-4 w-4" />
                 </button>
                 <input
@@ -225,9 +225,9 @@ export function AddOutletModal({ open, onClose }: AddOutletModalProps) {
                   onChange={(e) => setTables(Math.max(1, Math.min(maxTables, parseInt(e.target.value.replace(/\D/g, ''), 10) || 1)))}
                   inputMode="numeric"
                   aria-label="Number of tables"
-                  className="h-11 w-20 rounded-xl border border-white/10 bg-white/[0.04] text-center font-mono text-[15px] text-white outline-none focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/15"
+                  className="h-11 w-20 rounded-xl border border-white/10 bg-white/[0.04] text-center tabular-nums text-base text-white outline-none focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/15"
                 />
-                <button type="button" aria-label="More tables" onClick={() => setTables((t) => Math.min(maxTables, t + 1))} className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 text-zinc-300 transition-colors hover:bg-white/[0.06] active:scale-95">
+                <button type="button" aria-label="More tables" onClick={() => setTables((t) => Math.min(maxTables, t + 1))} className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 text-zinc-300 transition-colors hover:bg-white/[0.06] ">
                   <Plus className="h-4 w-4" />
                 </button>
               </div>
@@ -236,8 +236,8 @@ export function AddOutletModal({ open, onClose }: AddOutletModalProps) {
 
           {/* Footer */}
           <div className="flex flex-col-reverse gap-2.5 border-t border-white/[0.07] bg-white/[0.015] px-5 py-4 sm:flex-row sm:justify-end sm:px-7">
-            <button type="button" onClick={onClose} className="h-11 rounded-xl px-5 text-sm text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white">Cancel</button>
-            <button type="submit" disabled={submitting || Boolean(blockedReason)} className="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-emerald-500 px-6 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-400 disabled:opacity-60">
+            <button type="button" onClick={onClose} className="h-11 rounded-full px-5 text-sm text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white">Cancel</button>
+            <button type="submit" disabled={submitting || Boolean(blockedReason)} className="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-emerald-500 px-6 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-400 disabled:opacity-60">
               {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating…</> : <><Plus className="h-4 w-4" /> Create outlet</>}
             </button>
           </div>
@@ -250,7 +250,7 @@ export function AddOutletModal({ open, onClose }: AddOutletModalProps) {
 function Field({ label, optional, error, hint, children }: { label: string; optional?: boolean; error?: string; hint?: string; children: React.ReactNode }) {
   return (
     <div>
-      <div className="mb-1.5 flex items-baseline justify-between text-[13px]">
+      <div className="mb-1.5 flex items-baseline justify-between text-sm">
         <span className="font-medium text-zinc-300">{label}</span>
         {optional && <span className="text-xs text-zinc-500">Optional</span>}
       </div>

@@ -140,11 +140,11 @@ function Visual({ k, active }: { k: string; active: boolean }) {
               paid ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
             }`}
           >
-            <div className="mb-2 flex items-center gap-2 text-[11px] text-zinc-400">
+            <div className="mb-2 flex items-center gap-2 text-[13px] text-zinc-400">
               <Landmark className="h-3.5 w-3.5 text-emerald-300" /> Order sent to kitchen
             </div>
             <p className="lp-display text-[2rem] text-white">₹520</p>
-            <p className="mt-1 text-[11px] text-emerald-300">Pay at your counter</p>
+            <p className="mt-1 text-[13px] text-emerald-300">Pay at your counter</p>
           </div>
         </div>
       )
@@ -157,7 +157,7 @@ function Visual({ k, active }: { k: string; active: boolean }) {
           <button
             type="button"
             onClick={playKitchenChime}
-            className="lp-glass mx-auto mt-6 flex items-center gap-2 rounded-full px-4 py-2 text-[12px] text-zinc-300 transition hover:text-white"
+            className="lp-glass mx-auto mt-6 flex items-center gap-2 rounded-full px-4 py-2 text-[13px] text-zinc-300 transition hover:text-white"
           >
             Hear the chime
           </button>
@@ -339,14 +339,14 @@ export function Journey({ onOpenPilot }: { onOpenPilot: () => void }) {
               </span>
 
               <div className={pinned ? "relative z-10 w-[38%] shrink-0" : "relative z-10"}>
-                <p className="flex items-center gap-3 text-[13px] font-medium text-emerald-300">
-                  <span className="font-mono text-zinc-500">{s.n}</span>
+                <p className="flex items-center gap-3 text-sm font-medium text-emerald-300">
+                  <span className="tabular-nums text-zinc-500">{s.n}</span>
                   <span className="h-px w-8 bg-emerald-300/40" />
                   {s.verb}
                 </p>
                 <h3 className="lp-display mt-4 text-[1.9rem] sm:text-[2.4rem] lg:text-[2.9rem]">{s.title}</h3>
                 <p className="mt-4 text-[0.98rem] leading-relaxed text-zinc-400 sm:text-[1.05rem]">{s.body}</p>
-                <span className="mt-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-[12px] text-zinc-200">
+                <span className="mt-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-[13px] text-zinc-200">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                   {s.metric}
                 </span>
@@ -379,14 +379,14 @@ export function Journey({ onOpenPilot }: { onOpenPilot: () => void }) {
         {/* Progress */}
         <div className={`relative mx-auto w-full max-w-[1180px] px-5 sm:px-8 ${pinned ? "mt-8" : "mt-4"}`}>
           <div className="flex items-center justify-between gap-6">
-            <div className="flex items-center gap-2 text-[12px] tabular-nums text-zinc-500">
+            <div className="flex items-center gap-2 text-[13px] tabular-nums text-zinc-500">
               <span className="text-white">{STEPS[Math.min(activeIdx, STEPS.length - 1)].n}</span>
               <span>/ 05</span>
               <span className="ml-2 hidden text-zinc-300 sm:inline">{STEPS[Math.min(activeIdx, STEPS.length - 1)].verb}</span>
             </div>
             {pinned ? (
               <div className="h-px flex-1 overflow-hidden bg-white/10">
-                <div ref={barRef} className="h-full origin-left bg-gradient-to-r from-emerald-400 to-amber-300" style={{ transform: "scaleX(0)" }} />
+                <div ref={barRef} className="h-full origin-left bg-leaf text-on-leaf" style={{ transform: "scaleX(0)" }} />
               </div>
             ) : (
               <div className="flex flex-1 justify-end gap-1.5">

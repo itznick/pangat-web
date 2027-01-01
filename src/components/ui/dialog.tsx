@@ -35,12 +35,12 @@ const Dialog = ({ open, onOpenChange, children }: DialogProps) => {
       <span ref={anchor} hidden />
       {theme !== null && createPortal(
         <div className={theme || "plain-dialog"}>
-          <div ref={ref} role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
+          <div ref={ref} role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-end justify-center p-2 sm:items-center sm:p-4">
             <div
-              className="fixed inset-0 bg-black/70 backdrop-blur-sm"
+              className="fixed inset-0 bg-black/50"
               onClick={() => onOpenChange(false)}
             />
-            <div className="relative z-50 w-full max-w-[calc(100vw-1.5rem)] sm:max-w-lg">
+            <div className="relative z-50 w-full max-w-[calc(100vw-1rem)] sm:max-w-lg">
               {children}
             </div>
           </div>
@@ -54,7 +54,7 @@ const Dialog = ({ open, onOpenChange, children }: DialogProps) => {
 const DialogContent = ({ className, children, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "bg-[#ffffff] dark:bg-zinc-900 border border-slate-900/[0.08] dark:border-white/[0.08] rounded-2xl shadow-2xl shadow-black/60 p-6 max-h-[88dvh] overflow-y-auto animate-in fade-in-0 zoom-in-95",
+      "max-h-[88dvh] overflow-y-auto rounded-[28px] bg-surface-low p-6 text-ink shadow-[var(--float)] animate-in fade-in-0 slide-in-from-bottom-4 sm:slide-in-from-bottom-0 sm:zoom-in-95",
       className
     )}
     {...props}
@@ -68,15 +68,15 @@ const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
 )
 
 const DialogTitle = ({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
-  <h2 className={cn("text-lg font-semibold text-slate-900 dark:text-zinc-100", className)} {...props} />
+  <h2 className={cn("font-heading text-2xl font-semibold leading-[30px] text-ink", className)} {...props} />
 )
 
 const DialogDescription = ({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) => (
-  <p className={cn("text-sm text-zinc-400 mt-1", className)} {...props} />
+  <p className={cn("mt-1 text-base text-ink-2", className)} {...props} />
 )
 
 const DialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("flex justify-end gap-2 mt-6", className)} {...props} />
+  <div className={cn("mt-6 flex flex-wrap justify-end gap-2", className)} {...props} />
 )
 
 interface DialogTriggerProps {

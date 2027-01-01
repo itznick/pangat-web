@@ -53,7 +53,7 @@ export function BillView({ orderId, token, footer, showSetupHints = false }: { o
         </div>
 
         <div className="mt-3 space-y-0.5 border-y border-dashed border-zinc-400 py-2">
-          <div className={row}><span>Bill No.</span><span className="font-mono font-semibold">{bill.billNumber ?? "to be issued on payment"}</span></div>
+          <div className={row}><span>Bill No.</span><span className="tabular-nums font-semibold">{bill.billNumber ?? "to be issued on payment"}</span></div>
           <div className={row}><span>Date</span><span>{when(bill.issuedAt ?? bill.order.createdAt)}</span></div>
           <div className={row}><span>{TYPE[bill.order.type] ?? bill.order.type}</span><span>{bill.order.type === "DINE_IN" ? `Table ${bill.order.table ?? "-"}` : bill.order.customerName ?? ""}</span></div>
           <div className={row}><span>Payment</span><span>{PAY[bill.payment.method] ?? bill.payment.method}</span></div>
@@ -101,7 +101,7 @@ export function BillView({ orderId, token, footer, showSetupHints = false }: { o
             <p className="font-semibold uppercase tracking-wide">Credit notes</p>
             {bill.creditNotes.map((c) => (
               <div key={c.number} className="mt-0.5">
-                <div className={row}><span><span className="font-mono">{c.number}</span>{c.reason ? ` · ${c.reason}` : ""}</span><span className="tabular-nums">-{c.amount.toFixed(2)}</span></div>
+                <div className={row}><span><span className="tabular-nums">{c.number}</span>{c.reason ? ` · ${c.reason}` : ""}</span><span className="tabular-nums">-{c.amount.toFixed(2)}</span></div>
                 {/* the tax this credit note reverses (T-116); older credit notes carry no split */}
                 {c.gst && c.taxableValue != null && (
                   <div className="pl-3 text-[11px] text-zinc-500 tabular-nums">Taxable {c.taxableValue.toFixed(2)} · CGST {c.gst.cgst.toFixed(2)} · SGST {c.gst.sgst.toFixed(2)}</div>

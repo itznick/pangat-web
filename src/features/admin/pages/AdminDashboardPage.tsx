@@ -72,7 +72,7 @@ function MetricCard({
   iconBgClass,
 }: MetricCardProps) {
   return (
-    <div className={cn("console-card min-w-0 rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between transition-all hover:-translate-y-0.5 dark:hover:border-white/[0.14]")} data-tone={bgClass ? "tinted" : undefined}>
+    <div className={cn("console-card min-w-0 rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between transition-all dark:hover:border-white/[0.14]")} data-tone={bgClass ? "tinted" : undefined}>
       <div className="flex items-start justify-between gap-2">
         <div className={cn("w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0", iconBgClass)}>
           <Icon className={cn("h-4.5 w-4.5", accentClass)} />
@@ -92,9 +92,9 @@ function MetricCard({
         )}
       </div>
       <div className="mt-2.5">
-        <p className="font-heading break-words text-[1.3rem] min-[400px]:text-[1.5rem] sm:text-[1.7rem] font-semibold tracking-tight tabular-nums text-zinc-900 dark:text-zinc-50">{value}</p>
+        <p className="font-heading break-words text-[1.3rem] min-[400px]:text-[1.5rem] sm:text-[1.7rem] font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{value}</p>
         <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 mt-1">{title}</p>
-        <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">{subtitle}</p>
+        <p className="text-[13px] text-zinc-500 dark:text-zinc-400 mt-0.5">{subtitle}</p>
       </div>
     </div>
   )
@@ -283,7 +283,7 @@ function WalkInDialog({ open, onClose }: WalkInDialogProps) {
                       className={cn(
                         "h-10 rounded-xl border text-sm font-bold transition-all",
                         selectedTable === t.id
-                          ? "bg-emerald-600 border-emerald-500 text-white shadow-lg shadow-emerald-900/40"
+                          ? "bg-emerald-600 border-emerald-500 text-white  "
                           : "bg-slate-100 dark:bg-zinc-800 border-slate-300 dark:border-zinc-700 text-slate-700 dark:text-zinc-300 hover:border-slate-400 dark:hover:border-zinc-600"
                       )}
                     >
@@ -321,7 +321,7 @@ function WalkInDialog({ open, onClose }: WalkInDialogProps) {
                     >
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-semibold text-slate-800 dark:text-zinc-200 leading-snug">{item.name}</p>
-                        <p className="text-[11px] text-zinc-500">₹{rupees(item.price)}{(item.modifiers || []).length > 0 ? " · has add-ons" : ""}{item.isAvailable ? "" : " · sold out, take it off"}</p>
+                        <p className="text-[13px] text-zinc-500">₹{rupees(item.price)}{(item.modifiers || []).length > 0 ? " · has add-ons" : ""}{item.isAvailable ? "" : " · sold out, take it off"}</p>
                       </div>
                       <div className="flex items-center gap-2">
                         {qty > 0 && (
@@ -370,8 +370,8 @@ function WalkInDialog({ open, onClose }: WalkInDialogProps) {
                 {itemCount} item{itemCount !== 1 ? "s" : ""} in order
               </span>
               <span className="text-right">
-                <span className="block text-sm font-black text-emerald-400">₹{rupees(totals.total)}</span>
-                <span className="block text-[11px] text-emerald-300/80">
+                <span className="block text-sm font-bold text-emerald-400">₹{rupees(totals.total)}</span>
+                <span className="block text-[13px] text-emerald-300/80">
                   incl. GST ₹{rupees(totals.gst)}{totals.serviceCharge > 0 ? ` and service ₹${rupees(totals.serviceCharge)}` : ""}
                 </span>
               </span>
@@ -385,14 +385,14 @@ function WalkInDialog({ open, onClose }: WalkInDialogProps) {
         <DialogFooter>
           <button
             onClick={onClose}
-            className="px-4 py-2 rounded-xl text-sm font-semibold text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 border border-slate-300 dark:border-zinc-700 transition-colors"
+            className="px-4 py-2 rounded-full text-sm font-semibold text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 border border-slate-300 dark:border-zinc-700 transition-colors"
           >
             Cancel
           </button>
           <button
             onClick={handleConfirm}
             disabled={(orderType === "DINE_IN" && !selectedTable) || itemCount === 0 || submitting}
-            className="px-4 py-2 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white border border-emerald-500/50 transition-colors shadow-lg shadow-emerald-900/30 flex items-center gap-2"
+            className="px-4 py-2 rounded-full text-sm font-bold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white border border-emerald-500/50 transition-colors flex items-center gap-2"
           >
             <Zap className="h-3.5 w-3.5" />
             {submitting ? "Sending…" : "Fire to Kitchen"}
@@ -455,7 +455,7 @@ function StockTogglePanel({ open, onClose }: StockTogglePanelProps) {
         aria-hidden={!open}
         inert={!open}
         className={cn(
-          "absolute top-full left-0 right-0 mt-2 sm:left-auto sm:right-0 sm:w-80 sm:max-w-[340px] bg-[#ffffff] dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 rounded-2xl shadow-2xl z-50 overflow-hidden transition-all duration-200",
+          "absolute top-full left-0 right-0 mt-2 sm:left-auto sm:right-0 sm:w-80 sm:max-w-[340px] bg-[#ffffff] dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 rounded-2xl z-50 overflow-hidden transition-all duration-200",
           open
             ? "opacity-100 translate-y-0 pointer-events-auto"
             : "opacity-0 -translate-y-2 pointer-events-none"
@@ -464,13 +464,13 @@ function StockTogglePanel({ open, onClose }: StockTogglePanelProps) {
         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-zinc-800">
           <div>
             <p className="text-xs font-bold text-slate-900 dark:text-zinc-100">Stock Availability</p>
-            <p className="text-[11px] text-zinc-500">Mark items in/out of stock instantly</p>
+            <p className="text-[13px] text-zinc-500">Mark items in/out of stock instantly</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close stock panel"
-            className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200"
+            className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-zinc-800 text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200"
           >
             <X className="h-4 w-4" />
           </button>
@@ -491,12 +491,12 @@ function StockTogglePanel({ open, onClose }: StockTogglePanelProps) {
               >
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-semibold text-slate-800 dark:text-zinc-200 truncate">{item.name}</p>
-                  <p className="text-[10px] text-zinc-500">{inr(item.price)}</p>
+                  <p className="text-[13px] text-zinc-500">{inr(item.price)}</p>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0 ml-2">
                   <span
                     className={cn(
-                      "text-[10px] font-bold px-1.5 py-0.5 rounded border",
+                      "text-[13px] font-bold px-1.5 py-0.5 rounded-full border",
                       isOutOfStock
                         ? "text-rose-700 dark:text-rose-300 bg-rose-500/20 border-rose-500/30"
                         : "text-emerald-800 dark:text-emerald-300 bg-emerald-500/20 border-emerald-500/30"
@@ -589,16 +589,16 @@ export function AdminDashboardPage() {
   const elapsedLabel = (createdAt: Date | string): string => minutesLabel((elapsedMs(createdAt, undefined, now) ?? 0) / 60_000)
 
   const statusColors: Record<TableStatus, string> = {
-    VACANT:   "bg-white dark:bg-zinc-800/80 border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 shadow-sm",
-    OCCUPIED: "bg-rose-50 dark:bg-rose-500/20 border-rose-200 dark:border-rose-500/50 text-rose-800 dark:text-rose-300 font-bold shadow-sm",
-    PREPPING: "bg-amber-50 dark:bg-amber-500/20 border-amber-200 dark:border-amber-500/50 text-amber-800 dark:text-amber-300 font-bold shadow-sm",
-    SERVED:   "bg-emerald-50 dark:bg-emerald-500/20 border-emerald-200 dark:border-emerald-500/50 text-emerald-800 dark:text-emerald-300 font-bold shadow-sm",
+    VACANT:   "bg-white dark:bg-zinc-800/80 border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 ",
+    OCCUPIED: "bg-rose-50 dark:bg-rose-500/20 border-rose-200 dark:border-rose-500/50 text-rose-800 dark:text-rose-300 font-bold ",
+    PREPPING: "bg-amber-50 dark:bg-amber-500/20 border-amber-200 dark:border-amber-500/50 text-amber-800 dark:text-amber-300 font-bold ",
+    SERVED:   "bg-emerald-50 dark:bg-emerald-500/20 border-emerald-200 dark:border-emerald-500/50 text-emerald-800 dark:text-emerald-300 font-bold ",
   }
 
   return (
     <div className="flex flex-col h-full overflow-auto bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
       {/* ── Page Header ───────────────────────────────────────────────────────── */}
-      <div className="sticky top-0 z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-sm border-b border-zinc-200 dark:border-zinc-800 gap-3">
+      <div className="sticky top-0 z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 bg-white/95 dark:bg-zinc-950/95 border-b border-zinc-200 dark:border-zinc-800 gap-3">
         <div>
           <Breadcrumb>
             <BreadcrumbList>
@@ -620,7 +620,7 @@ export function AdminDashboardPage() {
           {connStatus === "offline" || connStatus === "reconnecting" ? (
             <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30" role="status">
               <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500" />
-              <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">{connStatus === "offline" ? "Offline" : "Reconnecting"}</span>
+              <span className="text-[13px] font-semibold text-amber-700 dark:text-amber-300">{connStatus === "offline" ? "Offline" : "Reconnecting"}</span>
             </div>
           ) : (
             <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30" role="status">
@@ -628,7 +628,7 @@ export function AdminDashboardPage() {
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
               </span>
-              <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">Live</span>
+              <span className="text-[13px] font-semibold text-emerald-600 dark:text-emerald-400">Live</span>
             </div>
           )}
 
@@ -655,7 +655,7 @@ export function AdminDashboardPage() {
           {/* Quick Walk-in Order */}
           <button
             onClick={() => setShowWalkIn(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white border border-emerald-500/50 shadow-md shadow-emerald-950/20 transition-all cursor-pointer min-h-10 ml-auto sm:ml-0"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-leaf text-on-leaf border border-emerald-500/50 transition-all cursor-pointer min-h-10 ml-auto sm:ml-0"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Walk-in Order</span>
@@ -722,7 +722,7 @@ export function AdminDashboardPage() {
           {/* ── Left Column (60%) ─────────────────────────────────────────────── */}
           <div className="flex flex-col min-w-0">
             {/* Interactive Table Heatmap */}
-            <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-5 flex-1 flex flex-col shadow-xs">
+            <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-5 flex-1 flex flex-col ">
               <div className="flex items-center justify-between mb-5">
                 <div>
                   <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">Floor Table Heatmap</h2>
@@ -730,11 +730,11 @@ export function AdminDashboardPage() {
                 </div>
                 <div className="flex items-center gap-3 text-xs text-zinc-600 dark:text-zinc-400">
                   <span className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded bg-zinc-300 dark:bg-zinc-700" />
+                    <span className="w-2.5 h-2.5 rounded-md bg-zinc-300 dark:bg-zinc-700" />
                     Vacant ({vacantCount})
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded bg-rose-500" />
+                    <span className="w-2.5 h-2.5 rounded-md bg-rose-500" />
                     Active ({occupiedCount})
                   </span>
                 </div>
@@ -776,17 +776,17 @@ export function AdminDashboardPage() {
                         <span className="text-sm font-bold leading-none">
                           {table.tableNumber}
                         </span>
-                        <span className="text-[10px] font-semibold uppercase tracking-wider opacity-85">
+                        <span className="text-[13px] font-semibold opacity-85">
                           {currentStatus}
                         </span>
                         {elapsed && (
                           <div className="flex items-center gap-0.5 mt-0.5">
                             <Clock className="h-2.5 w-2.5 opacity-70" />
-                            <span className="text-[10px] font-medium">{elapsed}</span>
+                            <span className="text-[13px] font-medium">{elapsed}</span>
                           </div>
                         )}
                         {unbilled != null && (
-                          <span className="text-[10px] font-semibold opacity-90 mt-0.5 tabular-nums">
+                          <span className="text-[13px] font-semibold opacity-90 mt-0.5 tabular-nums">
                             {inr(unbilled)}
                           </span>
                         )}

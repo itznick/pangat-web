@@ -106,7 +106,7 @@ export function StockMovementsLedger({ restaurantId }: Props) {
           <button
             onClick={fetchMovements}
             disabled={loading}
-            className="h-9 px-3 border border-zinc-200 dark:border-zinc-800 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center gap-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300 transition-colors"
+            className="h-9 px-3 border border-zinc-200 dark:border-zinc-800 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center gap-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300 transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
             Refresh
@@ -114,7 +114,7 @@ export function StockMovementsLedger({ restaurantId }: Props) {
         </div>
       </div>
 
-      <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden shadow-xl">
+      <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden ">
         {loading ? (
           <div className="py-16 flex flex-col items-center justify-center text-zinc-500 gap-2">
             <Loader2 className="w-6 h-6 animate-spin text-emerald-600" />
@@ -123,7 +123,7 @@ export function StockMovementsLedger({ restaurantId }: Props) {
         ) : ledger.error ? (
           <div role="alert" className="flex flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-rose-700 dark:text-rose-200">
             <span>{errMsg(ledger.error, "Could not load the stock ledger")}</span>
-            <button type="button" onClick={fetchMovements} className="h-9 rounded-lg border border-rose-300/60 px-3 hover:bg-slate-900/10 dark:hover:bg-white/10">Try again</button>
+            <button type="button" onClick={fetchMovements} className="h-9 rounded-full border border-rose-300/60 px-3 hover:bg-slate-900/10 dark:hover:bg-white/10">Try again</button>
           </div>
         ) : filteredMovements.length === 0 ? (
           <div className="py-16 text-center text-zinc-500 text-sm">
@@ -133,7 +133,7 @@ export function StockMovementsLedger({ restaurantId }: Props) {
           <div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm hidden md:table">
-                <thead className="bg-zinc-100/60 dark:bg-zinc-900 text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-zinc-800 font-semibold">
+                <thead className="bg-zinc-100/60 dark:bg-zinc-900 text-xs text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-zinc-800 font-semibold">
                   <tr>
                     <th className="py-3 px-4">Timestamp</th>
                     <th className="py-3 px-4">Ingredient</th>
@@ -158,7 +158,7 @@ export function StockMovementsLedger({ restaurantId }: Props) {
                         key={mov.id}
                         className="hover:bg-zinc-100/70 dark:hover:bg-zinc-800/50 transition-colors"
                       >
-                        <td className="py-3 px-4 text-xs font-mono text-zinc-500 whitespace-nowrap">
+                        <td className="py-3 px-4 text-xs tabular-nums text-zinc-500 whitespace-nowrap">
                           {new Date(mov.createdAt).toLocaleString("en-IN", {
                             dateStyle: "short",
                             timeStyle: "short",
@@ -173,7 +173,7 @@ export function StockMovementsLedger({ restaurantId }: Props) {
                             {cfg.label}
                           </Badge>
                         </td>
-                        <td className="py-3 px-4 text-right font-mono font-bold whitespace-nowrap">
+                        <td className="py-3 px-4 text-right tabular-nums font-bold whitespace-nowrap">
                           <span
                             className={`inline-flex items-center gap-0.5 ${
                               isPositive
@@ -189,7 +189,7 @@ export function StockMovementsLedger({ restaurantId }: Props) {
                             {isPositive ? `+${qty}` : qty} {mov.ingredient?.unit}
                           </span>
                         </td>
-                        <td className="py-3 px-4 text-right font-mono text-zinc-700 dark:text-zinc-300 whitespace-nowrap">
+                        <td className="py-3 px-4 text-right tabular-nums text-zinc-700 dark:text-zinc-300 whitespace-nowrap">
                           {Number(mov.balanceAfter)} {mov.ingredient?.unit}
                         </td>
                         <td className="py-3 px-4 max-w-md">
@@ -197,7 +197,7 @@ export function StockMovementsLedger({ restaurantId }: Props) {
                             {mov.reason}
                           </p>
                           {mov.referenceOrderId && (
-                            <p className="text-[11px] font-mono text-zinc-400">
+                            <p className="text-[13px] tabular-nums text-zinc-400">
                               Order Ref: {mov.referenceOrderId}
                             </p>
                           )}
@@ -227,7 +227,7 @@ export function StockMovementsLedger({ restaurantId }: Props) {
                         <h4 className="font-bold text-sm text-zinc-900 dark:text-zinc-100">
                           {mov.ingredient?.name || "Ingredient"}
                         </h4>
-                        <p className="text-[11px] font-mono text-zinc-500">
+                        <p className="text-[13px] tabular-nums text-zinc-500">
                           {new Date(mov.createdAt).toLocaleString("en-IN", {
                             dateStyle: "short",
                             timeStyle: "short",
@@ -236,16 +236,16 @@ export function StockMovementsLedger({ restaurantId }: Props) {
                         </p>
                       </div>
 
-                      <Badge variant="outline" className={`text-[10px] ${cfg.badge}`}>
+                      <Badge variant="outline" className={`text-[13px] ${cfg.badge}`}>
                         {cfg.label}
                       </Badge>
                     </div>
 
                     <div className="flex items-center justify-between p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200/60 dark:border-zinc-800/60 text-xs">
                       <div>
-                        <span className="text-[10px] text-zinc-500 block">Quantity Delta</span>
+                        <span className="text-[13px] text-zinc-500 block">Quantity Delta</span>
                         <span
-                          className={`inline-flex items-center gap-0.5 font-mono font-bold ${
+                          className={`inline-flex items-center gap-0.5 tabular-nums font-bold ${
                             isPositive
                               ? "text-emerald-600 dark:text-emerald-400"
                               : "text-rose-600 dark:text-rose-400"
@@ -261,8 +261,8 @@ export function StockMovementsLedger({ restaurantId }: Props) {
                       </div>
 
                       <div className="text-right">
-                        <span className="text-[10px] text-zinc-500 block">Balance After</span>
-                        <span className="font-mono font-semibold text-zinc-900 dark:text-zinc-100">
+                        <span className="text-[13px] text-zinc-500 block">Balance After</span>
+                        <span className="tabular-nums font-semibold text-zinc-900 dark:text-zinc-100">
                           {Number(mov.balanceAfter)} {mov.ingredient?.unit}
                         </span>
                       </div>
@@ -272,7 +272,7 @@ export function StockMovementsLedger({ restaurantId }: Props) {
                       {mov.reason}
                     </p>
                     {mov.referenceOrderId && (
-                      <p className="text-[10px] font-mono text-zinc-500">
+                      <p className="text-[13px] tabular-nums text-zinc-500">
                         Order Ref: #{mov.referenceOrderId.slice(-6)}
                       </p>
                     )}

@@ -188,7 +188,7 @@ export function LoginPage() {
   }
 
   const field =
-    'h-12 rounded-xl border-white/10 bg-white/[0.04] pl-10 text-[15px] text-white placeholder:text-zinc-500 transition-colors focus-visible:border-emerald-400/60 focus-visible:bg-white/[0.06] focus-visible:ring-2 focus-visible:ring-emerald-400/20'
+    'h-12 rounded-xl border-white/10 bg-white/[0.04] pl-10 text-base text-white placeholder:text-zinc-500 transition-colors focus-visible:border-emerald-400/60 focus-visible:bg-white/[0.06] focus-visible:ring-2 focus-visible:ring-emerald-400/20'
 
   return (
     <div className="lp relative grid min-h-dvh overflow-hidden lg:grid-cols-[1.05fr_1fr]">
@@ -207,7 +207,7 @@ export function LoginPage() {
 
         <Link to="/" className="relative flex items-center gap-2.5">
           <PangatLogo size="sm" />
-          <span className="font-heading text-xl font-semibold tracking-tight text-white">Pangat</span>
+          <span className="font-heading text-xl font-semibold text-white">Pangat</span>
         </Link>
 
         <div className="relative max-w-[30rem]">
@@ -227,7 +227,7 @@ export function LoginPage() {
           </ul>
         </div>
 
-        <p className="relative text-[13px] text-zinc-500">पंगत · Modern dining speed, rooted in timeless hospitality.</p>
+        <p className="relative text-sm text-zinc-500">पंगत · Modern dining speed, rooted in timeless hospitality.</p>
       </aside>
 
       {/* Form side */}
@@ -235,11 +235,11 @@ export function LoginPage() {
         <header className="flex items-center justify-between px-5 py-5 sm:px-8">
           <Link to="/" className="flex items-center gap-2.5 lg:invisible">
             <PangatLogo size="sm" />
-            <span className="font-heading text-lg font-semibold tracking-tight text-white">Pangat</span>
+            <span className="font-heading text-lg font-semibold text-white">Pangat</span>
           </Link>
           <div className="flex items-center gap-1">
             <ThemeToggle />
-            <Link to="/" className="inline-flex min-h-10 items-center gap-1.5 text-[13px] text-zinc-400 transition-colors hover:text-white">
+            <Link to="/" className="inline-flex min-h-10 items-center gap-1.5 text-sm text-zinc-400 transition-colors hover:text-white">
               <ArrowLeft className="h-3.5 w-3.5" /> Back to home
             </Link>
           </div>
@@ -269,7 +269,7 @@ export function LoginPage() {
             <div className="relative mt-7 grid grid-cols-2 rounded-full border border-white/10 bg-white/[0.04] p-1">
               <span
                 aria-hidden
-                className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition-transform duration-500 [transition-timing-function:var(--lp-ease)]"
+                className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-white/[0.12] transition-transform duration-500 [transition-timing-function:var(--lp-ease)]"
                 style={{ transform: mode === 'pin' ? 'translateX(100%)' : 'none' }}
               />
               {([['credentials', 'Email'], ['pin', 'Kitchen PIN']] as const).map(([m, label]) => (
@@ -283,7 +283,7 @@ export function LoginPage() {
                     // a code step belongs to the account it was asked for: switching tabs starts over
                     setOtpStep(false); setTotpStep(false); setOtp(''); setTotp('')
                   }}
-                  className={`relative z-10 min-h-11 cursor-pointer rounded-full py-2 text-[13px] font-medium transition-colors ${mode === m ? 'text-white' : 'text-zinc-500 hover:text-zinc-300'}`}
+                  className={`relative z-10 min-h-11 cursor-pointer rounded-full py-2 text-sm font-medium transition-colors ${mode === m ? 'text-white' : 'text-zinc-500 hover:text-zinc-300'}`}
                 >
                   {label}
                 </button>
@@ -292,7 +292,7 @@ export function LoginPage() {
             )}
 
             {notice && (
-              <div role="status" className="mt-5 flex items-start gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-3 text-[13px] text-emerald-200">
+              <div role="status" className="mt-5 flex items-start gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-3 text-sm text-emerald-200">
                 <Check className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{notice}</span>
               </div>
@@ -301,7 +301,7 @@ export function LoginPage() {
             <form onSubmit={handleLogin} className="mt-6 space-y-4">
               {mode === 'forgot' ? (
                 <div>
-                  <label htmlFor="email" className="mb-1.5 block text-[13px] text-zinc-400">Email</label>
+                  <label htmlFor="email" className="mb-1.5 block text-sm text-zinc-400">Email</label>
                   <div className="relative">
                     <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                     <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="owner@yourbrand.com" className={field} required autoFocus />
@@ -310,14 +310,14 @@ export function LoginPage() {
               ) : mode === 'reset' ? (
                 <>
                   <div>
-                    <label htmlFor="new-password" className="mb-1.5 block text-[13px] text-zinc-400">New password</label>
+                    <label htmlFor="new-password" className="mb-1.5 block text-sm text-zinc-400">New password</label>
                     <div className="relative">
                       <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                       <PasswordInput id="new-password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="At least 10 characters" className={field} required autoFocus minLength={10} />
                     </div>
                   </div>
                   <div>
-                    <label htmlFor="confirm-password" className="mb-1.5 block text-[13px] text-zinc-400">Confirm password</label>
+                    <label htmlFor="confirm-password" className="mb-1.5 block text-sm text-zinc-400">Confirm password</label>
                     <div className="relative">
                       <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                       <PasswordInput id="confirm-password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className={field} required />
@@ -327,7 +327,7 @@ export function LoginPage() {
               ) : mode === 'credentials' ? (
                 <>
                   <div>
-                    <label htmlFor="email" className="mb-1.5 block text-[13px] text-zinc-400">Email</label>
+                    <label htmlFor="email" className="mb-1.5 block text-sm text-zinc-400">Email</label>
                     <div className="relative">
                       <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                       <Input
@@ -344,7 +344,7 @@ export function LoginPage() {
                     </div>
                   </div>
                   <div>
-                    <label htmlFor="password" className="mb-1.5 block text-[13px] text-zinc-400">Password</label>
+                    <label htmlFor="password" className="mb-1.5 block text-sm text-zinc-400">Password</label>
                     <div className="relative">
                       <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                       <Input
@@ -367,7 +367,7 @@ export function LoginPage() {
                         {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
                     </div>
-                    <p className="mt-2 text-[12.5px] text-zinc-500">
+                    <p className="mt-2 text-[13px] text-zinc-500">
                       <button
                         type="button"
                         onClick={() => {
@@ -385,7 +385,7 @@ export function LoginPage() {
               ) : (
                 <>
                   <div>
-                    <label htmlFor="slug" className="mb-1.5 block text-[13px] text-zinc-400">
+                    <label htmlFor="slug" className="mb-1.5 block text-sm text-zinc-400">
                       Outlet ID
                     </label>
                     <div className="relative">
@@ -405,7 +405,7 @@ export function LoginPage() {
                     </div>
                   </div>
                   <div>
-                    <label htmlFor="pin" className="mb-1.5 block text-[13px] text-zinc-400">Station PIN</label>
+                    <label htmlFor="pin" className="mb-1.5 block text-sm text-zinc-400">Station PIN</label>
                     <div className="relative">
                       <KeyRound className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                       <Input
@@ -417,30 +417,30 @@ export function LoginPage() {
                         value={pinCode}
                         onChange={(e) => setPinCode(e.target.value.replace(/\D/g, ''))}
                         placeholder="••••"
-                        className={`${field} text-center font-mono text-lg tracking-[0.5em]`}
+                        className={`${field} text-center tabular-nums text-lg `}
                         required
                         autoFocus
                       />
                     </div>
-                    <p className="mt-1.5 text-[12px] text-zinc-500">4 to 6 digits. Your owner or manager sets it in Settings.</p>
+                    <p className="mt-1.5 text-[13px] text-zinc-500">4 to 6 digits. Your owner or manager sets it in Settings.</p>
                   </div>
                 </>
               )}
 
               {mode === 'credentials' && totpStep && (
                 <div>
-                  <label htmlFor="totp" className="mb-1.5 block text-[13px] text-zinc-400">Code from your authenticator app</label>
+                  <label htmlFor="totp" className="mb-1.5 block text-sm text-zinc-400">Code from your authenticator app</label>
                   <div className="relative">
                     <KeyRound className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-                    <Input id="totp" inputMode="text" autoCapitalize="characters" autoCorrect="off" spellCheck={false} autoComplete="one-time-code" value={totp} onChange={(e) => setTotp(e.target.value)} placeholder="123456" className={`${field} text-center font-mono text-lg tracking-[0.3em]`} required autoFocus />
+                    <Input id="totp" inputMode="text" autoCapitalize="characters" autoCorrect="off" spellCheck={false} autoComplete="one-time-code" value={totp} onChange={(e) => setTotp(e.target.value)} placeholder="123456" className={`${field} text-center tabular-nums text-lg tracking-[0.3em]`} required autoFocus />
                   </div>
-                  <p className="mt-1.5 text-[12px] text-zinc-500">Lost your phone? Enter one of your recovery codes instead.</p>
+                  <p className="mt-1.5 text-[13px] text-zinc-500">Lost your phone? Enter one of your recovery codes instead.</p>
                 </div>
               )}
 
               {mode === 'credentials' && otpStep && (
                 <div>
-                  <label htmlFor="otp" className="mb-1.5 block text-[13px] text-zinc-400">6-digit code from your email</label>
+                  <label htmlFor="otp" className="mb-1.5 block text-sm text-zinc-400">6-digit code from your email</label>
                   <div className="relative">
                     <KeyRound className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                     <Input
@@ -451,19 +451,19 @@ export function LoginPage() {
                       value={otp}
                       onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
                       placeholder="123456"
-                      className={`${field} text-center font-mono text-lg tracking-[0.4em]`}
+                      className={`${field} text-center tabular-nums text-lg `}
                       required
                       autoFocus
                     />
                   </div>
-                  <button type="button" disabled={isLoading} onClick={() => void handleLogin(undefined, true)} className="mt-2 text-[12px] text-zinc-500 transition-colors hover:text-zinc-300 disabled:opacity-40">
+                  <button type="button" disabled={isLoading} onClick={() => void handleLogin(undefined, true)} className="mt-2 text-[13px] text-zinc-500 transition-colors hover:text-zinc-300 disabled:opacity-40">
                     Send a new code
                   </button>
                 </div>
               )}
 
               {errorMsg && (
-                <div role="alert" className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-[13px] text-rose-300">
+                <div role="alert" className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">
                   <AlertCircle className="h-4 w-4 shrink-0" />
                   <span>{errorMsg}</span>
                 </div>
@@ -491,7 +491,7 @@ export function LoginPage() {
             </form>
 
             {(mode === 'forgot' || mode === 'reset') && (
-              <p className="mt-6 text-center text-[13px]">
+              <p className="mt-6 text-center text-sm">
                 <button
                   type="button"
                   onClick={() => {
@@ -507,7 +507,7 @@ export function LoginPage() {
               </p>
             )}
 
-            <p className="mt-8 border-t border-white/[0.07] pt-6 text-center text-[13px] text-zinc-500">
+            <p className="mt-8 border-t border-white/[0.07] pt-6 text-center text-sm text-zinc-500">
               New to Pangat?{' '}
               <button
                 type="button"
@@ -517,7 +517,7 @@ export function LoginPage() {
                 Book a free demo
               </button>
             </p>
-            <p className="mt-4 text-center text-[12px] text-zinc-500">
+            <p className="mt-4 text-center text-[13px] text-zinc-500">
               By signing in you agree to our <Link to="/terms" className="inline-block py-1.5 underline underline-offset-2 hover:text-zinc-300">Terms</Link> and{' '}
               <Link to="/privacy" className="inline-block py-1.5 underline underline-offset-2 hover:text-zinc-300">Privacy Policy</Link>.
             </p>

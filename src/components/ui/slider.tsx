@@ -71,7 +71,7 @@ const Slider = React.forwardRef<HTMLDivElement, SliderProps>(
           {...props}
         />
         <div
-          className="pointer-events-none absolute h-5 w-5 -translate-x-1/2 rounded-full border-2 border-emerald-600 bg-[#ffffff] shadow-md ring-offset-background transition-transform duration-100 group-hover:scale-110 group-active:scale-95 dark:bg-zinc-950 dark:border-emerald-500"
+          className="pointer-events-none absolute h-5 w-5 -translate-x-1/2 rounded-full border-2 border-emerald-600 bg-[#ffffff] ring-offset-background transition-transform duration-100 group-active:scale-95 dark:bg-zinc-950 dark:border-emerald-500"
           style={{ left: `${percentage}%` }}
         />
       </div>

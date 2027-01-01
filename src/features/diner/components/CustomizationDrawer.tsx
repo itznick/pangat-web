@@ -123,7 +123,7 @@ export function CustomizationDrawer({ item, open, onClose, onConfirm }: Customiz
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 transition-colors"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 transition-colors"
           >
             <X className="h-4 w-4" />
           </button>
@@ -190,7 +190,7 @@ export function CustomizationDrawer({ item, open, onClose, onConfirm }: Customiz
           // not the button's own disabled colours: this text tells the guest what is still missing, so it must stay readable in both themes
           className={cn(
             "h-auto min-h-12 min-w-0 grow basis-28 whitespace-normal py-2 leading-tight text-sm font-bold rounded-xl touch-manipulation",
-            missingRequired ? "bg-zinc-800 text-zinc-400 shadow-none disabled:opacity-100" : "bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/30",
+            missingRequired ? "bg-zinc-800 text-zinc-400 shadow-none disabled:opacity-100" : "bg-emerald-600 hover:bg-emerald-500 text-white  ",
           )}
           onClick={handleConfirm}
           disabled={Boolean(missingRequired)}
@@ -227,15 +227,15 @@ function ModifierGroupSection({
       <div className="flex flex-wrap items-center gap-2 mb-2.5">
         <h4 className="text-sm font-semibold text-zinc-200">{group.name}</h4>
         {group.isRequired ? (
-          <span className="px-1.5 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 text-rose-400 text-[10px] font-bold uppercase tracking-wide">
+          <span className="px-1.5 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-400 text-[13px] font-bold ">
             Required
           </span>
         ) : (
-          <span className="px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-zinc-500 text-[10px] font-medium">
+          <span className="px-1.5 py-0.5 rounded-full bg-zinc-800 border border-zinc-700 text-zinc-500 text-[13px] font-medium">
             Optional
           </span>
         )}
-        <span className="ml-auto text-[10px] text-zinc-500">
+        <span className="ml-auto text-[13px] text-zinc-500">
           {group.type === "SINGLE" ? "Choose one" : group.isRequired ? "Choose at least one" : "Choose any"}
         </span>
       </div>
@@ -277,7 +277,7 @@ function ModifierGroupSection({
                             : "border-zinc-600"
                         )
                       : cn(
-                          "w-4 h-4 rounded border-2 flex items-center justify-center",
+                          "w-4 h-4 rounded-md border-2 flex items-center justify-center",
                           isSelected
                             ? "border-emerald-500 bg-emerald-500"
                             : "border-zinc-600"

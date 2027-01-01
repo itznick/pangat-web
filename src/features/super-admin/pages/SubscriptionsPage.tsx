@@ -50,7 +50,7 @@ function SubsTab({ canExport }: { canExport: boolean }) {
         <div className="space-y-3 px-4 pt-4 sm:px-5">
           <div className="flex flex-wrap gap-1.5">
             {CHIPS.map(([v, l]) => (
-              <button type="button" key={v} onClick={() => st.setFilter('status', v)} className={`min-h-9 rounded-full px-3 py-2 text-[12.5px] font-medium transition-colors ${st.filters.status === v ? 'bg-emerald-500/15 text-emerald-700 ring-1 ring-emerald-500/30 dark:text-emerald-300' : 'bg-zinc-500/10 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100'}`}>{l}{v && counts[v] !== undefined ? ` · ${counts[v]}` : ''}</button>
+              <button type="button" key={v} onClick={() => st.setFilter('status', v)} className={`min-h-9 rounded-full px-3 py-2 text-[13px] font-medium transition-colors ${st.filters.status === v ? 'bg-emerald-500/15 text-emerald-700 ring-1 ring-emerald-500/30 dark:text-emerald-300' : 'bg-zinc-500/10 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100'}`}>{l}{v && counts[v] !== undefined ? ` · ${counts[v]}` : ''}</button>
             ))}
           </div>
           <Toolbar onReset={st.reset} active={st.active}>
@@ -73,11 +73,11 @@ function SubsTab({ canExport }: { canExport: boolean }) {
             onSort={st.toggleSort}
             emptyTitle="No subscriptions match"
             columns={[
-              { key: 'name', header: 'Restaurant', sortKey: 'name', primary: true, cell: (r: any) => <div><p className="font-medium text-zinc-900 dark:text-zinc-50">{r.organization_name}</p><p className="text-[12px] text-zinc-500">{r.owner_email}</p></div> },
-              { key: 'plan', header: 'Plan', sortKey: 'plan', cell: (r: any) => <div><p>{r.plan_name}</p><p className="text-[11.5px] text-zinc-500">{inr(r.base_price)}/{r.billing_interval === 'YEARLY' ? 'yr' : 'mo'}</p></div> },
+              { key: 'name', header: 'Restaurant', sortKey: 'name', primary: true, cell: (r: any) => <div><p className="font-medium text-zinc-900 dark:text-zinc-50">{r.organization_name}</p><p className="text-[13px] text-zinc-500">{r.owner_email}</p></div> },
+              { key: 'plan', header: 'Plan', sortKey: 'plan', cell: (r: any) => <div><p>{r.plan_name}</p><p className="text-[13px] text-zinc-500">{inr(r.base_price)}/{r.billing_interval === 'YEARLY' ? 'yr' : 'mo'}</p></div> },
               { key: 'status', header: 'State', sortKey: 'status', cell: (r: any) => <div className="flex flex-wrap gap-1"><StatusPill status={r.effective_status} />{r.cancel_at_period_end && <Pill tone="warn">Ends at period end</Pill>}</div> },
               { key: 'src', header: 'Source', cell: (r: any) => <Pill tone={r.source === 'MANUAL' ? 'violet' : r.source === 'GATEWAY' ? 'info' : 'neutral'}>{r.source === 'TRIAL' ? 'Trial' : r.source === 'MANUAL' ? 'Manual grant' : 'Gateway'}</Pill> },
-              { key: 'end', header: 'Period ends', sortKey: 'end', cell: (r: any) => <div><p>{dateOnly(r.current_period_end)}</p><p className={`text-[11.5px] ${r.days_left < 0 ? 'text-rose-500' : r.days_left <= 7 ? 'text-amber-500' : 'text-zinc-500'}`}>{r.days_left < 0 ? `ended ${ago(r.current_period_end)}` : `${r.days_left}d left`}</p></div> },
+              { key: 'end', header: 'Period ends', sortKey: 'end', cell: (r: any) => <div><p>{dateOnly(r.current_period_end)}</p><p className={`text-[13px] ${r.days_left < 0 ? 'text-rose-500' : r.days_left <= 7 ? 'text-amber-500' : 'text-zinc-500'}`}>{r.days_left < 0 ? `ended ${ago(r.current_period_end)}` : `${r.days_left}d left`}</p></div> },
               { key: 'paid', header: 'Last paid', hideOnMobile: true, cell: (r: any) => <span className="text-zinc-500">{r.last_paid_at ? ago(r.last_paid_at) : 'never'}</span> },
             ]}
           />
@@ -117,7 +117,7 @@ function PlansTab() {
 
       {trial && (
         <Panel title="Trial configuration" description="What a new restaurant's free trial runs on. Change the trial plan and length under Settings → Subscription; existing trials are never changed.">
-          <dl className="grid gap-3 text-[13.5px] sm:grid-cols-2 lg:grid-cols-4">
+          <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
             <div><dt className="text-zinc-500">Trial plan</dt><dd className="font-medium text-zinc-900 dark:text-zinc-50">{trial.plan?.name ?? trial.planCode}{!trial.planFound && <Pill tone="bad" className="ml-2">plan row missing</Pill>}</dd></div>
             <div><dt className="text-zinc-500">Length</dt><dd className="font-medium text-zinc-900 dark:text-zinc-50">{trial.plan?.trial_days ?? trial.defaultTrialDays} days</dd></div>
             <div><dt className="text-zinc-500">Capacity</dt><dd className="font-medium text-zinc-900 dark:text-zinc-50">{trial.plan ? `${trial.plan.max_outlets} outlet · ${trial.plan.max_tables_per_outlet} tables · ${trial.plan.max_staff_per_outlet} staff` : '—'}</dd></div>
@@ -133,8 +133,8 @@ function PlansTab() {
           return (
             <section key={g.id} aria-label={g.title} className="space-y-3">
               <div>
-                <h2 className="text-[14px] font-semibold text-zinc-900 dark:text-zinc-50">{g.title} <span className="font-normal text-zinc-500">· {rows.length}</span></h2>
-                <p className="text-[12.5px] text-zinc-500">{g.note}</p>
+                <h2 className="text-[15px] font-semibold text-zinc-900 dark:text-zinc-50">{g.title} <span className="font-normal text-zinc-500">· {rows.length}</span></h2>
+                <p className="text-[13px] text-zinc-500">{g.note}</p>
               </div>
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                 {rows.map((p) => <PlanCard key={p.id} p={p} unavailable={unavailable} canEdit={can('plans.manage')} onEdit={() => setEditing(p)} />)}
@@ -147,12 +147,12 @@ function PlansTab() {
       {plans.data && (
         <Panel title="Feature access by plan" description="What each plan unlocks. Platform-wide switches and per-restaurant overrides live under Settings and the restaurant profile." flush>
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[560px] text-[13.5px]">
-              <thead><tr className="border-b border-zinc-200 dark:border-white/[0.07]"><th className="px-4 py-2.5 text-left text-[11.5px] font-semibold uppercase tracking-wider text-zinc-500">Feature</th>{plans.data!.plans.filter((p) => p.isActive && p.group === 'COMMERCIAL' && p.billingInterval === 'MONTHLY').map((p) => <th key={p.id} className="px-3 py-2.5 text-center text-[11.5px] font-semibold uppercase tracking-wider text-zinc-500">{p.name}</th>)}</tr></thead>
+            <table className="w-full min-w-[560px] text-sm">
+              <thead><tr className="border-b border-zinc-200 dark:border-white/[0.07]"><th className="px-4 py-2.5 text-left text-[13px] font-semibold text-zinc-500">Feature</th>{plans.data!.plans.filter((p) => p.isActive && p.group === 'COMMERCIAL' && p.billingInterval === 'MONTHLY').map((p) => <th key={p.id} className="px-3 py-2.5 text-center text-[13px] font-semibold text-zinc-500">{p.name}</th>)}</tr></thead>
               <tbody>
                 {features.map((f) => (
                   <tr key={f} className="border-b border-zinc-100 last:border-0 dark:border-white/[0.05]">
-                    <td className="px-4 py-2.5 text-zinc-800 dark:text-zinc-200">{FEATURE_LABEL[f] ?? f}{unavailable.has(f) && <span className="ml-2 text-[11.5px] text-zinc-500">(not built yet, not sold)</span>}</td>
+                    <td className="px-4 py-2.5 text-zinc-800 dark:text-zinc-200">{FEATURE_LABEL[f] ?? f}{unavailable.has(f) && <span className="ml-2 text-[13px] text-zinc-500">(not built yet, not sold)</span>}</td>
                     {plans.data!.plans.filter((p) => p.isActive && p.group === 'COMMERCIAL' && p.billingInterval === 'MONTHLY').map((p) => <td key={p.id} className="px-3 py-2.5 text-center">{(p.features as string[]).includes(f) ? <Check className="mx-auto h-4 w-4 text-emerald-500" /> : <Minus className="mx-auto h-4 w-4 text-zinc-400" />}</td>)}
                   </tr>
                 ))}
@@ -164,11 +164,11 @@ function PlansTab() {
 
       <div className="grid gap-4 xl:grid-cols-2">
         <Panel title="Close to or over their limits" description="Restaurants at 80% or more of a limit of the plan they are on, or above it. Nothing is deleted when a restaurant is over: it simply cannot add more until it is within the limit, or moves plan.">
-          {capacity.loading && !capacity.data ? <Skeleton className="h-24" /> : !capacity.data?.length ? <p className="py-3 text-[13px] text-zinc-500">No restaurant is close to a limit.</p> : (
+          {capacity.loading && !capacity.data ? <Skeleton className="h-24" /> : !capacity.data?.length ? <p className="py-3 text-sm text-zinc-500">No restaurant is close to a limit.</p> : (
             <ul className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
               {capacity.data.map((c) => (
                 <li key={c.organizationId} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                  <div className="min-w-0"><p className="truncate text-[13.5px] font-medium text-zinc-900 dark:text-zinc-50">{c.organizationName}</p><p className="text-[12px] text-zinc-500">{c.planName}</p></div>
+                  <div className="min-w-0"><p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-50">{c.organizationName}</p><p className="text-[13px] text-zinc-500">{c.planName}</p></div>
                   <div className="flex flex-wrap gap-1.5">{c.flags.map((f: any) => <Pill key={f.label} tone={f.over ? 'bad' : 'warn'}>{f.label}: {f.used}/{f.limit}</Pill>)}</div>
                 </li>
               ))}
@@ -178,14 +178,14 @@ function PlansTab() {
         <Panel title="Founding 10" description="The first ten restaurant partners. This view is read-only: a founder assigns a Founding plan by hand from the restaurant's profile, with the signed agreement reference as the reason (audited).">
           {founding.loading && !founding.data ? <Skeleton className="h-24" /> : (
             <>
-              <p className="mb-2 text-[13px] text-zinc-700 dark:text-zinc-300"><span className="font-semibold tabular-nums">{founding.data?.slotsUsed ?? 0}</span> of {founding.data?.slotsTotal ?? 10} places used</p>
-              {!founding.data?.grants.length ? <p className="py-2 text-[13px] text-zinc-500">No restaurant is on a Founding plan yet.</p> : (
+              <p className="mb-2 text-sm text-zinc-700 dark:text-zinc-300"><span className="font-semibold tabular-nums">{founding.data?.slotsUsed ?? 0}</span> of {founding.data?.slotsTotal ?? 10} places used</p>
+              {!founding.data?.grants.length ? <p className="py-2 text-sm text-zinc-500">No restaurant is on a Founding plan yet.</p> : (
                 <ul className="divide-y divide-zinc-100 dark:divide-white/[0.06]">
                   {founding.data.grants.map((g) => (
-                    <li key={g.organization_id} className="py-2.5 text-[13px]">
+                    <li key={g.organization_id} className="py-2.5 text-sm">
                       <p className="font-medium text-zinc-900 dark:text-zinc-50">{g.organization_name}</p>
                       <p className="text-zinc-500">{g.plan_name} · {inr(g.base_price)}/{g.billing_interval === 'YEARLY' ? 'yr' : 'mo'} + GST · {titleCase(String(g.status))} · assigned {dateOnly(g.assigned_at)}{g.assigned_by ? ` by ${g.assigned_by}` : ''}</p>
-                      <p className="text-[12px] text-amber-600 dark:text-amber-400">Review the 12-month price lock when the discount period ends (counted from the first paid month, not from assignment).</p>
+                      <p className="text-[13px] text-amber-600 dark:text-amber-400">Review the 12-month price lock when the discount period ends (counted from the first paid month, not from assignment).</p>
                     </li>
                   ))}
                 </ul>
@@ -205,8 +205,8 @@ function PlanCard({ p, unavailable, canEdit, onEdit }: { p: any; unavailable: Se
     <section className={`console-card flex flex-col rounded-2xl p-5 ${p.isActive ? '' : 'opacity-60'}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="truncate text-[15px] font-semibold text-zinc-900 dark:text-zinc-50">{p.name}</h3>
-          <p className="font-mono text-[11.5px] text-zinc-500">{p.code}</p>
+          <h3 className="truncate text-base font-semibold text-zinc-900 dark:text-zinc-50">{p.name}</h3>
+          <p className="tabular-nums text-[13px] text-zinc-500">{p.code}</p>
         </div>
         <div className="flex flex-wrap justify-end gap-1">
           <Pill tone={p.billingInterval === 'YEARLY' ? 'violet' : 'info'}>{p.billingInterval === 'YEARLY' ? 'Annual' : 'Monthly'}</Pill>
@@ -214,22 +214,22 @@ function PlanCard({ p, unavailable, canEdit, onEdit }: { p: any; unavailable: Se
           {!p.isActive && <Pill tone="neutral">Retired</Pill>}
         </div>
       </div>
-      <p className="mt-3 font-heading text-2xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{inr(p.basePrice)}<span className="text-[13px] font-normal text-zinc-500"> / {p.billingInterval === 'YEARLY' ? 'year' : 'month'}</span></p>
-      <p className="text-[12px] text-zinc-500">+ {p.taxPercentage}% GST · {p.trialDays ?? 14}-day trial</p>
-      <dl className="mt-3 grid grid-cols-3 gap-2 text-center text-[12px]">
+      <p className="mt-3 font-heading text-2xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{inr(p.basePrice)}<span className="text-sm font-normal text-zinc-500"> / {p.billingInterval === 'YEARLY' ? 'year' : 'month'}</span></p>
+      <p className="text-[13px] text-zinc-500">+ {p.taxPercentage}% GST · {p.trialDays ?? 14}-day trial</p>
+      <dl className="mt-3 grid grid-cols-3 gap-2 text-center text-[13px]">
         {[['Outlets', p.maxOutlets], ['Tables / outlet', p.maxTablesPerOutlet], ['Staff / outlet', p.maxStaffPerOutlet]].map(([l, v]) => (
-          <div key={l as string} className="rounded-xl bg-zinc-500/[0.08] px-1 py-2"><dd className="text-[15px] font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{(v as number) === -1 ? '∞' : v}</dd><dt className="text-[10.5px] text-zinc-500">{l}</dt></div>
+          <div key={l as string} className="rounded-xl bg-zinc-500/[0.08] px-1 py-2"><dd className="text-base font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{(v as number) === -1 ? '∞' : v}</dd><dt className="text-[13px] text-zinc-500">{l}</dt></div>
         ))}
       </dl>
       <div className="mt-3 flex flex-wrap gap-1.5">{(p.features as string[]).map((f) => <Pill key={f} tone={unavailable.has(f) ? 'neutral' : 'good'}>{FEATURE_LABEL[f] ?? f}{unavailable.has(f) ? ' (not built)' : ''}</Pill>)}</div>
-      <div className="mt-auto space-y-2 pt-4 text-[12.5px] text-zinc-500">
+      <div className="mt-auto space-y-2 pt-4 text-[13px] text-zinc-500">
         <p>
           {total} restaurant{total === 1 ? '' : 's'} on it now{Object.keys(p.subscribers?.byStatus ?? {}).length ? ` (${Object.entries(p.subscribers.byStatus).map(([k, v]) => `${v} ${titleCase(k).toLowerCase()}`).join(', ')})` : ''}
           {p.everSubscribed > total && <> · {p.everSubscribed} ever</>}
         </p>
         {p.overLimitCount > 0 && <p className="text-rose-600 dark:text-rose-400">{p.overLimitCount} above this plan's limits</p>}
         <div className="flex items-center justify-between gap-2">
-          {p.everSubscribed > 0 ? <span className="text-[11.5px] text-amber-600 dark:text-amber-400">Sold plan: do not re-price, create a new plan</span> : <span />}
+          {p.everSubscribed > 0 ? <span className="text-[13px] text-amber-600 dark:text-amber-400">Sold plan: do not re-price, create a new plan</span> : <span />}
           {canEdit && <Button variant="outline" size="sm" onClick={onEdit}><Pencil className="h-3.5 w-3.5" /> Edit</Button>}
         </div>
       </div>
@@ -298,12 +298,12 @@ function PlanEditor({ plan, features, unavailable, onClose, onSaved }: { plan: a
         </div>
         <div className="grid gap-3 sm:grid-cols-3">{limit('maxOutlets', 'Max outlets')}{limit('maxTablesPerOutlet', 'Tables per outlet')}{limit('maxStaffPerOutlet', 'Staff per outlet')}</div>
         <div>
-          <p className="mb-1.5 text-[12.5px] font-medium text-zinc-700 dark:text-zinc-300">Included features</p>
+          <p className="mb-1.5 text-[13px] font-medium text-zinc-700 dark:text-zinc-300">Included features</p>
           <div className="grid gap-2 sm:grid-cols-2">
             {features.map((k) => (
-              <label key={k} className={`flex items-center gap-2.5 rounded-xl border border-zinc-200 px-3 py-2 text-[13.5px] dark:border-white/10 ${unavailable.has(k) && !f.features.includes(k) ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}>
+              <label key={k} className={`flex items-center gap-2.5 rounded-xl border border-zinc-200 px-3 py-2 text-sm dark:border-white/10 ${unavailable.has(k) && !f.features.includes(k) ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}>
                 <input type="checkbox" className="h-4 w-4 accent-emerald-600" disabled={unavailable.has(k) && !f.features.includes(k)} checked={f.features.includes(k)} onChange={(e) => set('features', e.target.checked ? [...f.features, k] : f.features.filter((x: string) => x !== k))} />
-                {FEATURE_LABEL[k] ?? k}{unavailable.has(k) && <span className="ml-auto text-[11.5px] text-zinc-500">not built yet</span>}
+                {FEATURE_LABEL[k] ?? k}{unavailable.has(k) && <span className="ml-auto text-[13px] text-zinc-500">not built yet</span>}
               </label>
             ))}
           </div>
@@ -312,7 +312,7 @@ function PlanEditor({ plan, features, unavailable, onClose, onSaved }: { plan: a
           <Field label="SAC code"><TextInput value={f.sacCode} onChange={(e) => set('sacCode', e.target.value)} /></Field>
           <Field label="Razorpay plan id" hint="Optional gateway mapping"><TextInput value={f.razorpayPlanId} onChange={(e) => set('razorpayPlanId', e.target.value)} /></Field>
         </div>
-        <div className="flex flex-wrap gap-5 text-[13.5px]">
+        <div className="flex flex-wrap gap-5 text-sm">
           <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" className="h-4 w-4 accent-emerald-600" checked={f.isPublic} onChange={(e) => set('isPublic', e.target.checked)} /> Visible to restaurants</label>
           {plan && <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" className="h-4 w-4 accent-emerald-600" checked={f.isActive} onChange={(e) => set('isActive', e.target.checked)} /> Active (can be assigned)</label>}
         </div>
@@ -320,7 +320,7 @@ function PlanEditor({ plan, features, unavailable, onClose, onSaved }: { plan: a
           <Notice tone="warn" title={`${plan.subscribers?.total ?? 0} restaurant${(plan.subscribers?.total ?? 0) === 1 ? ' is' : 's are'} on this plan now (${sold} ever)`}>
             Changing limits or features changes what they get right away; anyone above a lowered limit keeps their data but cannot add more. Price, billing period and GST are locked once a plan has been sold: create a new plan for new terms.
             {termsChanged && (
-              <label className="mt-2 flex cursor-pointer items-start gap-2 text-[13px]"><input type="checkbox" className="mt-0.5 h-4 w-4 accent-emerald-600" checked={ack} onChange={(e) => setAck(e.target.checked)} /> I understand this re-prices a sold plan and want to do it anyway. It is recorded in the audit log.</label>
+              <label className="mt-2 flex cursor-pointer items-start gap-2 text-sm"><input type="checkbox" className="mt-0.5 h-4 w-4 accent-emerald-600" checked={ack} onChange={(e) => setAck(e.target.checked)} /> I understand this re-prices a sold plan and want to do it anyway. It is recorded in the audit log.</label>
             )}
           </Notice>
         )}

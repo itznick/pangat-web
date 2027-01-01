@@ -92,7 +92,7 @@ export function Navbar({ onOpenPilot }: NavbarProps) {
         <header
           className={`pointer-events-auto relative w-full overflow-hidden rounded-full transition-all duration-500 [transition-timing-function:var(--lp-ease)] ${
             scrolled
-              ? "max-w-[860px] border border-white/[0.1] bg-slate-50/80 shadow-[0_20px_60px_-24px_rgba(15,23,42,0.35)] dark:bg-black/55 dark:shadow-[0_20px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-2xl backdrop-saturate-150"
+              ? "max-w-[860px] border border-white/[0.1] bg-slate-50/80 shadow-[0_20px_60px_-24px_rgba(15,23,42,0.35)] dark:bg-black/55 dark:shadow-[0_20px_60px_-20px_rgba(0,0,0,0.9)] backdrop-saturate-150"
               : "max-w-[1120px] border border-transparent bg-transparent"
           }`}
         >
@@ -106,8 +106,8 @@ export function Navbar({ onOpenPilot }: NavbarProps) {
               className="group flex items-center gap-2.5"
               aria-label="Pangat home"
             >
-              <PangatLogo size="sm" className="transition-transform duration-500 group-hover:rotate-[-6deg] group-hover:scale-105" />
-              <span className="font-heading text-[17px] font-semibold tracking-tight text-white">Pangat</span>
+              <PangatLogo size="sm" className="transition-transform duration-500 group-hover:rotate-[-6deg] " />
+              <span className="font-heading text-[17px] font-semibold text-white">Pangat</span>
             </a>
 
             <nav className="hidden items-center md:flex" aria-label="Primary">
@@ -116,13 +116,13 @@ export function Navbar({ onOpenPilot }: NavbarProps) {
                   key={l.href}
                   href={l.href}
                   onClick={(e) => go(e, l.href)}
-                  className={`relative px-3.5 py-2 text-[13px] transition-colors duration-300 ${
+                  className={`relative px-3.5 py-2 text-sm transition-colors duration-300 ${
                     active === l.href ? "text-white" : "text-zinc-400 hover:text-white"
                   }`}
                 >
                   {l.name}
                   <span
-                    className={`absolute inset-x-3.5 -bottom-px h-px origin-center bg-gradient-to-r from-transparent via-emerald-300 to-transparent transition-transform duration-500 ${
+                    className={`absolute inset-x-3.5 -bottom-px h-px origin-center transition-transform duration-500 ${
                       active === l.href ? "scale-x-100" : "scale-x-0"
                     }`}
                   />
@@ -132,13 +132,13 @@ export function Navbar({ onOpenPilot }: NavbarProps) {
 
             <div className="flex items-center gap-1.5">
               <ThemeToggle />
-              <a href="/login" className="hidden px-3 py-2 text-[13px] text-zinc-400 transition-colors hover:text-white sm:block">
+              <a href="/login" className="hidden px-3 py-2 text-sm text-zinc-400 transition-colors hover:text-white sm:block">
                 Sign in
               </a>
               <button
                 type="button"
                 onClick={onOpenPilot}
-                className="lp-btn lp-btn-primary !h-9 !px-4 !text-[13px]"
+                className="lp-btn lp-btn-primary !h-9 !px-4 !text-sm"
               >
                 <span>Book free trial</span>
                 <ArrowRight className="lp-arrow hidden h-3.5 w-3.5 sm:block" />
@@ -157,7 +157,7 @@ export function Navbar({ onOpenPilot }: NavbarProps) {
           <span
             ref={barRef}
             aria-hidden
-            className={`absolute inset-x-6 bottom-0 h-px origin-left bg-gradient-to-r from-emerald-400/0 via-emerald-300/80 to-amber-300/0 transition-opacity duration-500 ${
+            className={`absolute inset-x-6 bottom-0 h-px origin-left bg-surface-low transition-opacity duration-500 ${
               scrolled ? "opacity-100" : "opacity-0"
             }`}
             style={{ transform: "scaleX(0)" }}
@@ -167,7 +167,7 @@ export function Navbar({ onOpenPilot }: NavbarProps) {
 
       {/* Mobile sheet */}
       <div
-        className={`fixed inset-0 z-40 bg-slate-50/95 dark:bg-black/70 backdrop-blur-2xl transition-all duration-500 md:hidden ${
+        className={`fixed inset-0 z-40 bg-slate-50/95 dark:bg-black/70 transition-all duration-500 md:hidden ${
           open ? "visible opacity-100" : "invisible opacity-0"
         }`}
         onClick={() => setOpen(false)}
@@ -181,7 +181,7 @@ export function Navbar({ onOpenPilot }: NavbarProps) {
               key={l.href}
               href={l.href}
               onClick={(e) => go(e, l.href)}
-              className="font-heading text-[34px] font-semibold tracking-tight text-white transition-all duration-700 [transition-timing-function:var(--lp-ease)]"
+              className="font-heading text-[34px] font-semibold text-white transition-all duration-700 [transition-timing-function:var(--lp-ease)]"
               style={{
                 transitionDelay: `${open ? 80 + i * 60 : 0}ms`,
                 opacity: open ? 1 : 0,

@@ -82,7 +82,7 @@ export function AccountSection() {
             <button type="submit" disabled={savingPw || !cur || !next || !again} className="lp-btn lp-btn-primary !h-10 !px-5 !text-sm disabled:opacity-50">
               {savingPw ? <><Loader2 className="h-4 w-4 animate-spin" /> Updating…</> : "Update password"}
             </button>
-            <button type="button" onClick={() => setShow((v) => !v)} className="flex h-10 items-center gap-2 text-[13px] text-zinc-400 hover:text-white">
+            <button type="button" onClick={() => setShow((v) => !v)} className="flex h-10 items-center gap-2 text-sm text-zinc-400 hover:text-white">
               {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />} {show ? "Hide" : "Show"} passwords
             </button>
           </div>

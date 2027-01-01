@@ -68,7 +68,7 @@ export function StewardFloorView() {
   return (
     <div className="df p-4 sm:p-6 space-y-6 max-w-7xl mx-auto">
       {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-3xl bg-zinc-900 border border-zinc-800 shadow-xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-3xl bg-zinc-900 border border-zinc-800 ">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">
@@ -76,7 +76,7 @@ export function StewardFloorView() {
             </span>
             <span className="text-xs text-zinc-400">· Fast Station Mode</span>
           </div>
-          <h1 className="text-2xl font-black text-white font-heading">
+          <h1 className="text-2xl font-bold text-white font-heading">
             Live Floor Assistance & Table Turnover
           </h1>
           <p className="text-xs text-zinc-400 mt-0.5">
@@ -92,7 +92,7 @@ export function StewardFloorView() {
               onClick={() => setSectionFilter(sec)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 sectionFilter === sec
-                  ? 'bg-emerald-500 text-zinc-950 font-bold shadow-md'
+                  ? 'bg-emerald-500 text-zinc-950 font-bold '
                   : 'text-zinc-400 hover:text-white'
               }`}
             >
@@ -129,7 +129,7 @@ export function StewardFloorView() {
             >
               <span>{cfg.emoji}</span>
               <span>{cfg.label}</span>
-              <span className="opacity-70 font-mono">({count})</span>
+              <span className="opacity-70 tabular-nums">({count})</span>
             </button>
           )
         })}
@@ -147,15 +147,15 @@ export function StewardFloorView() {
           return (
             <div
               key={table.id}
-              className={`rounded-2xl border-2 p-5 flex flex-col justify-between transition-all duration-150 ${cfg.bg} ${cfg.border} shadow-lg`}
+              className={`rounded-2xl border-2 p-5 flex flex-col justify-between transition-all duration-150 ${cfg.bg} ${cfg.border} `}
             >
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
-                    <span className="text-xl font-black font-mono text-white">
+                    <span className="text-xl font-bold tabular-nums text-white">
                       {table.tableNumber}
                     </span>
-                    <span className="text-[10px] text-zinc-500 font-medium">
+                    <span className="text-[13px] text-zinc-500 font-medium">
                       {table.tableNumber.startsWith('OD') ? 'Outdoor' : 'Indoor'}
                     </span>
                   </div>
@@ -171,14 +171,14 @@ export function StewardFloorView() {
                   <div className="p-3 rounded-xl bg-zinc-900/90 border border-zinc-800 text-xs space-y-1.5 my-2">
                     <div className="flex justify-between items-center text-zinc-300">
                       <span className="font-semibold">{activeOrder.items?.length || 0} items ordered</span>
-                      <span className="font-mono font-bold text-emerald-400">
+                      <span className="tabular-nums font-bold text-emerald-400">
                         {inr(activeOrder.totalAmount)}
                       </span>
                     </div>
-                    <div className="text-[11px] text-zinc-400 truncate">
+                    <div className="text-[13px] text-zinc-400 truncate">
                       {activeOrder.items?.map((i) => `${i.quantity}x ${i.name}`).join(', ')}
                     </div>
-                    <div className="flex items-center gap-1 text-[10px] text-amber-400">
+                    <div className="flex items-center gap-1 text-[13px] text-amber-400">
                       <Clock className="w-3 h-3" />
                       <span>Cooking in kitchen</span>
                     </div>
@@ -220,7 +220,7 @@ export function StewardFloorView() {
                   <Button
                     size="sm"
                     onClick={() => updateTableStatus(table.id, 'SERVED')}
-                    className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-950"
+                    className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs  "
                   >
                     <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
                     Mark as Served

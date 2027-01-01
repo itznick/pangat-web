@@ -30,7 +30,7 @@ export function PhoneFrame({
     <div
       className={`relative aspect-[9/18.6] w-[240px] shrink-0 rounded-[2.5rem] bg-gradient-to-b from-zinc-700/70 to-zinc-900 p-[2px] shadow-[0_50px_100px_-20px_rgba(0,0,0,0.9),0_0_0_1px_rgba(255,255,255,0.05)] sm:w-[262px] ${className}`}
     >
-      <div className="relative h-full w-full overflow-hidden rounded-[2.4rem] bg-[#09090b] p-[7px]">
+      <div className="relative h-full w-full overflow-hidden rounded-[2.4rem] bg-surface p-[7px]">
         <div className="relative h-full w-full overflow-hidden rounded-[1.95rem] bg-zinc-950">
           <div className="absolute left-1/2 top-2 z-20 h-[18px] w-[72px] -translate-x-1/2 rounded-full bg-black" />
           {children}
@@ -53,7 +53,7 @@ export function TabletFrame({
     <div
       className={`relative w-full rounded-[1.6rem] bg-gradient-to-b from-zinc-700/60 to-zinc-900 p-[2px] shadow-[0_60px_120px_-30px_rgba(0,0,0,0.95),0_0_0_1px_rgba(255,255,255,0.05)] ${className}`}
     >
-      <div className="rounded-[1.5rem] bg-[#09090b] p-2.5">
+      <div className="rounded-[1.5rem] bg-surface p-2.5">
         <div className="overflow-hidden rounded-[1.1rem] bg-zinc-950">{children}</div>
       </div>
     </div>
@@ -453,7 +453,7 @@ function Ticket({
     <div className={`overflow-hidden rounded-xl border ${c.border} ${c.bg} ${entering ? "lp-slide-in" : ""} ${pulse ? "ring-1 ring-blue-400/30" : ""}`}>
       <div className="flex items-center justify-between border-b border-white/5 px-2.5 py-1.5">
         <div className="flex items-center gap-1.5 whitespace-nowrap">
-          <span className="font-mono text-[9px] text-zinc-400">{id}</span>
+          <span className="tabular-nums text-[9px] text-zinc-400">{id}</span>
           <span className="text-[11px] font-bold text-white">{table}</span>
         </div>
         <span className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-1.5 py-px text-[8px] font-bold ${c.badge}`}>
@@ -471,7 +471,7 @@ function Ticket({
         ))}
       </div>
       <div className="flex items-center justify-between px-2.5 pb-2">
-        <span className="flex items-center gap-1 font-mono text-[9px] text-zinc-400">
+        <span className="flex items-center gap-1 tabular-nums text-[9px] text-zinc-400">
           <Clock className="h-2.5 w-2.5" /> {time}
         </span>
         <span className={`rounded-md px-2 py-1 text-[8.5px] font-bold shadow-md ${c.btn}`}>{c.action}</span>

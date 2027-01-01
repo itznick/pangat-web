@@ -43,7 +43,7 @@ function MenuItemCardBase({ item, isOutOfStock = false, orderingClosed = false, 
           {/* Veg / Non-Veg indicator */}
           <div
             className={cn(
-              "mt-0.5 flex-shrink-0 w-4 h-4 rounded border-2 flex items-center justify-center",
+              "mt-0.5 flex-shrink-0 w-4 h-4 rounded-md border-2 flex items-center justify-center",
               item.isVeg ? "border-emerald-500" : "border-rose-500"
             )}
           >
@@ -58,7 +58,7 @@ function MenuItemCardBase({ item, isOutOfStock = false, orderingClosed = false, 
           <h3 className="min-w-0 flex-1 text-sm font-semibold text-zinc-100 leading-tight break-words">
             {item.name}
             {item.isPopular && (
-              <span className="ml-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[10px] font-bold">
+              <span className="ml-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[13px] font-bold">
                 <Star className="h-2.5 w-2.5 fill-current" />
                 Popular
               </span>
@@ -84,7 +84,7 @@ function MenuItemCardBase({ item, isOutOfStock = false, orderingClosed = false, 
               aria-label={`Add ${item.name} to order`}
               className={cn(
                 "flex min-h-10 min-w-[76px] touch-manipulation items-center justify-center gap-1 px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold",
-                "transition-all duration-200 active:scale-95 hover:bg-emerald-500",
+                "transition-all duration-200 hover:bg-emerald-500",
                 "shadow-md shadow-emerald-600/30",
                 pressed && "scale-95 bg-emerald-700"
               )}

@@ -4,7 +4,7 @@ import type { Order } from "@/types/domain"
 /** Who placed the order, for the owner, manager and cashier (the kitchen never receives this). Not part of the printed bill. */
 export function WhoOrdered({ order }: { order: Order }) {
   if (!order.customerPhone && !order.customerEmail) return null
-  const link = "inline-flex min-h-9 min-w-0 items-center gap-2 text-[13px] font-medium text-zinc-900 underline-offset-2 hover:underline dark:text-zinc-100"
+  const link = "inline-flex min-h-9 min-w-0 items-center gap-2 text-sm font-medium text-zinc-900 underline-offset-2 hover:underline dark:text-zinc-100"
   return (
     <section aria-label="Who ordered" className="mx-5 mt-5 rounded-xl border border-zinc-200 bg-white p-3.5 print:hidden dark:border-zinc-800 dark:bg-zinc-950">
       <h3 className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Who ordered{order.customerName ? `: ${order.customerName}` : ""}</h3>

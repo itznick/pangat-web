@@ -69,7 +69,7 @@ export function RoleGuard({
   // Full page access restriction
   return (
     <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center">
-      <div className="w-14 h-14 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 mb-4 shadow-xl shadow-rose-950">
+      <div className="w-14 h-14 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 mb-4  ">
         <ShieldAlert className="w-7 h-7" />
       </div>
       <h2 className="text-xl font-bold text-zinc-900 dark:text-white mb-2">Access Restricted</h2>
@@ -88,7 +88,7 @@ export function RoleGuard({
         </Button>
         <a
           href={`/kds/${outletSlug}`}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition-colors"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition-colors"
         >
           <UtensilsCrossed className="w-4 h-4" />
           Switch to KDS

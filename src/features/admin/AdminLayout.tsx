@@ -38,7 +38,11 @@ import {
   LifeBuoy,
   MessageSquareText,
   ShieldCheck,
+  Menu as MenuIcon,
+  WifiOff,
 } from "lucide-react"
+import { Banner, ToneShape } from "@/components/ui/status"
+import { Button } from "@/components/ui/button"
 import { useAdminStore } from "@/stores/useAdminStore"
 import { useAuthStore } from "@/stores/useAuthStore"
 import { lazy, Suspense, useState, useEffect, useRef } from "react"
@@ -65,21 +69,21 @@ import { getSocket } from "@/lib/socket"
 const NAV_FEATURE: Record<string, string> = { "/admin/reports": "ANALYTICS", "/admin/inventory": "INVENTORY" }
 
 const OPERATIONS_NAV = [
-  { label: "Dashboard", path: "/admin/dashboard", icon: BarChart3, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
-  { label: "Floor & Tables", path: "/admin/tables", icon: LayoutGrid, roles: ["SUPER_OWNER", "STORE_MANAGER", "STEWARD", "CASHIER"] },
-  { label: "Orders & Settlements", path: "/admin/orders", icon: Receipt, roles: ["SUPER_OWNER", "STORE_MANAGER", "CASHIER"] },
-  { label: "Reports", path: "/admin/reports", icon: LineChart, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
+  { label: "Dashboard", short: "Today", path: "/admin/dashboard", icon: BarChart3, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
+  { label: "Floor & Tables", short: "Tables", path: "/admin/tables", icon: LayoutGrid, roles: ["SUPER_OWNER", "STORE_MANAGER", "STEWARD", "CASHIER"] },
+  { label: "Orders & Settlements", short: "Orders", path: "/admin/orders", icon: Receipt, roles: ["SUPER_OWNER", "STORE_MANAGER", "CASHIER"] },
+  { label: "Reports", short: "Reports", path: "/admin/reports", icon: LineChart, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
 ] as const
 
-const SUPPORT_NAV = { label: "Help & support", path: "/admin/support", icon: LifeBuoy, roles: ["SUPER_OWNER", "STORE_MANAGER"] } as const
+const SUPPORT_NAV = { label: "Help & support", short: "Help", path: "/admin/support", icon: LifeBuoy, roles: ["SUPER_OWNER", "STORE_MANAGER"] } as const
 
 const MANAGEMENT_NAV = [
-  { label: "Menu & Modifiers", path: "/admin/menu", icon: UtensilsCrossed, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
-  { label: "Inventory & Recipes", path: "/admin/inventory", icon: Boxes, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
-  { label: "Feedback & Ratings", path: "/admin/feedback", icon: Star, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
+  { label: "Menu & Modifiers", short: "Menu", path: "/admin/menu", icon: UtensilsCrossed, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
+  { label: "Inventory & Recipes", short: "Stock", path: "/admin/inventory", icon: Boxes, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
+  { label: "Feedback & Ratings", short: "Ratings", path: "/admin/feedback", icon: Star, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
   SUPPORT_NAV,
   // T-066: Settings (team, hours, payments, tax) had no sidebar entry, only the profile menu
-  { label: "Settings", path: "/admin/settings", icon: Settings, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
+  { label: "Settings", short: "Settings", path: "/admin/settings", icon: Settings, roles: ["SUPER_OWNER", "STORE_MANAGER"] },
 ] as const
 
 /** The Pangat team opens an outlet's console as its owner would see it; only the support desk is the restaurant's alone (the API refuses it) */
@@ -227,6 +231,7 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
                   <SidebarMenuButton
                     isActive={isActive}
                     tooltip={item.label}
+                    short={item.short}
                     href={item.path}
                     onClick={() => {
                       navigate(item.path)
@@ -238,10 +243,10 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
                       <>
                         <span className="truncate flex-1 text-left">{item.label}</span>
                         {NAV_FEATURE[item.path] && billing.isLocked(NAV_FEATURE[item.path]) && (
-                          <Lock className="h-3 w-3 shrink-0 text-amber-300" aria-label="Not included in your plan" />
+                          <Lock className="!h-4 !w-4 shrink-0" aria-label="Not included in your plan" />
                         )}
                         {badgeFor(item.path) > 0 && (
-                          <span className="min-w-5 rounded-full bg-emerald-400/15 px-1.5 py-0.5 text-center text-[11px] font-semibold tabular-nums text-emerald-300">
+                          <span className="min-w-6 rounded-full bg-haldi px-1.5 py-0.5 text-center text-[13px] font-semibold tabular-nums leading-4 text-on-haldi">
                             {badgeFor(item.path)}
                           </span>
                         )}
@@ -265,6 +270,7 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
                   <SidebarMenuButton
                     isActive={isActive}
                     tooltip={item.label}
+                    short={item.short}
                     href={item.path}
                     onClick={() => {
                       navigate(item.path)
@@ -276,10 +282,10 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
                       <>
                         <span className="truncate flex-1 text-left">{item.label}</span>
                         {NAV_FEATURE[item.path] && billing.isLocked(NAV_FEATURE[item.path]) && (
-                          <Lock className="h-3 w-3 shrink-0 text-amber-300" aria-label="Not included in your plan" />
+                          <Lock className="!h-4 !w-4 shrink-0" aria-label="Not included in your plan" />
                         )}
                         {badgeFor(item.path) > 0 && (
-                          <span className="min-w-5 rounded-full bg-emerald-400/15 px-1.5 py-0.5 text-center text-[11px] font-semibold tabular-nums text-emerald-300">
+                          <span className="min-w-6 rounded-full bg-haldi px-1.5 py-0.5 text-center text-[13px] font-semibold tabular-nums leading-4 text-on-haldi">
                             {badgeFor(item.path)}
                           </span>
                         )}
@@ -299,15 +305,16 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
             <SidebarMenuItem>
               <SidebarMenuButton
                 tooltip="Kitchen Display (KDS)"
+                short="Kitchen"
                 href={`/kds/${currentOutlet?.slug || "main"}`}
                 target="_blank"
               >
-                <MonitorSpeaker className="h-4 w-4 flex-shrink-0 text-amber-500 dark:text-amber-400" />
+                <MonitorSpeaker className="h-5 w-5 flex-shrink-0" />
                 {!collapsed && (
                   <span className="truncate flex items-center justify-between w-full">
                     <span>Kitchen KDS</span>
-                    {billing.isLocked("KDS") && <Lock className="h-3 w-3 shrink-0 text-amber-300" aria-label="Not included in your plan" />}
-                    <ExternalLink className="h-3 w-3 opacity-60 ml-1 text-zinc-400" />
+                    {billing.isLocked("KDS") && <Lock className="!h-4 !w-4 shrink-0" aria-label="Not included in your plan" />}
+                    <ExternalLink className="ml-1 !h-4 !w-4 opacity-70" />
                   </span>
                 )}
               </SidebarMenuButton>
@@ -317,14 +324,15 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
             <SidebarMenuItem>
               <SidebarMenuButton
                 tooltip="Guest menu preview"
+                short="Preview"
                 href={guestMenuPath(currentOutlet.slug, sampleTable.qrToken ? sampleTable.tableNumber : null, sampleTable.qrToken)}
                 target="_blank"
               >
-                <Smartphone className="h-4 w-4 flex-shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <Smartphone className="h-5 w-5 flex-shrink-0" />
                 {!collapsed && (
                   <span className="truncate flex items-center justify-between w-full">
                     <span>Guest menu preview</span>
-                    <ExternalLink className="h-3 w-3 opacity-60 ml-1 text-zinc-400" />
+                    <ExternalLink className="ml-1 !h-4 !w-4 opacity-70" />
                   </span>
                 )}
               </SidebarMenuButton>
@@ -340,17 +348,17 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
           <button
             type="button"
             onClick={() => setBilling(true)}
-            className="group mb-2 flex w-full items-center gap-3 rounded-xl border border-slate-900/[0.07] dark:border-white/[0.07] bg-slate-900/[0.03] dark:bg-white/[0.03] p-2.5 text-left transition-colors hover:border-slate-900/15 dark:hover:border-white/15 hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.06]"
+            className="group mb-2 flex w-full items-center gap-3 rounded-[20px] bg-surface-low p-3 text-left hover:bg-surface-high"
           >
-            <span className={cn("h-2 w-2 shrink-0 rounded-full", STATUS_META[billing.status].tone === "good" ? "bg-emerald-400" : STATUS_META[billing.status].tone === "bad" ? "bg-rose-400" : "bg-amber-300")} />
+            <ToneShape tone={STATUS_META[billing.status].tone === "good" ? "good" : STATUS_META[billing.status].tone === "bad" ? "stop" : "care"} className="h-7 w-7" />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[12.5px] font-medium text-slate-900 dark:text-white">{billing.plan.name}</span>
-              <span className="block truncate text-[11px] text-slate-500 dark:text-zinc-500">
+              <span className="block truncate text-sm font-semibold text-ink">{billing.plan.name}</span>
+              <span className="block truncate text-sm text-ink-2">
                 {STATUS_META[billing.status].label}
                 {billing.daysLeft !== null && billing.status === "TRIAL" ? ` · ${billing.daysLeft}d left` : ""}
               </span>
             </span>
-            <span className="text-[11px] text-slate-500 dark:text-zinc-500 transition-colors group-hover:text-emerald-600 dark:group-hover:text-emerald-300">Manage</span>
+            <span className="text-sm font-semibold text-leaf">Manage</span>
           </button>
         )}
         <UserMenu
@@ -365,6 +373,41 @@ function AdminSidebarContent({ onOpenAddOutlet }: { onOpenAddOutlet: () => void 
   )
 }
 
+/** Phones: the pages used all day sit under the thumb; everything else is behind "More". */
+function BottomBar() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const { isMobile, mobileOpen, toggleMobile } = useSidebar()
+  const role = useAuthStore((s) => s.user?.role)
+  const openOrders = useAdminStore((s) => s.activeOrders.filter((o) => o.orderStatus !== "COMPLETED" && o.orderStatus !== "CANCELLED").length)
+  if (!isMobile) return null
+  const items = ["/admin/dashboard", "/admin/orders", "/admin/tables", "/admin/menu"]
+    .map((p) => [...OPERATIONS_NAV, ...MANAGEMENT_NAV].find((n) => n.path === p)!)
+    .filter((n) => canSeeNav(n, role))
+  const cls = "flex min-h-[54px] min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 text-[13px] font-medium leading-4"
+  const pill = (on: boolean) => cn("relative flex h-8 w-14 items-center justify-center rounded-full transition-colors", on && "bg-mist text-on-mist")
+  return (
+    <nav aria-label="Main pages" data-bottom-bar className="flex shrink-0 border-t border-line bg-surface-mid px-1 pb-[calc(6px+env(safe-area-inset-bottom))] pt-1.5">
+      {items.map((n) => {
+        const on = location.pathname === n.path
+        return (
+          <a key={n.path} href={n.path} aria-current={on ? "page" : undefined} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); navigate(n.path) }} className={cn(cls, on ? "font-semibold text-ink" : "text-ink-2")}>
+            <span className={pill(on)}>
+              <n.icon className="h-[22px] w-[22px]" />
+              {n.path === "/admin/orders" && openOrders > 0 && <span className="absolute -right-0.5 -top-1 min-w-5 rounded-full bg-haldi px-1 text-center text-[13px] font-semibold leading-5 text-on-haldi">{openOrders}</span>}
+            </span>
+            {n.short}
+          </a>
+        )
+      })}
+      <button type="button" onClick={toggleMobile} aria-expanded={mobileOpen} className={cn(cls, "text-ink-2")}>
+        <span className={pill(mobileOpen)}><MenuIcon className="h-[22px] w-[22px]" /></span>
+        More
+      </button>
+    </nav>
+  )
+}
+
 /** Persistent, honest status line when the trial/plan is ending or has lapsed. */
 function SubscriptionBanner({ onManage }: { onManage: () => void }) {
   const b = useBilling()
@@ -374,17 +417,18 @@ function SubscriptionBanner({ onManage }: { onManage: () => void }) {
   const warn = b.status === "GRACE_PERIOD" || b.status === "PAST_DUE" || (b.status === "TRIAL" && b.daysLeft !== null && b.daysLeft <= 3 && b.daysLeft >= 0)
   if (!lapsed && !warn) return null
   return (
-    <div role="status" className={cn("flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-2.5 text-[13px]", lapsed ? "border-rose-500/30 bg-rose-500/10 text-rose-900 dark:text-rose-100" : "border-amber-300/25 bg-amber-300/10 text-amber-900 dark:text-amber-100")}>
-      <span>
+    <div className="px-3 pb-3 sm:px-4">
+      <Banner
+        tone={lapsed ? "stop" : "care"}
+        title={lapsed ? "Your subscription has ended" : b.status === "TRIAL" ? `Your free trial ends in ${b.daysLeft} day${b.daysLeft === 1 ? "" : "s"}` : "Your payment is overdue"}
+        actions={<Button size="sm" onClick={onManage}>{lapsed ? "Renew now" : "View plans"}</Button>}
+      >
         {lapsed
-          ? "Your subscription has ended: guests can’t place new orders and editing is paused. Existing orders can still be settled."
+          ? "Guests can’t place new orders and editing is paused. Existing orders can still be settled."
           : b.status === "TRIAL"
-            ? `Your free trial ends in ${b.daysLeft} day${b.daysLeft === 1 ? "" : "s"}.`
-            : "Your payment is overdue. Everything keeps working during the grace period."}
-      </span>
-      <button type="button" onClick={onManage} className="h-9 shrink-0 rounded-lg border border-current/30 px-3 font-medium hover:bg-slate-900/10 dark:hover:bg-white/10">
-        {lapsed ? "Renew now" : "View plans"}
-      </button>
+            ? "Nothing is charged by itself. Pick a plan to keep taking orders."
+            : "Everything keeps working during the grace period."}
+      </Banner>
     </div>
   )
 }
@@ -393,8 +437,10 @@ function LiveConnectionBanner() {
   const connStatus = useConnectionStore((s) => s.status)
   if (connStatus !== "offline" && connStatus !== "reconnecting") return null
   return (
-    <div role="alert" data-testid="admin-offline-banner" className="mb-3 rounded-xl border border-amber-500/40 bg-amber-100 dark:bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-900 dark:text-amber-200">
-      {connStatus === "offline" ? "No internet." : "Lost the live connection."} New orders and payments may not show here until it returns. This page refreshes by itself.
+    <div className="px-3 pb-3 sm:px-4">
+      <Banner tone="care" icon={WifiOff} role="alert" data-testid="admin-offline-banner" title={connStatus === "offline" ? "No internet." : "Lost the live connection."}>
+        New orders and payments may not show here until it returns. This page refreshes by itself.
+      </Banner>
     </div>
   )
 }
@@ -621,10 +667,10 @@ export function AdminLayout() {
   // still resolving only while there really are no outlets yet
   if (isResolvingOutlets && (!outlets || outlets.length === 0)) {
     return (
-      <div className="min-h-dvh bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white flex items-center justify-center">
+      <div className="min-h-dvh bg-surface text-ink flex items-center justify-center">
         <div className="flex items-center gap-2.5 text-zinc-400 text-sm">
           <Loader2 className="w-5 h-5 animate-spin text-emerald-500" />
-          <span>Synchronizing restaurant operations...</span>
+          <span>Loading your restaurant…</span>
         </div>
       </div>
     )
@@ -650,7 +696,7 @@ export function AdminLayout() {
 
         {/* Impersonation Error Alert */}
         {isPlatformSuperAdmin && impersonationError && (
-          <div className="bg-rose-500/15 border-b border-rose-500/30 text-rose-300 px-4 py-2.5 text-xs font-semibold flex items-center justify-between">
+          <div className="bg-kokum-soft text-on-kokum-soft px-4 py-2.5 text-sm font-semibold flex items-center justify-between">
             <span>{impersonationError}</span>
             <button
               type="button"
@@ -658,7 +704,7 @@ export function AdminLayout() {
                 setImpersonationError(null)
                 navigate('/super-admin')
               }}
-              className="text-xs underline hover:text-slate-900 dark:hover:text-white"
+              className="min-h-11 underline"
             >
               Return to Super Admin
             </button>
@@ -666,9 +712,9 @@ export function AdminLayout() {
         )}
         {/* Impersonation Banner for Super-Admin */}
         {isPlatformSuperAdmin && impersonatingOutlet && (
-          <div className="sticky top-0 z-50 bg-amber-400 text-zinc-950 px-4 py-2.5 text-xs font-semibold flex flex-wrap items-center justify-between gap-2 border-b border-amber-500 shadow-md">
+          <div className="sticky top-0 z-50 flex flex-wrap items-center justify-between gap-2 bg-haldi px-4 py-2 text-[15px] font-medium text-on-haldi">
             <div className="flex items-center gap-2.5">
-              <span className="font-bold text-[10px] bg-black text-white px-2 py-0.5 rounded uppercase tracking-wider font-mono">
+              <span className="rounded-full bg-night px-3 py-1 text-sm font-semibold text-on-night">
                 Super-Admin Impersonation Mode
               </span>
               <span>
@@ -681,7 +727,7 @@ export function AdminLayout() {
             <button
               type="button"
               onClick={handleExitImpersonation}
-              className="px-3 py-1 bg-black text-white hover:bg-zinc-800 rounded-md text-[11px] font-bold transition-colors cursor-pointer"
+              className="min-h-11 cursor-pointer rounded-full bg-night px-5 text-[15px] font-semibold text-on-night"
             >
               Exit Impersonation
             </button>
@@ -690,18 +736,18 @@ export function AdminLayout() {
 
         {/* Guided banner if brand has no outlets configured yet */}
         {(!outlets || outlets.length === 0) && !isPlatformSuperAdmin && (
-          <div className="bg-emerald-500/10 dark:bg-emerald-950/60 border-b border-emerald-500/20 px-4 py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-emerald-900 dark:text-emerald-200">
+          <div className="mx-3 mb-3 flex flex-col items-start justify-between gap-3 rounded-[20px] bg-mist px-4 py-3 text-[15px] text-on-mist sm:mx-4 sm:flex-row sm:items-center">
             <div className="flex items-center gap-2.5">
               <PangatLogo size="sm" className="shrink-0" />
               <div>
-                <p className="font-bold text-zinc-900 dark:text-white">{outletsFailed ? "Your outlets could not be loaded" : "Welcome to Pangat Hospitality!"}</p>
-                <p className="text-[11px] text-zinc-600 dark:text-emerald-300/80">{outletsFailed ? "Nothing has been deleted. Check your connection and try again." : "No outlet has been set up yet. Add your first one to print table QR codes and take orders."}</p>
+                <p className="font-semibold">{outletsFailed ? "Your outlets could not be loaded" : "Welcome to Pangat Hospitality!"}</p>
+                <p className="">{outletsFailed ? "Nothing has been deleted. Check your connection and try again." : "No outlet has been set up yet. Add your first one to print table QR codes and take orders."}</p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => (outletsFailed ? window.location.reload() : setAddOutletOpen(true))}
-              className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl transition-all cursor-pointer shadow-sm shrink-0 flex items-center gap-1.5"
+              className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-leaf px-5 font-semibold text-on-leaf"
             >
               {!outletsFailed && <Plus className="w-3.5 h-3.5" />}
               <span>{outletsFailed ? "Try again" : "Set up your outlet"}</span>
@@ -714,6 +760,7 @@ export function AdminLayout() {
           {/* a page's half-typed form, filters and open drawers belong to one outlet: start it afresh for another */}
           <Outlet key={currentOutlet?.id} />
         </div>
+        <BottomBar />
       </SidebarInset>
 
       <ConsoleOverlays items={commandItems} goTo={goTo} shortcutRows={shortcutRows} />

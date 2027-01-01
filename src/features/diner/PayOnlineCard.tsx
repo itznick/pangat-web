@@ -55,9 +55,9 @@ export function PayOnlineCard({ orderId, token, total, onPaid }: { orderId: stri
 
   const busy = phase === "paying" || phase === "confirming"
   return (
-    <div className="bg-sky-950/20 border border-sky-500/40 rounded-2xl p-4 space-y-3 shadow-lg" role="group" aria-label="Pay online">
+    <div className="bg-sky-950/20 border border-sky-500/40 rounded-2xl p-4 space-y-3 " role="group" aria-label="Pay online">
       <div className="flex items-start justify-between gap-2">
-        <span className="text-xs font-bold text-sky-300 uppercase tracking-wider">Pay online</span>
+        <span className="text-xs font-bold text-sky-300">Pay online</span>
         <span className="text-xs font-bold text-sky-300 bg-sky-400/10 px-2.5 py-0.5 rounded-full border border-sky-400/20">₹{total.toFixed(2)}</span>
       </div>
       <p className="text-xs text-zinc-400 leading-relaxed">Pay now with UPI, card or netbanking. Your order is marked paid as soon as the payment is confirmed.</p>
@@ -66,11 +66,11 @@ export function PayOnlineCard({ orderId, token, total, onPaid }: { orderId: stri
       <button
         onClick={() => void pay()}
         disabled={busy || phase === "waiting"}
-        className="w-full h-11 rounded-xl bg-gradient-to-r from-sky-600 to-sky-500 hover:from-sky-500 hover:to-sky-400 disabled:opacity-60 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-sky-600/20 border border-sky-500/50 transition-all active:scale-[0.98]"
+        className="w-full h-11 rounded-xl bg-leaf text-on-leaf disabled:opacity-60 font-bold text-xs flex items-center justify-center gap-1.5 border border-sky-500/50 transition-all "
       >
         {busy ? <><Loader2 className="h-4 w-4 animate-spin" /> {phase === "paying" ? "Opening payment…" : "Confirming your payment…"}</> : <>Pay ₹{total.toFixed(2)} securely</>}
       </button>
-      <p className="flex items-center justify-center gap-1.5 text-[11px] text-zinc-500"><ShieldCheck className="h-3.5 w-3.5" /> Secure payment by Razorpay. The restaurant never sees your card or UPI details.</p>
+      <p className="flex items-center justify-center gap-1.5 text-[13px] text-zinc-500"><ShieldCheck className="h-3.5 w-3.5" /> Secure payment by Razorpay. The restaurant never sees your card or UPI details.</p>
     </div>
   )
 }

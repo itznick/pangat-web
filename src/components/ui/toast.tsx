@@ -1,5 +1,6 @@
 import { create } from "zustand"
-import { AlertCircle, CheckCircle2, Info, X } from "lucide-react"
+import { X } from "lucide-react"
+import { ToneShape, type StatusTone } from "./status"
 import { cn } from "@/lib/utils"
 
 type Kind = "success" | "error" | "info"
@@ -35,12 +36,7 @@ export const toast = {
   info: (m: string) => useToastStore.getState().push("info", m),
 }
 
-const ICON = { success: CheckCircle2, error: AlertCircle, info: Info } as const
-const TONE: Record<Kind, string> = {
-  success: "border-emerald-400/30 bg-emerald-950/90 text-emerald-100",
-  error: "border-rose-400/30 bg-rose-950/90 text-rose-100",
-  info: "border-sky-400/30 bg-zinc-900/95 text-zinc-100",
-}
+const TONE: Record<Kind, StatusTone> = { success: "good", error: "stop", info: "hand" }
 
 /** Mount once near the app root. Announced politely to screen readers; sits above bottom bars on phones. */
 export function Toaster() {
@@ -49,23 +45,21 @@ export function Toaster() {
   return (
     <div
       aria-live="polite"
-      className="df pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[200] flex flex-col items-center gap-2 px-3 sm:items-end sm:px-5"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom)+var(--bottom-bar,0px))] z-[200] flex flex-col items-center gap-2 px-3 sm:items-end sm:px-5"
     >
       {items.map((t) => {
-        const Icon = ICON[t.kind]
         return (
           <div
             key={t.id}
             role={t.kind === "error" ? "alert" : "status"}
             className={cn(
-              "pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border px-4 py-3 text-[13.5px] shadow-2xl backdrop-blur-xl animate-in slide-in-from-bottom-2 fade-in duration-200",
-              TONE[t.kind]
+              "pointer-events-auto flex min-h-14 w-full max-w-[440px] items-center gap-3 rounded-2xl bg-night py-2 pl-4 pr-2 text-[15px] leading-[22px] text-on-night shadow-[var(--float)] animate-in slide-in-from-bottom-2 fade-in duration-200"
             )}
           >
-            <Icon className="mt-0.5 h-4 w-4 shrink-0" />
-            <p className="min-w-0 flex-1 leading-snug">{t.message}</p>
-            <button type="button" onClick={() => dismiss(t.id)} aria-label="Dismiss" className="-mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-md opacity-70 hover:opacity-100">
-              <X className="h-3.5 w-3.5" />
+            <ToneShape tone={TONE[t.kind]} className="h-7 w-7" />
+            <p className="min-w-0 flex-1 ">{t.message}</p>
+            <button type="button" onClick={() => dismiss(t.id)} aria-label="Dismiss" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-on-night hover:bg-white/10">
+              <X className="h-5 w-5" />
             </button>
           </div>
         )

@@ -131,7 +131,7 @@ export function VerifyGuestSheet({ open, onClose, restaurantSlug, restaurantName
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <DrawerTitle className="text-lg font-bold">{step === "code" ? "Enter the code" : "One quick check"}</DrawerTitle>
-            <p className="mt-1 text-[13px] leading-snug text-zinc-400">
+            <p className="mt-1 text-sm leading-snug text-zinc-400">
               {step === "code" ? (
                 <>We emailed a 6-digit code to <span className="break-all font-semibold text-zinc-200">{cleanEmail}</span>. Your order goes to the kitchen as soon as you enter it.</>
               ) : (
@@ -139,7 +139,7 @@ export function VerifyGuestSheet({ open, onClose, restaurantSlug, restaurantName
               )}
             </p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close and go back to checkout" className="-mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200">
+          <button type="button" onClick={onClose} aria-label="Close and go back to checkout" className="-mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -157,7 +157,7 @@ export function VerifyGuestSheet({ open, onClose, restaurantSlug, restaurantName
           {step === "details" ? (
             <>
               <div>
-                <label htmlFor="vg-mobile" className="mb-1.5 block text-[13px] font-semibold text-zinc-300">Mobile number</label>
+                <label htmlFor="vg-mobile" className="mb-1.5 block text-sm font-semibold text-zinc-300">Mobile number</label>
                 <div className="relative">
                   <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-base font-semibold text-zinc-400">+91</span>
                   <input ref={phoneRef} id="vg-mobile" type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="10-digit number" value={phone} onChange={(e) => setPhone(mobileDigits(e.target.value))} aria-invalid={tried && !phoneOk} aria-describedby={tried && !phoneOk ? "vg-mobile-error" : undefined} className={cn(field, "pl-14", tried && !phoneOk ? fieldBad : fieldOk)} />
@@ -165,7 +165,7 @@ export function VerifyGuestSheet({ open, onClose, restaurantSlug, restaurantName
                 {tried && !phoneOk && <p id="vg-mobile-error" className="mt-1.5 text-xs text-rose-400">Enter your 10-digit mobile number.</p>}
               </div>
               <div>
-                <label htmlFor="vg-email" className="mb-1.5 block text-[13px] font-semibold text-zinc-300">Email</label>
+                <label htmlFor="vg-email" className="mb-1.5 block text-sm font-semibold text-zinc-300">Email</label>
                 <input id="vg-email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={180} placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={tried && !emailOk} aria-describedby={tried && !emailOk ? "vg-email-error" : undefined} className={cn(field, tried && !emailOk ? fieldBad : fieldOk)} />
                 {tried && !emailOk && <p id="vg-email-error" className="mt-1.5 text-xs text-rose-400">Enter an email address you can open now. The code goes there.</p>}
               </div>
@@ -195,10 +195,10 @@ export function VerifyGuestSheet({ open, onClose, restaurantSlug, restaurantName
                     if (v.length === 6) void confirm(v)
                   }}
                   aria-invalid={Boolean(error)}
-                  className={cn(field, "h-16 pl-[calc(1rem+0.4em)] text-center font-mono text-3xl font-semibold tracking-[0.4em] disabled:opacity-60", error ? fieldBad : fieldOk)}
+                  className={cn(field, "h-16 pl-[calc(1rem+0.4em)] text-center tabular-nums text-3xl font-semibold disabled:opacity-60", error ? fieldBad : fieldOk)}
                 />
               </div>
-              <p className="text-[13px] leading-relaxed text-zinc-400">
+              <p className="text-sm leading-relaxed text-zinc-400">
                 Nothing yet? It can take a minute. Check your spam folder too.{" "}
                 {wait > 0 ? (
                   <span className="whitespace-nowrap text-zinc-500">New code in {wait}s</span>
@@ -206,7 +206,7 @@ export function VerifyGuestSheet({ open, onClose, restaurantSlug, restaurantName
                   <button type="button" onClick={() => void send()} disabled={working} className="min-h-10 font-semibold text-emerald-400 underline underline-offset-2 disabled:opacity-50">Send a new code</button>
                 )}
               </p>
-              <button type="button" onClick={changeDetails} disabled={working} className="-ml-1 inline-flex min-h-10 items-center gap-1.5 px-1 text-[13px] font-semibold text-zinc-300 hover:text-zinc-100 disabled:opacity-50">
+              <button type="button" onClick={changeDetails} disabled={working} className="-ml-1 inline-flex min-h-10 items-center gap-1.5 px-1 text-sm font-semibold text-zinc-300 hover:text-zinc-100 disabled:opacity-50">
                 <ArrowLeft className="h-3.5 w-3.5" /> Change number or email
               </button>
             </>
@@ -215,7 +215,7 @@ export function VerifyGuestSheet({ open, onClose, restaurantSlug, restaurantName
 
         <DrawerFooter className="shrink-0 space-y-2.5 border-t border-zinc-800/80 pt-3 pb-6 sm:pb-4">
           {error && (
-            <p role="alert" className="flex items-start gap-2 rounded-xl border border-rose-500/50 bg-rose-950/40 p-3 text-[13px] leading-snug text-rose-200">
+            <p role="alert" className="flex items-start gap-2 rounded-xl border border-rose-500/50 bg-rose-950/40 p-3 text-sm leading-snug text-rose-200">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
               <span className="min-w-0 break-words">{error}</span>
             </p>

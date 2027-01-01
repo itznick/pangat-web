@@ -44,7 +44,7 @@ export function Pricing({ onOpenPilot }: PricingProps) {
           </Reveal>
 
           <Reveal delay={200} className="mt-9 flex justify-center">
-            <div role="group" aria-label="Billing period" className="inline-flex rounded-full border border-white/10 bg-white/[0.04] p-1 text-[13px]">
+            <div role="group" aria-label="Billing period" className="inline-flex rounded-full border border-white/10 bg-white/[0.04] p-1 text-sm">
               {([
                 ["MONTHLY", "Monthly"],
                 ["YEARLY", "Annual · 2 months free"],
@@ -73,7 +73,7 @@ export function Pricing({ onOpenPilot }: PricingProps) {
           ))}
         </ul>
 
-        <div className="mx-auto mt-10 max-w-[46rem] space-y-2 text-center text-[13px] leading-relaxed text-zinc-500">
+        <div className="mx-auto mt-10 max-w-[46rem] space-y-2 text-center text-sm leading-relaxed text-zinc-500">
           <p>{GST_NOTE}</p>
           <p>{TRIAL_NOTE}</p>
           {yearly && <p>Annual plans are billed once a year at exactly ten times the monthly price.</p>}
@@ -95,18 +95,18 @@ function PlanCard({ plan, yearly, onOpenPilot }: { plan: LandingPlan; yearly: bo
       className={`lp-glass relative flex w-full flex-col rounded-[1.75rem] p-6 sm:p-7 ${popular ? "ring-1 ring-emerald-400/40" : ""}`}
     >
       {popular && (
-        <span className="absolute -top-3 left-6 rounded-full bg-emerald-400 px-3 py-0.5 text-[11px] font-semibold text-zinc-950">Most restaurants start here</span>
+        <span className="absolute -top-3 left-6 rounded-full bg-emerald-400 px-3 py-0.5 text-[13px] font-semibold text-zinc-950">Most restaurants start here</span>
       )}
       <h3 id={`plan-${plan.key}`} className="font-heading text-xl font-semibold text-white">{plan.name}</h3>
-      <p className="mt-1 min-h-[2.75rem] text-[13px] leading-snug text-zinc-400">{plan.audience}</p>
+      <p className="mt-1 min-h-[2.75rem] text-sm leading-snug text-zinc-400">{plan.audience}</p>
 
       <p className="mt-5 flex flex-wrap items-baseline gap-x-1.5">
         {/* every card reserves this line so prices and limits line up across the row */}
-        <span className={`block w-full text-[13px] leading-5 ${plan.enquiry ? "text-zinc-400" : "invisible"}`} aria-hidden={!plan.enquiry}>{plan.enquiry ? "Starting at" : "·"}</span>
+        <span className={`block w-full text-sm leading-5 ${plan.enquiry ? "text-zinc-400" : "invisible"}`} aria-hidden={!plan.enquiry}>{plan.enquiry ? "Starting at" : "·"}</span>
         <span className="lp-display lp-grad-text text-[2.6rem] leading-none tabular-nums">{inr(price)}</span>
-        <span className="text-[14px] text-zinc-400">/ {yearly ? "year" : "month"}</span>
+        <span className="text-[15px] text-zinc-400">/ {yearly ? "year" : "month"}</span>
       </p>
-      <p className="mt-1.5 min-h-[1.25rem] text-[12px] text-zinc-500">
+      <p className="mt-1.5 min-h-[1.25rem] text-[13px] text-zinc-500">
         {yearly ? <span className="text-emerald-300">Save {inr(saving)} · two months free</span> : "+ GST"}
         {yearly && <span className="text-zinc-500"> · + GST</span>}
       </p>
@@ -119,21 +119,21 @@ function PlanCard({ plan, yearly, onOpenPilot }: { plan: LandingPlan; yearly: bo
         ] as const).map(([k, v]) => (
           <div key={k} className="rounded-xl bg-white/[0.05] px-1 py-2.5">
             <dd className="text-[1.05rem] font-semibold tabular-nums text-white">{v}</dd>
-            <dt className="text-[10.5px] leading-tight text-zinc-400">{k}</dt>
+            <dt className="text-[13px] leading-tight text-zinc-400">{k}</dt>
           </div>
         ))}
       </dl>
 
       <ul className="mt-6 flex-1 space-y-3">
         {plan.includes.map((f) => (
-          <li key={f} className="flex items-start gap-2.5 text-[13.5px] leading-snug text-zinc-200">
+          <li key={f} className="flex items-start gap-2.5 text-sm leading-snug text-zinc-200">
             <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white/[0.08]">
               <Check className="h-2.5 w-2.5 text-emerald-300" strokeWidth={3.5} />
             </span>
             {f}
           </li>
         ))}
-        <li className="flex items-start gap-2.5 text-[13.5px] leading-snug text-zinc-400">
+        <li className="flex items-start gap-2.5 text-sm leading-snug text-zinc-400">
           <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white/[0.05]">
             <Check className="h-2.5 w-2.5 text-zinc-400" strokeWidth={3.5} />
           </span>
@@ -160,13 +160,13 @@ function Founding10({ onOpenPilot }: { onOpenPilot: (intent?: PilotIntent) => vo
       <h3 className="font-heading text-2xl font-semibold text-white">{FOUNDING_10.intro}</h3>
       <ul className="mt-6 grid gap-3 sm:grid-cols-2">
         {FOUNDING_10.perks.map((p) => (
-          <li key={p} className="flex items-start gap-2.5 text-[14px] leading-snug text-zinc-200">
+          <li key={p} className="flex items-start gap-2.5 text-[15px] leading-snug text-zinc-200">
             <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" strokeWidth={3} />
             {p}
           </li>
         ))}
       </ul>
-      <p className="mt-6 text-[12.5px] leading-relaxed text-zinc-500">{FOUNDING_10.fineprint}</p>
+      <p className="mt-6 text-[13px] leading-relaxed text-zinc-500">{FOUNDING_10.fineprint}</p>
       <button type="button" onClick={() => onOpenPilot({ kind: "trial", plan: "Founding 10" })} className="lp-btn lp-btn-primary mt-6">
         Apply for Founding 10 <ArrowRight className="lp-arrow h-4 w-4" />
       </button>

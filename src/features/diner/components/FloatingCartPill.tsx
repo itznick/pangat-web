@@ -26,7 +26,7 @@ export function FloatingCartPill({ onViewOrder, gstPercentage = 5, serviceCharge
           "bg-emerald-600 rounded-2xl px-4 py-3.5",
           "shadow-2xl shadow-emerald-600/40",
           "border border-emerald-500/50",
-          "transition-all duration-200 active:scale-[0.98] hover:bg-emerald-500",
+          "transition-all duration-200 hover:bg-emerald-500",
           "animate-in slide-in-from-bottom-4 touch-manipulation"
         )}
       >

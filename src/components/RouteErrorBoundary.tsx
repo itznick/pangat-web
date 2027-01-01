@@ -26,7 +26,7 @@ export function RouteErrorBoundary() {
 
   return (
     <div className="df min-h-dvh bg-zinc-950 flex flex-col items-center justify-center p-6 text-center select-none">
-      <div className="w-16 h-16 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mb-4 shadow-xl shadow-rose-500/5">
+      <div className="w-16 h-16 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mb-4  ">
         <ShieldAlert className="h-8 w-8 text-rose-400" />
       </div>
 
@@ -35,11 +35,11 @@ export function RouteErrorBoundary() {
 
       {stack && (
         <div className="w-full max-w-2xl text-left mb-6">
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-zinc-900 border border-b-0 border-zinc-800 rounded-t-xl text-xs font-mono text-zinc-400">
+          <div className="flex items-center gap-2 px-3 py-1.5 bg-zinc-900 border border-b-0 border-zinc-800 rounded-t-xl text-xs tabular-nums text-zinc-400">
             <AlertCircle className="h-3.5 w-3.5 text-amber-400" />
             Stack trace details
           </div>
-          <pre className="max-h-48 overflow-auto text-xs bg-zinc-900/90 border border-zinc-800 text-zinc-400 p-4 rounded-b-xl font-mono whitespace-pre-wrap selection:bg-rose-500/30">
+          <pre className="max-h-48 overflow-auto text-xs bg-zinc-900/90 border border-zinc-800 text-zinc-400 p-4 rounded-b-xl tabular-nums whitespace-pre-wrap selection:bg-rose-500/30">
             {stack}
           </pre>
         </div>
@@ -48,7 +48,7 @@ export function RouteErrorBoundary() {
       <div className="flex items-center gap-3">
         <Button
           onClick={() => window.location.reload()}
-          className="gap-2 bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20"
+          className="gap-2 bg-emerald-600 hover:bg-emerald-500 text-white  "
         >
           <RefreshCw className="h-4 w-4" />
           Reload

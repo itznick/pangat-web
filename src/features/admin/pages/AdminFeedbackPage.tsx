@@ -129,17 +129,17 @@ export function AdminFeedbackPage() {
         title="Feedback & ratings"
         actions={
           <>
-          <div className="flex rounded-full border border-white/10 bg-white/[0.04] p-1 text-[13px]" role="group" aria-label="Time range">
+          <div className="flex rounded-full border border-white/10 bg-white/[0.04] p-1 text-sm" role="group" aria-label="Time range">
             {(["7d", "30d", "all"] as const).map((r) => (
               <button key={r} onClick={() => setRange(r)} aria-pressed={range === r} className={cn("rounded-full px-3.5 py-1.5 transition-colors", range === r ? "bg-white text-zinc-950" : "text-zinc-400 hover:text-white")}>
                 {r === "all" ? "All time" : r === "7d" ? "7 days" : "30 days"}
               </button>
             ))}
           </div>
-          <button onClick={exportCsv} disabled={feed.length === 0} className="flex h-9 items-center gap-2 rounded-xl border border-white/10 px-3 text-[13px] text-zinc-300 transition-colors hover:bg-white/[0.06] disabled:opacity-40">
+          <button onClick={exportCsv} disabled={feed.length === 0} className="flex h-9 items-center gap-2 rounded-full border border-white/10 px-3 text-sm text-zinc-300 transition-colors hover:bg-white/[0.06] disabled:opacity-40">
             <Download className="h-3.5 w-3.5" /> Export
           </button>
-          <button onClick={fb.reload} className="flex h-9 items-center gap-2 rounded-xl border border-white/10 px-3 text-[13px] text-zinc-300 transition-colors hover:bg-white/[0.06]">
+          <button onClick={fb.reload} className="flex h-9 items-center gap-2 rounded-full border border-white/10 px-3 text-sm text-zinc-300 transition-colors hover:bg-white/[0.06]">
             <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} /> Refresh
           </button>
           </>
@@ -151,7 +151,7 @@ export function AdminFeedbackPage() {
       {error && !data ? (
         <div className="mx-auto mt-16 max-w-md rounded-2xl border border-white/10 bg-white/[0.025] p-10 text-center">
           <p className="text-zinc-300">We couldn’t load feedback.</p>
-          <p className="mt-2 break-words font-mono text-xs text-zinc-500">{error}</p>
+          <p className="mt-2 break-words tabular-nums text-xs text-zinc-500">{error}</p>
           <button onClick={fb.reload} className="lp-btn lp-btn-ghost mt-5 !h-10 !px-5 !text-sm">Try again</button>
         </div>
       ) : loading && !data ? (
@@ -163,7 +163,7 @@ export function AdminFeedbackPage() {
           {/* Stat band */}
           <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="console-card rounded-2xl p-5">
-              <p className="text-[13px] text-zinc-500">Average rating</p>
+              <p className="text-sm text-zinc-500">Average rating</p>
               <div className="mt-2 flex items-baseline gap-2">
                 <span className="lp-display text-[2.6rem] tabular-nums text-white">{total ? mean.toFixed(1) : "–"}</span>
                 <span className="text-sm text-zinc-500">/ 5</span>
@@ -178,12 +178,12 @@ export function AdminFeedbackPage() {
               </div>
             </div>
             <div className="console-card rounded-2xl p-5">
-              <p className="text-[13px] text-zinc-500">Reviews</p>
+              <p className="text-sm text-zinc-500">Reviews</p>
               <p className="lp-display mt-2 text-[2.6rem] tabular-nums text-white">{total}</p>
               <p className="mt-1 text-xs text-zinc-500">{range === "all" ? "All time" : `Last ${range === "7d" ? "7" : "30"} days`} · {data?.totalCount ?? 0} ever</p>
             </div>
             <div className="console-card rounded-2xl p-5">
-              <p className="text-[13px] text-zinc-500">Guest satisfaction</p>
+              <p className="text-sm text-zinc-500">Guest satisfaction</p>
               <p className="lp-display mt-2 text-[2.6rem] tabular-nums text-white">{total ? `${csat}%` : "–"}</p>
               <div className="mt-2 flex h-1.5 overflow-hidden rounded-full bg-white/[0.07]" aria-hidden>
                 <span className="bg-emerald-400" style={{ width: `${total ? (positive / total) * 100 : 0}%` }} />
@@ -197,7 +197,7 @@ export function AdminFeedbackPage() {
               aria-pressed={attentionOnly}
               className={cn("console-card rounded-2xl p-5 text-left transition-colors", attention.length > 0 && "!border-amber-300/30", attentionOnly && "ring-1 ring-amber-300/50")}
             >
-              <p className="text-[13px] text-zinc-500">Needs follow-up</p>
+              <p className="text-sm text-zinc-500">Needs follow-up</p>
               <p className={cn("lp-display mt-2 text-[2.6rem] tabular-nums", attention.length ? "text-amber-200" : "text-white")}>{attention.length}</p>
               <p className="mt-1 text-xs text-zinc-500">{attention.length ? "Low ratings not yet marked handled" : "No unhappy guests waiting"}</p>
             </button>
@@ -213,7 +213,7 @@ export function AdminFeedbackPage() {
                     const on = star === n
                     return (
                       <button key={n} onClick={() => setStar(on ? null : n)} aria-pressed={on} className={cn("group flex w-full items-center gap-3 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-white/[0.04]", on && "bg-white/[0.06]")}>
-                        <span className="flex w-7 items-center gap-1 text-[13px] text-zinc-300">{n}<Star className="h-3 w-3 fill-amber-300 text-amber-300" /></span>
+                        <span className="flex w-7 items-center gap-1 text-sm text-zinc-300">{n}<Star className="h-3 w-3 fill-amber-300 text-amber-300" /></span>
                         <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/[0.07]">
                           <span className={cn("block h-full rounded-full", n >= 4 ? "bg-emerald-400" : n === 3 ? "bg-zinc-400" : "bg-rose-400")} style={{ width: `${total ? (c / total) * 100 : 0}%` }} />
                         </span>
@@ -231,7 +231,7 @@ export function AdminFeedbackPage() {
                 ) : (
                   <div className="mt-4 flex flex-wrap gap-2">
                     {tags.map(([t, c]) => (
-                      <button key={t} onClick={() => setTag(tag === t ? null : t)} aria-pressed={tag === t} className={cn("rounded-full border px-3 py-1 text-[13px] transition-colors", tag === t ? "border-emerald-400/50 bg-emerald-400/10 text-emerald-200" : "border-white/10 text-zinc-300 hover:bg-white/[0.06]")}>
+                      <button key={t} onClick={() => setTag(tag === t ? null : t)} aria-pressed={tag === t} className={cn("rounded-full border px-3 py-1 text-sm transition-colors", tag === t ? "border-emerald-400/50 bg-emerald-400/10 text-emerald-200" : "border-white/10 text-zinc-300 hover:bg-white/[0.06]")}>
                         {t} <span className="ml-1 text-xs text-zinc-500">{c}</span>
                       </button>
                     ))}
@@ -247,7 +247,7 @@ export function AdminFeedbackPage() {
                   <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                   <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search comments, tags or table…" aria-label="Search reviews" className="h-10 w-full rounded-xl border border-white/10 bg-white/[0.04] pl-10 pr-3 text-sm text-white outline-none placeholder:text-zinc-500 focus:border-emerald-400/50" />
                 </div>
-                <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort reviews" className="h-10 rounded-xl border border-white/10 bg-[#0c0c0f] px-3 text-sm text-zinc-300 outline-none">
+                <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort reviews" className="h-10 rounded-xl border border-white/10 bg-surface-low px-3 text-sm text-zinc-300 outline-none">
                   <option value="newest">Newest first</option>
                   <option value="lowest">Lowest rating</option>
                   <option value="highest">Highest rating</option>
@@ -265,7 +265,7 @@ export function AdminFeedbackPage() {
                 </div>
               )}
 
-              <p className="mb-3 mt-4 text-[13px] text-zinc-500">{feed.length} {feed.length === 1 ? "review" : "reviews"}</p>
+              <p className="mb-3 mt-4 text-sm text-zinc-500">{feed.length} {feed.length === 1 ? "review" : "reviews"}</p>
 
               {feed.length === 0 ? (
                 <div className="console-card rounded-2xl px-6 py-16 text-center">
@@ -282,7 +282,7 @@ export function AdminFeedbackPage() {
                       <li key={r.id} className={cn("console-card rounded-2xl p-5", low && !done && "!border-amber-300/25")}>
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex items-center gap-3">
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-[13px] font-semibold text-zinc-200">{tcode(r.tableNumber)}</span>
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-sm font-semibold text-zinc-200">{tcode(r.tableNumber)}</span>
                             <div>
                               <Stars value={r.rating} />
                               <p className="mt-0.5 text-xs text-zinc-500">Table {tnum(r.tableNumber)} · {timeAgo(r.createdAt)}</p>
@@ -294,7 +294,7 @@ export function AdminFeedbackPage() {
                             </button>
                           )}
                         </div>
-                        {r.comment ? <p className="mt-4 text-[15px] leading-relaxed text-zinc-200">“{r.comment}”</p> : <p className="mt-4 text-sm italic text-zinc-500">No written comment</p>}
+                        {r.comment ? <p className="mt-4 text-base leading-relaxed text-zinc-200">“{r.comment}”</p> : <p className="mt-4 text-sm italic text-zinc-500">No written comment</p>}
                         {r.tags?.length > 0 && (
                           <div className="mt-3 flex flex-wrap gap-1.5">
                             {r.tags.map((t) => <span key={t} className="rounded-full bg-white/[0.05] px-2.5 py-1 text-xs text-zinc-400">{t}</span>)}

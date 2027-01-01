@@ -20,16 +20,16 @@ export function CouponsTab() {
   const { busy, run } = useAction()
 
   const columns: Column<any>[] = [
-    { key: 'code', header: 'Code', primary: true, cell: (c) => <span className="font-mono text-[13px] font-semibold text-zinc-900 dark:text-zinc-50">{c.code}</span> },
+    { key: 'code', header: 'Code', primary: true, cell: (c) => <span className="tabular-nums text-sm font-semibold text-zinc-900 dark:text-zinc-50">{c.code}</span> },
     { key: 'what', header: 'Discount', cell: (c) => <span>{describeDiscount(c)} <span className="text-zinc-500">· {describeDuration(c)}</span></span> },
     { key: 'where', header: 'Applies to', hideOnMobile: true, cell: (c) => (
-      <span className="text-[12.5px] text-zinc-600 dark:text-zinc-400">
+      <span className="text-[13px] text-zinc-600 dark:text-zinc-400">
         {c.organizationId ? 'One restaurant only' : c.applicablePlanCodes?.length ? c.applicablePlanCodes.join(', ') : 'All plans'}
         {c.applicableIntervals?.length ? ` · ${c.applicableIntervals.map((i: string) => i.toLowerCase()).join('/')}` : ''}
       </span>
     ) },
     { key: 'used', header: 'Used', cell: (c) => <span className="tabular-nums">{c.redemptionCount}{c.maxRedemptions ? ` / ${c.maxRedemptions}` : ''}{c.pendingCheckouts ? <span className="text-zinc-500"> (+{c.pendingCheckouts} in progress)</span> : null}</span> },
-    { key: 'valid', header: 'Valid', hideOnMobile: true, cell: (c) => <span className="text-[12.5px] text-zinc-600 dark:text-zinc-400">{c.validFrom ? dateOnly(c.validFrom) : 'now'} → {c.validUntil ? dateOnly(c.validUntil) : 'no end'}</span> },
+    { key: 'valid', header: 'Valid', hideOnMobile: true, cell: (c) => <span className="text-[13px] text-zinc-600 dark:text-zinc-400">{c.validFrom ? dateOnly(c.validFrom) : 'now'} → {c.validUntil ? dateOnly(c.validUntil) : 'no end'}</span> },
     { key: 'status', header: 'Status', cell: (c) => {
       const expired = c.validUntil && new Date(c.validUntil) < new Date()
       return !c.isActive ? <Pill tone="neutral">Off</Pill> : expired ? <Pill tone="warn">Expired</Pill> : <Pill tone="good">Live</Pill>
@@ -106,7 +106,7 @@ function CouponEditor({ coupon, onClose, onSaved }: { coupon: any | null; onClos
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button type="submit" form="sa-coupon" disabled={busy || invalid}>{busy && <Spinner />} {coupon ? 'Save changes' : 'Create coupon'}</Button></>}>
       <form id="sa-coupon" onSubmit={submit} className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Code" hint={coupon ? 'Cannot be changed' : '3-40 letters, digits, - or _. Not case-sensitive.'}><TextInput value={f.code} disabled={!!coupon} onChange={(e) => set('code', e.target.value.toUpperCase())} placeholder="LAUNCH25" className="font-mono uppercase" /></Field>
+          <Field label="Code" hint={coupon ? 'Cannot be changed' : '3-40 letters, digits, - or _. Not case-sensitive.'}><TextInput value={f.code} disabled={!!coupon} onChange={(e) => set('code', e.target.value.toUpperCase())} placeholder="LAUNCH25" className="tabular-nums uppercase" /></Field>
           <Field label="Note for your team" hint="Not shown to restaurants"><TextInput value={f.description} onChange={(e) => set('description', e.target.value)} maxLength={500} /></Field>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
@@ -122,22 +122,22 @@ function CouponEditor({ coupon, onClose, onSaved }: { coupon: any | null; onClos
           <Field label="Uses per restaurant"><TextInput type="number" min={1} value={f.perOrgLimit} onChange={(e) => set('perOrgLimit', e.target.value)} /></Field>
         </div>
         <div>
-          <p className="mb-1.5 text-[12.5px] font-medium text-zinc-700 dark:text-zinc-300">Only for these plans <span className="font-normal text-zinc-500">(none ticked = every plan)</span></p>
+          <p className="mb-1.5 text-[13px] font-medium text-zinc-700 dark:text-zinc-300">Only for these plans <span className="font-normal text-zinc-500">(none ticked = every plan)</span></p>
           <div className="grid gap-2 sm:grid-cols-2">
             {buyable.map((p: any) => (
-              <label key={p.code} className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-zinc-200 px-3 py-2 text-[13.5px] dark:border-white/10">
+              <label key={p.code} className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-zinc-200 px-3 py-2 text-sm dark:border-white/10">
                 <input type="checkbox" className="h-4 w-4 accent-emerald-600" checked={f.plans.includes(p.code)} onChange={() => toggle('plans', p.code)} />
-                {p.name} <span className="ml-auto text-[11.5px] text-zinc-500">{String(p.billingInterval).toLowerCase()}</span>
+                {p.name} <span className="ml-auto text-[13px] text-zinc-500">{String(p.billingInterval).toLowerCase()}</span>
               </label>
             ))}
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-5 text-[13.5px]">
-          <span className="text-[12.5px] font-medium text-zinc-700 dark:text-zinc-300">Billing period:</span>
+        <div className="flex flex-wrap items-center gap-5 text-sm">
+          <span className="text-[13px] font-medium text-zinc-700 dark:text-zinc-300">Billing period:</span>
           {['MONTHLY', 'YEARLY'].map((i) => <label key={i} className="flex cursor-pointer items-center gap-2"><input type="checkbox" className="h-4 w-4 accent-emerald-600" checked={f.intervals.includes(i)} onChange={() => toggle('intervals', i)} /> {i === 'MONTHLY' ? 'Monthly' : 'Yearly'}</label>)}
-          <span className="text-[12px] text-zinc-500">(none ticked = both)</span>
+          <span className="text-[13px] text-zinc-500">(none ticked = both)</span>
         </div>
-        {!coupon && <Field label="Private to one restaurant (optional)" hint="Paste the restaurant's organisation id to make this coupon usable by them alone"><TextInput value={f.organizationId} onChange={(e) => set('organizationId', e.target.value)} placeholder="Leave blank for a public coupon" className="font-mono text-[12.5px]" /></Field>}
+        {!coupon && <Field label="Private to one restaurant (optional)" hint="Paste the restaurant's organisation id to make this coupon usable by them alone"><TextInput value={f.organizationId} onChange={(e) => set('organizationId', e.target.value)} placeholder="Leave blank for a public coupon" className="tabular-nums text-[13px]" /></Field>}
         {err && <Notice tone="bad">{err}</Notice>}
       </form>
     </Modal>
